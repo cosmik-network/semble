@@ -17,7 +17,7 @@ import { upperFirst } from '@mantine/hooks';
 import { CardSortField, UrlType } from '@semble/types';
 import { getUrlTypeIcon } from '@/lib/utils/icon';
 import { MdFilterList } from 'react-icons/md';
-import { BsGrid, BsListUl } from 'react-icons/bs';
+import { BsGrid, BsHighlighter, BsListUl } from 'react-icons/bs';
 import { CiGrid2H } from 'react-icons/ci';
 import { useSettings } from '@/providers/settings';
 import { IoMdCheckmark } from 'react-icons/io';
@@ -27,6 +27,8 @@ import { FaAsterisk } from 'react-icons/fa';
 export interface CardFilterState {
   sort?: CardSortField;
   type?: UrlType;
+  /** Card-type filter — annotation cards, which are not a URL type */
+  cardType?: 'ANNOTATION';
   uncollected?: boolean;
 }
 
@@ -37,6 +39,7 @@ export interface CardFilterState {
 const PARAMS = {
   sort: 'sort',
   type: 'type',
+  cardType: 'cardType',
   uncollected: 'uncollected',
 } as const;
 
@@ -116,6 +119,10 @@ function UrlRoot(props: RootProps) {
   const valueFromUrl: CardFilterState = {
     sort: (searchParams.get(PARAMS.sort) as CardSortField) ?? undefined,
     type: (searchParams.get(PARAMS.type) as UrlType) ?? undefined,
+    cardType:
+      searchParams.get(PARAMS.cardType) === 'ANNOTATION'
+        ? 'ANNOTATION'
+        : undefined,
     uncollected: searchParams.get(PARAMS.uncollected) === 'true',
   };
 
@@ -135,6 +142,9 @@ function UrlRoot(props: RootProps) {
 
       if (next.type) params.set(PARAMS.type, next.type);
       else params.delete(PARAMS.type);
+
+      if (next.cardType) params.set(PARAMS.cardType, next.cardType);
+      else params.delete(PARAMS.cardType);
 
       if (next.uncollected) params.set(PARAMS.uncollected, 'true');
       else params.delete(PARAMS.uncollected);
@@ -198,9 +208,17 @@ export function CardFiltersTypeFilter() {
   const [opened, setOpened] = useState(false);
 
   const active = ctx.value.type ?? null;
+  // Annotations are a card type, not a URL type — selecting one clears the
+  // other
+  const annotationActive = ctx.value.cardType === 'ANNOTATION';
 
   const onChange = (type?: UrlType) => {
-    ctx.setValue({ type });
+    ctx.setValue({ type, cardType: undefined });
+    setOpened(false);
+  };
+
+  const onChangeAnnotation = () => {
+    ctx.setValue({ type: undefined, cardType: 'ANNOTATION' });
     setOpened(false);
   };
 
@@ -208,7 +226,11 @@ export function CardFiltersTypeFilter() {
   // only ever returns module-level icons, but rendering the result as <Icon />
   // reads to the linter as a component defined during render.
   const selectedIcon = createElement(
-    active === null ? FaAsterisk : getUrlTypeIcon(active),
+    active === null && !annotationActive
+      ? FaAsterisk
+      : annotationActive
+        ? BsHighlighter
+        : getUrlTypeIcon(active!),
   );
 
   return (
@@ -222,7 +244,11 @@ export function CardFiltersTypeFilter() {
             closeMenuOnClick={false}
             onClick={() => setOpened((o) => !o)}
           >
-            {active ? upperFirst(active) : 'All Cards'}
+            {active
+              ? upperFirst(active)
+              : annotationActive
+                ? 'Annotation'
+                : 'All Cards'}
           </Menu.Item>
         </Popover.Target>
 
@@ -231,7 +257,9 @@ export function CardFiltersTypeFilter() {
             <Button
               size="xs"
               color="lime"
-              variant={active === null ? 'filled' : 'light'}
+              variant={
+                active === null && !annotationActive ? 'filled' : 'light'
+              }
               leftSection={<FaAsterisk />}
               onClick={() => onChange()}
             >
@@ -254,6 +282,16 @@ export function CardFiltersTypeFilter() {
                 </Button>
               );
             })}
+
+            <Button
+              size="xs"
+              color="lime"
+              variant={annotationActive ? 'filled' : 'light'}
+              leftSection={<BsHighlighter />}
+              onClick={onChangeAnnotation}
+            >
+              Annotation
+            </Button>
           </Group>
         </Popover.Dropdown>
       </Popover>

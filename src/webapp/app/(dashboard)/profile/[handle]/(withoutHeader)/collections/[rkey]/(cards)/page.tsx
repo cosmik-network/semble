@@ -11,11 +11,11 @@ import { Fragment } from 'react';
 
 interface Props {
   params: Promise<{ rkey: string; handle: string }>;
-  searchParams: Promise<{ sort?: string; type?: string }>;
+  searchParams: Promise<{ sort?: string; type?: string; cardType?: string }>;
 }
 
 export default async function Page(props: Props) {
-  const [{ rkey, handle }, { sort, type }] = await Promise.all([
+  const [{ rkey, handle }, { sort, type, cardType }] = await Promise.all([
     props.params,
     props.searchParams,
   ]);
@@ -23,7 +23,7 @@ export default async function Page(props: Props) {
   const resolvedSort = (sort as CardSortField) ?? CardSortField.UPDATED_AT;
   const resolvedType = (type as UrlType) ?? null;
 
-  const suspenseKey = `${resolvedSort}-${resolvedType}`;
+  const suspenseKey = `${resolvedSort}-${resolvedType}-${cardType ?? ''}`;
 
   return (
     <Fragment>

@@ -5,7 +5,9 @@ import { BiHash } from 'react-icons/bi';
 import { usePathname } from 'next/navigation';
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
+import { isUrlCard } from '@semble/types';
 import UrlCard from '@/features/cards/components/urlCard/UrlCard';
+import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import { CardSaveSource } from '@/features/analytics/types';
 import useTaggedItems from '../../lib/queries/useTaggedItems';
 
@@ -50,29 +52,46 @@ export default function TaggedCardsContainerContent(props: Props) {
       loadMore={fetchNextPage}
     >
       <Stack gap="xs">
-        {cards.map((card) => (
-          <UrlCard
-            key={card.id}
-            id={card.id}
-            url={card.url}
-            uri={card.uri}
-            note={card.note}
-            cardAuthor={card.author}
-            cardContent={card.cardContent}
-            urlLibraryCount={card.urlLibraryCount}
-            urlIsInLibrary={card.urlInLibrary}
-            urlConnectionCount={card.urlConnectionCount ?? 0}
-            urlIsConnected={card.urlIsConnected}
-            authorHandle={card.author.handle}
-            viaCardId={card.id}
-            showAuthor
-            analyticsContext={{
-              saveSource: CardSaveSource.SEARCH_RESULTS,
-              activeFilters: { searchQuery: `#${props.tag}` },
-              pagePath: pathname,
-            }}
-          />
-        ))}
+        {cards.map((card) =>
+          isUrlCard(card) ? (
+            <UrlCard
+              key={card.id}
+              id={card.id}
+              url={card.url}
+              uri={card.uri}
+              note={card.note}
+              cardAuthor={card.author}
+              cardContent={card.cardContent}
+              urlLibraryCount={card.urlLibraryCount}
+              urlIsInLibrary={card.urlInLibrary}
+              urlConnectionCount={card.urlConnectionCount ?? 0}
+              urlIsConnected={card.urlIsConnected}
+              authorHandle={card.author.handle}
+              viaCardId={card.id}
+              showAuthor
+              analyticsContext={{
+                saveSource: CardSaveSource.SEARCH_RESULTS,
+                activeFilters: { searchQuery: `#${props.tag}` },
+                pagePath: pathname,
+              }}
+            />
+          ) : (
+            <AnnotationCard
+              key={card.id}
+              annotation={card}
+              cardAuthor={card.author}
+              showAuthor
+              showActions
+              linkToAnnotation
+              viaCardId={card.id}
+              analyticsContext={{
+                saveSource: CardSaveSource.SEARCH_RESULTS,
+                activeFilters: { searchQuery: `#${props.tag}` },
+                pagePath: pathname,
+              }}
+            />
+          ),
+        )}
       </Stack>
     </InfiniteScroll>
   );

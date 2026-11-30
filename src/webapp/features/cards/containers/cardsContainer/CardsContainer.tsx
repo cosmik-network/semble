@@ -24,7 +24,7 @@ export default function CardsContainer(props: Props) {
   const [debouncedSearch] = useDebouncedValue(search, 300);
 
   const searchParams = useSearchParams();
-  const suspenseKey = `${searchParams.get('sort')}-${searchParams.get('type')}-${searchParams.get('uncollected')}`;
+  const suspenseKey = `${searchParams.get('sort')}-${searchParams.get('type')}-${searchParams.get('cardType')}-${searchParams.get('uncollected')}`;
 
   return (
     <Container p={0} size={'xl'}>
