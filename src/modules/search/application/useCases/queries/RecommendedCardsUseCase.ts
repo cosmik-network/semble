@@ -521,9 +521,7 @@ export class RecommendedCardsUseCase implements UseCase<
           },
           urlLibraryCount: stats?.libraryCount ?? 0,
           urlInLibrary: stats?.urlInLibrary,
-          urlConnectionCount: stats
-            ? stats.connections.forwardTotal + stats.connections.backwardTotal
-            : undefined,
+          urlConnectionCount: stats ? stats.connections.total : undefined,
           urlIsConnected: stats?.urlIsConnected,
         };
       });
@@ -555,8 +553,7 @@ export class RecommendedCardsUseCase implements UseCase<
       ? config.urlCardWeight * stats.libraryCount +
         config.noteWeight * stats.noteCount +
         config.collectionWeight * stats.collectionCount +
-        config.connectionWeight *
-          (stats.connections.forwardTotal + stats.connections.backwardTotal)
+        config.connectionWeight * stats.connections.total
       : 0;
 
     // Multiplicative jitter: randomness=0 keeps deterministic order,

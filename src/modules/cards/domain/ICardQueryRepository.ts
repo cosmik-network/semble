@@ -307,12 +307,15 @@ export interface UserActivityStats {
  * counted endpoint is the URL itself or an ANNOTATION card anchored on that
  * URL, matching what the URL's connections page lists. The other side of a
  * matching connection may be any endpoint. A connection anchored on both
- * sides to the same URL counts once in each direction. Connections with no
- * type count toward the totals but not the by-type maps.
+ * sides to the same URL counts once in each direction but only once in
+ * `total` and `byType`. Connections with no type count toward the totals
+ * but not the by-type maps.
  */
 export interface UrlConnectionCounts {
+  total: number; // distinct connections anchored to the URL on either side
   forwardTotal: number; // connections where the URL (or an annotation of it) is the source
   backwardTotal: number; // connections where the URL (or an annotation of it) is the target
+  byType: Map<ConnectionTypeEnum, number>; // distinct connections per type, either side
   forwardByType: Map<ConnectionTypeEnum, number>;
   backwardByType: Map<ConnectionTypeEnum, number>;
 }

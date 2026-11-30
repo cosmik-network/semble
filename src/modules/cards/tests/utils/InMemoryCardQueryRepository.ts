@@ -357,8 +357,10 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     url: string,
   ): Promise<UrlConnectionCounts> {
     const counts: UrlConnectionCounts = {
+      total: 0,
       forwardTotal: 0,
       backwardTotal: 0,
+      byType: new Map(),
       forwardByType: new Map(),
       backwardByType: new Map(),
     };
@@ -400,6 +402,22 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
 
     counts.forwardTotal = forward.length;
     counts.backwardTotal = backward.length;
+    // A connection anchored on both sides to the same URL appears in both
+    // the forward and backward lists — count it once for the total and
+    // by-type maps
+    const seenIds = new Set<string>();
+    for (const conn of [...forward, ...backward]) {
+      const id = conn.connectionId.getStringValue();
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      if (conn.type) {
+        counts.byType.set(
+          conn.type.value,
+          (counts.byType.get(conn.type.value) ?? 0) + 1,
+        );
+      }
+    }
+    counts.total = seenIds.size;
     for (const conn of forward) {
       if (conn.type) {
         const type = conn.type.value;
@@ -423,7 +441,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
 
   private async getUrlConnectionCount(url: string): Promise<number> {
     const counts = await this.getUrlConnectionCounts(url);
-    return counts.forwardTotal + counts.backwardTotal;
+    return counts.total;
   }
 
   private async isUrlConnectedByUser(

@@ -113,8 +113,10 @@ export async function fetchUrlCollectionCounts(
 
 export function emptyUrlConnectionCounts(): UrlConnectionCounts {
   return {
+    total: 0,
     forwardTotal: 0,
     backwardTotal: 0,
+    byType: new Map(),
     forwardByType: new Map(),
     backwardByType: new Map(),
   };
@@ -123,8 +125,10 @@ export function emptyUrlConnectionCounts(): UrlConnectionCounts {
 // Connection counts by direction and type, in a single query. A connection
 // counts toward a URL when the counted endpoint is the URL itself or an
 // ANNOTATION card anchored on that URL — matching what a URL's connections
-// page lists. A connection anchored on both sides to the same URL (e.g. the
-// URL itself to one of its annotations) counts once in each direction.
+// page lists. A connection anchored on both sides to the same URL (e.g. two
+// of its annotations) counts once in each direction but once in `total`.
+// Rows are per connection (not aggregated in SQL) so the distinct total can
+// be computed and by-type maps accumulate correctly across union branches.
 export async function fetchUrlConnectionCounts(
   db: PostgresJsDatabase,
   urls: string[],
@@ -145,7 +149,7 @@ export async function fetchUrlConnectionCounts(
       direction: sql<string>`'forward'`.as('direction'),
       url: connections.sourceValue,
       connectionType: connections.connectionType,
-      count: count(),
+      connectionId: connections.id,
     })
     .from(connections)
     .where(
@@ -153,30 +157,28 @@ export async function fetchUrlConnectionCounts(
         eq(connections.sourceType, 'URL'),
         inArray(connections.sourceValue, urls),
       ),
-    )
-    .groupBy(connections.sourceValue, connections.connectionType);
+    );
 
   const forwardAnchored = db
     .select({
       direction: sql<string>`'forward'`.as('direction'),
       url: annotationCards.url,
       connectionType: connections.connectionType,
-      count: count(),
+      connectionId: connections.id,
     })
     .from(connections)
     .innerJoin(
       annotationCards,
       eq(connections.sourceValue, sql`${annotationCards.id}::text`),
     )
-    .where(eq(connections.sourceType, 'CARD'))
-    .groupBy(annotationCards.url, connections.connectionType);
+    .where(eq(connections.sourceType, 'CARD'));
 
   const backwardDirect = db
     .select({
       direction: sql<string>`'backward'`.as('direction'),
       url: connections.targetValue,
       connectionType: connections.connectionType,
-      count: count(),
+      connectionId: connections.id,
     })
     .from(connections)
     .where(
@@ -184,43 +186,79 @@ export async function fetchUrlConnectionCounts(
         eq(connections.targetType, 'URL'),
         inArray(connections.targetValue, urls),
       ),
-    )
-    .groupBy(connections.targetValue, connections.connectionType);
+    );
 
   const backwardAnchored = db
     .select({
       direction: sql<string>`'backward'`.as('direction'),
       url: annotationCards.url,
       connectionType: connections.connectionType,
-      count: count(),
+      connectionId: connections.id,
     })
     .from(connections)
     .innerJoin(
       annotationCards,
       eq(connections.targetValue, sql`${annotationCards.id}::text`),
     )
-    .where(eq(connections.targetType, 'CARD'))
-    .groupBy(annotationCards.url, connections.connectionType);
+    .where(eq(connections.targetType, 'CARD'));
 
   const rows = await forwardDirect
     .unionAll(forwardAnchored)
     .unionAll(backwardDirect)
     .unionAll(backwardAnchored);
 
+  // Distinct connection IDs per URL (and per URL+type) — a both-sides
+  // anchored connection appears in a forward and a backward row but must
+  // count once in `total` and `byType`
+  const seenConnectionIds = new Map<string, Set<string>>();
+  const seenIdsByType = new Map<string, Map<ConnectionTypeEnum, Set<string>>>();
+
   for (const row of rows) {
+    if (!row.url) continue;
     let counts = result.get(row.url);
     if (!counts) {
       counts = emptyUrlConnectionCounts();
       result.set(row.url, counts);
     }
-    const n = Number(row.count);
+    if (!seenConnectionIds.has(row.url)) {
+      seenConnectionIds.set(row.url, new Set());
+      seenIdsByType.set(row.url, new Map());
+    }
+    seenConnectionIds.get(row.url)!.add(row.connectionId);
+
     const type = row.connectionType as ConnectionTypeEnum | null;
+    if (type) {
+      const idsForType = seenIdsByType.get(row.url)!;
+      let typeIds = idsForType.get(type);
+      if (!typeIds) {
+        typeIds = new Set();
+        idsForType.set(type, typeIds);
+      }
+      typeIds.add(row.connectionId);
+    }
     if (row.direction === 'forward') {
-      counts.forwardTotal += n;
-      if (type) counts.forwardByType.set(type, n);
+      counts.forwardTotal += 1;
+      if (type) {
+        counts.forwardByType.set(
+          type,
+          (counts.forwardByType.get(type) ?? 0) + 1,
+        );
+      }
     } else {
-      counts.backwardTotal += n;
-      if (type) counts.backwardByType.set(type, n);
+      counts.backwardTotal += 1;
+      if (type) {
+        counts.backwardByType.set(
+          type,
+          (counts.backwardByType.get(type) ?? 0) + 1,
+        );
+      }
+    }
+  }
+  for (const [url, ids] of seenConnectionIds) {
+    const counts = result.get(url)!;
+    counts.total = ids.size;
+    for (const [type, typeIds] of seenIdsByType.get(url)!) {
+      counts.byType.set(type, typeIds.size);
     }
   }
   return result;
@@ -354,9 +392,7 @@ export async function fetchUrlEngagement(
     const connectionsForUrl = connectionCounts.get(url);
     result.set(url, {
       urlLibraryCount: libraryCounts.get(url) ?? 0,
-      urlConnectionCount: connectionsForUrl
-        ? connectionsForUrl.forwardTotal + connectionsForUrl.backwardTotal
-        : 0,
+      urlConnectionCount: connectionsForUrl ? connectionsForUrl.total : 0,
       urlInLibrary: savedUrls?.has(url),
       urlIsConnected: connectedUrls?.has(url),
     });

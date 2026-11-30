@@ -122,8 +122,10 @@ describe('DrizzleCardQueryRepository - getBatchUrlStats', () => {
       collectionCount: 0,
       annotationCount: 0,
       connections: {
+        total: 0,
         forwardTotal: 0,
         backwardTotal: 0,
+        byType: new Map(),
         forwardByType: new Map(),
         backwardByType: new Map(),
       },
@@ -194,17 +196,25 @@ describe('DrizzleCardQueryRepository - getBatchUrlStats', () => {
     const a = result.get(urlA)!.connections;
     expect(a.forwardTotal).toBe(3); // includes the URL→CARD connection
     expect(a.backwardTotal).toBe(2);
+    expect(a.total).toBe(5); // no connection anchors urlA on both sides
     expect(a.forwardByType).toEqual(
       new Map([[ConnectionTypeEnum.SUPPORTS, 2]]),
     );
     expect(a.backwardByType).toEqual(
       new Map([[ConnectionTypeEnum.OPPOSES, 1]]),
     );
+    expect(a.byType).toEqual(
+      new Map([
+        [ConnectionTypeEnum.SUPPORTS, 2],
+        [ConnectionTypeEnum.OPPOSES, 1],
+      ]),
+    );
 
     // urlA→urlB counted as backward for urlB in the same query as urlA's forward
     const b = result.get(urlB)!.connections;
     expect(b.forwardTotal).toBe(1);
     expect(b.backwardTotal).toBe(1);
+    expect(b.total).toBe(2);
     expect(b.backwardByType).toEqual(
       new Map([[ConnectionTypeEnum.SUPPORTS, 1]]),
     );
@@ -258,6 +268,38 @@ describe('DrizzleCardQueryRepository - getBatchUrlStats', () => {
 
     // Alice's annotation-anchored connection marks urlA as connected
     expect(result.get(urlA)).toMatchObject({ urlIsConnected: true });
+  });
+
+  it('counts a connection anchored on both sides of the same URL once in total', async () => {
+    await insertUrlCard(alice, urlA);
+    const ann1 = randomUUID();
+    const ann2 = randomUUID();
+    for (const id of [ann1, ann2]) {
+      await db.insert(cards).values({
+        id,
+        authorId: alice,
+        type: CardTypeEnum.ANNOTATION,
+        contentData: { note: 'passage' },
+        url: urlA,
+      });
+    }
+
+    // Two annotations of the same URL: forward via its source, backward via
+    // its target — but one connection overall
+    await insertConnection(
+      alice,
+      { type: 'CARD', value: ann1 },
+      { type: 'CARD', value: ann2 },
+      ConnectionTypeEnum.RELATED,
+    );
+
+    const result = await queryRepository.getBatchUrlStats([urlA]);
+
+    const a = result.get(urlA)!.connections;
+    expect(a.forwardTotal).toBe(1);
+    expect(a.backwardTotal).toBe(1);
+    expect(a.total).toBe(1);
+    expect(a.byType).toEqual(new Map([[ConnectionTypeEnum.RELATED, 1]]));
   });
 
   it('sets caller flags only when a calling user is given', async () => {
