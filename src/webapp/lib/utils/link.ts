@@ -53,6 +53,19 @@ export const getSembleHref = (
   return `/url?${parts.join('&')}`;
 };
 
+// The dedicated annotation page — the passage's own semble-style page,
+// addressed by its stable content ID (see computeAnnotationCID)
+export const getAnnotationHref = (
+  cid: string,
+  opts?: { viaCardId?: string; annotationTab?: string; ref?: string },
+) => {
+  const parts: string[] = [];
+  if (opts?.viaCardId) parts.push(`viaCardId=${opts.viaCardId}`);
+  if (opts?.annotationTab) parts.push(`annotationTab=${opts.annotationTab}`);
+  if (opts?.ref) parts.push(`ref=${opts.ref}`);
+  return `/annotation/${cid}${parts.length > 0 ? `?${parts.join('&')}` : ''}`;
+};
+
 // Rebuilds a semble page query string from already-decoded params without
 // re-encoding anything but the `id` url
 export const buildSembleQuery = (
