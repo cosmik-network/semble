@@ -13,9 +13,14 @@ import {
 import { useMediaQuery } from '@mantine/hooks';
 import { MdErrorOutline } from 'react-icons/md';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useCallback, useRef, useState } from 'react';
+import type { TextQuoteSelector } from '@semble/types';
+import { BsHighlighter } from 'react-icons/bs';
 import type { ReaderContent } from '@/app/api/reader/route';
 import { useScrollFade } from '@/hooks/useScrollFade';
 import { parseReaderContent } from '../../lib/parseReaderContent';
+import { textQuoteSelectorFromSelection } from '../../lib/textQuoteSelectorFromSelection';
+import AddAnnotationToModal from '../AddAnnotationToModal/AddAnnotationToModal';
 import type {
   ReaderSettings,
   ReaderWidth,
@@ -46,6 +51,52 @@ export default function ReaderArticle(props: Props) {
     { getInitialValueInEffect: false },
   );
 
+  const articleRef = useRef<HTMLDivElement>(null);
+  // The pending selector outlives the button: the modal reads it after the
+  // button is dismissed
+  const [pendingSelector, setPendingSelector] =
+    useState<TextQuoteSelector | null>(null);
+  const [annotateButtonPos, setAnnotateButtonPos] = useState<{
+    top: number;
+    left: number;
+  } | null>(null);
+  const [isAnnotationModalOpen, setIsAnnotationModalOpen] = useState(false);
+
+  // Capture a text selection inside the article as a pending annotation
+  const handleTextSelection = useCallback(() => {
+    const selection = document.getSelection();
+    const container = articleRef.current;
+    if (!selection || !container) return;
+
+    const selector = textQuoteSelectorFromSelection(selection, container);
+    if (!selector) {
+      setPendingSelector(null);
+      setAnnotateButtonPos(null);
+      return;
+    }
+
+    // Position the annotate button above the selection, relative to the
+    // article so it scrolls with the content (and is dismissed on scroll)
+    const rect = selection.getRangeAt(0).getBoundingClientRect();
+    const articleRect = container.getBoundingClientRect();
+    setPendingSelector(selector);
+    setAnnotateButtonPos({
+      top: Math.max(rect.top - articleRect.top, 0),
+      left: rect.left - articleRect.left + rect.width / 2,
+    });
+  }, []);
+
+  const openAnnotationModal = () => {
+    setIsAnnotationModalOpen(true);
+    setAnnotateButtonPos(null);
+    document.getSelection()?.removeAllRanges();
+  };
+
+  const closeAnnotationModal = () => {
+    setIsAnnotationModalOpen(false);
+    setPendingSelector(null);
+  };
+
   const content = reader.data?.content ?? '';
   const article = parseReaderContent(content, {
     articleUrl,
@@ -57,7 +108,11 @@ export default function ReaderArticle(props: Props) {
     <ScrollArea
       style={{ flex: 1 }}
       viewportRef={setViewport}
-      onScrollPositionChange={updateFade}
+      onScrollPositionChange={() => {
+        updateFade();
+        // The selection rect is stale the moment the viewport scrolls
+        setAnnotateButtonPos(null);
+      }}
       styles={{
         viewport: maskImage
           ? { maskImage, WebkitMaskImage: maskImage }
@@ -115,8 +170,12 @@ export default function ReaderArticle(props: Props) {
             )}
             <Box
               component="article"
+              ref={articleRef}
               className={styles.readerContent}
+              onMouseUp={handleTextSelection}
+              onTouchEnd={handleTextSelection}
               style={{
+                position: 'relative',
                 fontSize: `${settings.fontSize}px`,
                 lineHeight: 1.8,
                 color: 'var(--mantine-color-text)',
@@ -124,10 +183,43 @@ export default function ReaderArticle(props: Props) {
               }}
             >
               {article}
+
+              {annotateButtonPos && pendingSelector && (
+                <Button
+                  size="compact-xs"
+                  variant="light"
+                  color="blue"
+                  radius="xl"
+                  leftSection={<BsHighlighter size={13} />}
+                  style={{
+                    position: 'absolute',
+                    top: annotateButtonPos.top,
+                    left: annotateButtonPos.left,
+                    transform: 'translate(-50%, calc(-100% - 8px))',
+                    zIndex: 5,
+                  }}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={openAnnotationModal}
+                >
+                  Annotate
+                </Button>
+              )}
             </Box>
           </Stack>
         )}
       </Container>
+
+      {pendingSelector && (
+        <AddAnnotationToModal
+          opened={isAnnotationModalOpen}
+          onClose={closeAnnotationModal}
+          url={articleUrl}
+          selector={pendingSelector}
+          pageTitle={reader.data?.title ?? undefined}
+          // Above the reader Drawer
+          zIndex={300}
+        />
+      )}
     </ScrollArea>
   );
 }
