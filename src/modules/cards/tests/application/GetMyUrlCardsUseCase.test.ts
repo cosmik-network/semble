@@ -8,6 +8,7 @@ import { CuratorId } from '../../domain/value-objects/CuratorId';
 import { Card } from '../../domain/Card';
 import { CardType, CardTypeEnum } from '../../domain/value-objects/CardType';
 import { CardContent } from '../../domain/value-objects/CardContent';
+import { Selector } from '../../domain/value-objects/selectors/Selector';
 import { UrlMetadata } from '../../domain/value-objects/UrlMetadata';
 import { URL } from '../../domain/value-objects/URL';
 import { CardSortField, SortOrder } from '../../domain/ICardQueryRepository';
@@ -21,6 +22,14 @@ const asUrlCard = (
 ): Extract<CardListItemDTO, { type: CardTypeEnum.URL }> => {
   expect(card?.type).toBe(CardTypeEnum.URL);
   return card as Extract<CardListItemDTO, { type: CardTypeEnum.URL }>;
+};
+
+// Narrows the card-type union to the annotation variant
+const asAnnotationCard = (
+  card: CardListItemDTO | undefined,
+): Extract<CardListItemDTO, { type: CardTypeEnum.ANNOTATION }> => {
+  expect(card?.type).toBe(CardTypeEnum.ANNOTATION);
+  return card as Extract<CardListItemDTO, { type: CardTypeEnum.ANNOTATION }>;
 };
 
 describe('GetUrlCardsUseCase', () => {
@@ -832,6 +841,68 @@ describe('GetUrlCardsUseCase', () => {
       // Collections are no longer included in the URL cards response
       expect(response.cards[0]?.author.id).toBe(curatorId.value);
       expect(response.cards[0]?.author.name).toBe('Test Curator');
+    });
+  });
+
+  describe('Annotation cards', () => {
+    const createAnnotationCard = async () => {
+      const url = URL.create('https://example.com/annotated').unwrap();
+      const selector = Selector.createTextQuote({
+        exact: 'the quoted passage',
+        prefix: 'as we have argued, ',
+        suffix: ' appears three times',
+      }).unwrap();
+      const cardContent = CardContent.createAnnotationContent(
+        [selector],
+        'a note on the passage',
+      ).unwrap();
+
+      const cardResult = Card.create(
+        {
+          curatorId: curatorId,
+          type: CardType.create(CardTypeEnum.ANNOTATION).unwrap(),
+          content: cardContent,
+          url: url,
+          libraryMemberships: [{ curatorId: curatorId, addedAt: new Date() }],
+          libraryCount: 1,
+          createdAt: new Date('2023-01-01'),
+          updatedAt: new Date('2023-01-01'),
+        },
+        new UniqueEntityID(),
+      );
+
+      if (cardResult.isErr()) {
+        throw cardResult.error;
+      }
+
+      await cardRepo.save(cardResult.value);
+      return cardResult.value;
+    };
+
+    it('returns annotation cards when cardTypes includes ANNOTATION', async () => {
+      await createAnnotationCard();
+
+      const result = await useCase.execute({
+        userId: curatorId.value,
+        cardTypes: [CardTypeEnum.URL, CardTypeEnum.ANNOTATION],
+      });
+
+      expect(result.isOk()).toBe(true);
+      const response = result.unwrap();
+      expect(response.cards).toHaveLength(1);
+      const card = asAnnotationCard(response.cards[0]);
+      expect(card.url).toBe('https://example.com/annotated');
+      expect(card.selectors[0]?.exact).toBe('the quoted passage');
+      expect(card.note).toBe('a note on the passage');
+    });
+
+    it('excludes annotation cards by default (URL-only)', async () => {
+      await createAnnotationCard();
+
+      const result = await useCase.execute({ userId: curatorId.value });
+
+      expect(result.isOk()).toBe(true);
+      expect(result.unwrap().cards).toHaveLength(0);
     });
   });
 });

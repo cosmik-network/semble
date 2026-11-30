@@ -56,27 +56,49 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     callingUserId?: string,
   ): Promise<PaginatedQueryResult<UrlCardQueryResultDTO>> {
     try {
-      // Get all cards and filter by user's library membership
+      // Get all cards and filter by user's library membership — cardTypes
+      // defaults to URL only for backwards compatibility, matching the
+      // Drizzle implementation
+      const cardTypes = options.cardTypes ?? [CardTypeEnum.URL];
       const allCards = this.cardRepository.getAllCards();
       let userCards = allCards.filter(
         (card) =>
-          card.isUrlCard && card.isInLibrary(CuratorId.create(userId).unwrap()),
+          cardTypes.includes(card.type.value) &&
+          card.isInLibrary(CuratorId.create(userId).unwrap()),
       );
 
-      // Filter by urlType if specified
+      // Filter by urlType if specified (URL cards only — annotations carry
+      // no urlType, matching the Drizzle implementation where their column
+      // is null)
       if (options.urlType) {
         userCards = userCards.filter(
           (card) => card.content.urlContent?.metadata?.type === options.urlType,
         );
       }
 
-      // Filter by tokenized searchText across title, description, and URL
+      // Filter by tokenized searchText across title, description, and URL —
+      // annotations match on note, passage, and URL, matching the Drizzle
+      // implementation
       if (options.searchText && options.searchText.trim().length > 0) {
         const searchWords = options.searchText
           .trim()
           .toLowerCase()
           .split(/\s+/);
         userCards = userCards.filter((card) => {
+          if (card.isAnnotationCard) {
+            const note =
+              card.content.annotationContent?.note?.toLowerCase() || '';
+            const passage = (
+              card.content.annotationContent?.textQuoteSelector?.exact || ''
+            ).toLowerCase();
+            const url = card.url?.value.toLowerCase() || '';
+            return searchWords.every(
+              (word) =>
+                note.includes(word) ||
+                passage.includes(word) ||
+                url.includes(word),
+            );
+          }
           const title =
             card.content.urlContent?.metadata?.title?.toLowerCase() || '';
           const description =
@@ -113,7 +135,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
 
       const userCardResults = await Promise.all(
         userCards.map((card) =>
-          this.cardToUrlCardQueryResult(card, callingUserId),
+          this.cardToListQueryResult(card, callingUserId),
         ),
       );
 
@@ -157,7 +179,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
           comparison = a.updatedAt.getTime() - b.updatedAt.getTime();
           break;
         case CardSortField.LIBRARY_COUNT:
-          comparison = a.libraryCount - b.libraryCount;
+          comparison = this.listLibrarySortKey(a) - this.listLibrarySortKey(b);
           break;
         default:
           comparison = 0;
@@ -169,16 +191,37 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     return sorted;
   }
 
-  private async cardToUrlCardQueryResult(
+  // LIBRARY_COUNT sort key for list items — URL cards carry urlLibraryCount;
+  // annotations sort by their source URL's count, matching the Drizzle
+  // implementation
+  private listLibrarySortKey(
+    card: CollectionCardQueryResultDTO | UrlCardQueryResultDTO,
+  ): number {
+    return 'urlLibraryCount' in card
+      ? card.urlLibraryCount
+      : this.getUrlLibraryCount(card.url);
+  }
+
+  // Maps a card to its list DTO variant — URL cards get URL metadata and
+  // engagement, annotation cards get selectors and passage-level counts;
+  // both carry their collections
+  private async cardToListQueryResult(
     card: Card,
     callingUserId?: string,
-  ): Promise<UrlCardOnlyQueryResultDTO> {
-    if (!card.isUrlCard || !card.content.urlContent) {
-      throw new Error('Card is not a URL card');
+  ): Promise<UrlCardQueryResultDTO> {
+    if (card.isAnnotationCard) {
+      const view = await this.toAnnotationView(card);
+      return { ...view, collections: this.getCollectionsForCard(card) };
     }
+    return this.cardToUrlCardQueryResult(card, callingUserId);
+  }
 
-    // Find collections this card belongs to by querying the collection repository
-    const allCollections = this.collectionRepository.getAllCollections();
+  private getCollectionsForCard(card: Card): {
+    id: string;
+    name: string;
+    authorId: string;
+    accessType: string;
+  }[] {
     const collections: {
       id: string;
       name: string;
@@ -186,7 +229,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
       accessType: string;
     }[] = [];
 
-    for (const collection of allCollections) {
+    for (const collection of this.collectionRepository.getAllCollections()) {
       if (
         collection.cardIds.some(
           (cardId) => cardId.getStringValue() === card.cardId.getStringValue(),
@@ -200,6 +243,20 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         });
       }
     }
+
+    return collections;
+  }
+
+  private async cardToUrlCardQueryResult(
+    card: Card,
+    callingUserId?: string,
+  ): Promise<UrlCardOnlyQueryResultDTO> {
+    if (!card.isUrlCard || !card.content.urlContent) {
+      throw new Error('Card is not a URL card');
+    }
+
+    // Find collections this card belongs to by querying the collection repository
+    const collections = this.getCollectionsForCard(card);
 
     // Find note card by the same author with matching parent card ID
     const allCards = this.cardRepository.getAllCards();
@@ -450,17 +507,22 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         };
       }
 
-      // Get cards that are in this collection
+      // Get cards that are in this collection — cardTypes defaults to URL
+      // only for backwards compatibility, matching the Drizzle implementation
+      const cardTypes = options.cardTypes ?? [CardTypeEnum.URL];
       const allCards = this.cardRepository.getAllCards();
       const collectionCardIds = new Set(
         collection.cardIds.map((id) => id.getStringValue()),
       );
       let collectionCards = allCards.filter(
         (card) =>
-          collectionCardIds.has(card.cardId.getStringValue()) && card.isUrlCard,
+          collectionCardIds.has(card.cardId.getStringValue()) &&
+          cardTypes.includes(card.type.value),
       );
 
-      // Filter by urlType if specified
+      // Filter by urlType if specified (URL cards only — annotations carry
+      // no urlType, matching the Drizzle implementation where their column
+      // is null)
       if (options.urlType) {
         collectionCards = collectionCards.filter(
           (card) => card.content.urlContent?.metadata?.type === options.urlType,
@@ -468,10 +530,8 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
       }
 
       const collectionCardResults = await Promise.all(
-        collectionCards.map(async (card) =>
-          this.toCollectionCardQueryResult(
-            await this.cardToUrlCardQueryResult(card, callingUserId),
-          ),
+        collectionCards.map((card) =>
+          this.cardToListQueryResult(card, callingUserId),
         ),
       );
 
@@ -482,10 +542,17 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         options.sortOrder,
       );
 
-      // Apply pagination
+      // Apply pagination; strip the collections payload from URL cards —
+      // collection members can't nest their collections
       const startIndex = (options.page - 1) * options.limit;
       const endIndex = startIndex + options.limit;
-      const paginatedCards = sortedCards.slice(startIndex, endIndex);
+      const paginatedCards = sortedCards
+        .slice(startIndex, endIndex)
+        .map((card) =>
+          card.type === CardTypeEnum.ANNOTATION
+            ? card
+            : this.toCollectionCardQueryResult(card),
+        );
 
       return {
         items: paginatedCards,
@@ -500,10 +567,10 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
   }
 
   private sortCollectionCards(
-    cards: UrlCardView[],
+    cards: CollectionCardQueryResultDTO[],
     sortBy: CardSortField,
     sortOrder: SortOrder,
-  ): UrlCardView[] {
+  ): CollectionCardQueryResultDTO[] {
     const sorted = [...cards].sort((a, b) => {
       let comparison = 0;
 
@@ -515,8 +582,9 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
           comparison = a.updatedAt.getTime() - b.updatedAt.getTime();
           break;
         case CardSortField.LIBRARY_COUNT:
-          // Sort by URL library count instead of card library count
-          comparison = a.urlLibraryCount - b.urlLibraryCount;
+          // Sort by URL library count instead of card library count;
+          // annotations fall back to their source URL's count
+          comparison = this.listLibrarySortKey(a) - this.listLibrarySortKey(b);
           break;
         default:
           comparison = 0;
@@ -528,9 +596,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     return sorted;
   }
 
-  private toCollectionCardQueryResult(
-    card: UrlCardOnlyQueryResultDTO,
-  ): UrlCardView {
+  private toCollectionCardQueryResult(card: UrlCardView): UrlCardView {
     return {
       id: card.id,
       type: CardTypeEnum.URL,
@@ -855,6 +921,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
       id: card.cardId.getStringValue(),
       type: CardTypeEnum.ANNOTATION,
       url,
+      uri: card.publishedRecordId?.uri,
       // The passage's stable content ID — same derivation as the persisted
       // annotation_selectors.annotation_cid column
       cid: computeAnnotationCID(url, normalizedExact ?? ''),

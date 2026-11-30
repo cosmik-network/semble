@@ -9,6 +9,7 @@ import { Collection, CollectionAccessType } from '../../domain/Collection';
 import { Card } from '../../domain/Card';
 import { CardType, CardTypeEnum } from '../../domain/value-objects/CardType';
 import { CardContent } from '../../domain/value-objects/CardContent';
+import { Selector } from '../../domain/value-objects/selectors/Selector';
 import { UrlMetadata } from '../../domain/value-objects/UrlMetadata';
 import { URL } from '../../domain/value-objects/URL';
 import { CardSortField, SortOrder } from '../../domain/ICardQueryRepository';
@@ -24,6 +25,17 @@ const asUrlCard = (
 ): Extract<CollectionPageCardDTO, { type: CardTypeEnum.URL }> => {
   expect(card?.type).toBe(CardTypeEnum.URL);
   return card as Extract<CollectionPageCardDTO, { type: CardTypeEnum.URL }>;
+};
+
+// Narrows the card-type union to the annotation variant
+const asAnnotationCard = (
+  card: CollectionPageCardDTO | undefined,
+): Extract<CollectionPageCardDTO, { type: CardTypeEnum.ANNOTATION }> => {
+  expect(card?.type).toBe(CardTypeEnum.ANNOTATION);
+  return card as Extract<
+    CollectionPageCardDTO,
+    { type: CardTypeEnum.ANNOTATION }
+  >;
 };
 
 describe('GetCollectionPageUseCase', () => {
@@ -219,6 +231,68 @@ describe('GetCollectionPageUseCase', () => {
 
       expect(secondCard).toBeDefined();
       expect(asUrlCard(secondCard).cardContent.title).toBe('Second Article');
+    });
+
+    it('should return annotation cards when cardTypes includes ANNOTATION', async () => {
+      const collection = Collection.create(
+        {
+          authorId: curatorId,
+          name: 'Annotation Collection',
+          accessType: CollectionAccessType.OPEN,
+          collaboratorIds: [],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        collectionId.getValue(),
+      ).unwrap();
+
+      const url = URL.create('https://example.com/annotated').unwrap();
+      const selector = Selector.createTextQuote({
+        exact: 'the quoted passage',
+        prefix: 'as we have argued, ',
+        suffix: ' appears three times',
+      }).unwrap();
+      const cardResult = Card.create({
+        curatorId: curatorId,
+        type: CardType.create(CardTypeEnum.ANNOTATION).unwrap(),
+        content: CardContent.createAnnotationContent(
+          [selector],
+          'a note on the passage',
+        ).unwrap(),
+        url: url,
+        libraryMemberships: [],
+        libraryCount: 0,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      if (cardResult.isErr()) {
+        throw cardResult.error;
+      }
+
+      await cardRepo.save(cardResult.value);
+      collection.addCard(cardResult.value.cardId, curatorId);
+      await collectionRepo.save(collection);
+
+      const result = await useCase.execute({
+        collectionId: collectionId.getStringValue(),
+        cardTypes: [CardTypeEnum.URL, CardTypeEnum.ANNOTATION],
+      });
+
+      expect(result.isOk()).toBe(true);
+      const response = result.unwrap();
+      expect(response.urlCards).toHaveLength(1);
+      const card = asAnnotationCard(response.urlCards[0]);
+      expect(card.url).toBe('https://example.com/annotated');
+      expect(card.selectors[0]?.exact).toBe('the quoted passage');
+      expect(card.note).toBe('a note on the passage');
+
+      // Excluded by default (URL-only)
+      const defaultResult = await useCase.execute({
+        collectionId: collectionId.getStringValue(),
+      });
+      expect(defaultResult.isOk()).toBe(true);
+      expect(defaultResult.unwrap().urlCards).toHaveLength(0);
     });
 
     it('should include notes in URL cards', async () => {
