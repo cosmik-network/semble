@@ -25,7 +25,7 @@ import useCollection from '../../lib/queries/useCollection';
 import { Fragment } from 'react';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
 import { useRouter } from 'next/navigation';
-import { CollectionAccessType } from '@semble/types';
+import { CollectionAccessType, isUrlCard } from '@semble/types';
 import { FaSeedling } from 'react-icons/fa6';
 import { LinkAvatar, LinkButton } from '@/components/link/MantineLink';
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
@@ -43,7 +43,10 @@ export default function CollectionEmbedContainer(props: Props) {
     });
 
   const firstPage = data.pages[0];
-  const allCards = data.pages.flatMap((page) => page.urlCards ?? []);
+  // Only URL cards render in embeds for now
+  const allCards = data.pages
+    .flatMap((page) => page.urlCards ?? [])
+    .filter(isUrlCard);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://127.0.0.1:4000';
   const router = useRouter();
 

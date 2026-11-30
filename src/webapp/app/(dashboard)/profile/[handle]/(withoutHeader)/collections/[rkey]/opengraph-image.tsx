@@ -1,4 +1,5 @@
 import { getCollectionPageByAtUri } from '@/features/collections/lib/dal';
+import { isUrlCard } from '@semble/types';
 import CollectionOpenGraph from '@/features/openGraph/components/openGraphCard/CollectionOpenGraph';
 import { buildCollageTiles } from '@/features/openGraph/lib/utils/collage';
 
@@ -24,7 +25,9 @@ export default async function Image(props: Props) {
     handle: handle,
   });
 
-  const tiles = await buildCollageTiles(collection.urlCards ?? []);
+  const tiles = await buildCollageTiles(
+    (collection.urlCards ?? []).filter(isUrlCard),
+  );
 
   return await CollectionOpenGraph({ collection, tiles });
 }

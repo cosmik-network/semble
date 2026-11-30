@@ -13,7 +13,7 @@ import { BiWorld } from 'react-icons/bi';
 import { getDomain } from '@/lib/utils/link';
 import useCollection from '../../lib/queries/useCollection';
 import { useState } from 'react';
-import { UrlCard } from '@semble/types';
+import { UrlCard, isUrlCard } from '@semble/types';
 
 interface Props {
   rkey: string;
@@ -77,7 +77,10 @@ export default function CollectionCardPreview(props: Props) {
     limit: 6,
   });
 
-  const cards = data?.pages.flatMap((col) => col.urlCards) ?? [];
+  // Only URL cards render in the preview strip for now
+  const cards = (data?.pages.flatMap((col) => col.urlCards) ?? []).filter(
+    isUrlCard,
+  );
 
   if (cards.length === 0) return null;
 

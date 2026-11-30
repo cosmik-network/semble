@@ -4,6 +4,7 @@ import { ActionIcon, Menu, Stack } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import FeedActivityStatus from '../feedActivityStatus/FeedActivityStatus';
 import ConnectionCard from '@/features/connections/components/connectionCard/ConnectionCard';
+import { endpointAnchorUrl } from '@/features/connections/lib/connectionEndpoint';
 import EditConnectionModal from '@/features/connections/components/editConnectionModal/EditConnectionModal';
 import DeleteConnectionModal from '@/features/connections/components/deleteConnectionModal/DeleteConnectionModal';
 import { useAuth } from '@/hooks/useAuth';
@@ -68,8 +69,8 @@ export default function ConnectionFeedItem(props: Props) {
       <EditConnectionModal
         isOpen={editOpened}
         onClose={closeEdit}
-        sourceUrl={props.item.connection.source.url}
-        targetUrl={props.item.connection.target.url}
+        sourceUrl={endpointAnchorUrl(props.item.connection.source)}
+        targetUrl={endpointAnchorUrl(props.item.connection.target)}
         connection={props.item.connection.connection}
       />
       <DeleteConnectionModal

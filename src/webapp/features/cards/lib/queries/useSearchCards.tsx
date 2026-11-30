@@ -39,6 +39,9 @@ export default function useSearchCards(props: Props) {
             ? getCardsSortParams(props.sortBy).sortOrder
             : undefined),
         urlType: props.urlType,
+        // Explore grid renders URL cards only; annotation hits would be
+        // filtered client-side and shrink every page
+        cardType: 'URL',
       }),
     getNextPageParam: (lastPage) =>
       lastPage.pagination.hasMore

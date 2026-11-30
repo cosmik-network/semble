@@ -13,6 +13,8 @@ import {
   UpdateNoteCardResponse,
   UpdateUrlCardAssociationsRequest,
   UpdateUrlCardAssociationsResponse,
+  UpdateAnnotationCardAssociationsRequest,
+  UpdateAnnotationCardAssociationsResponse,
   RemoveCardFromLibraryRequest,
   RemoveCardFromLibraryResponse,
   RemoveCardFromCollectionRequest,
@@ -64,6 +66,15 @@ export class CardClient extends BaseClient {
   ): Promise<UpdateUrlCardAssociationsResponse> {
     const res = await this.client.cards.urlCardAssociations({ body: request });
     return unwrap<UpdateUrlCardAssociationsResponse>(res);
+  }
+
+  async updateAnnotationAssociations(
+    request: UpdateAnnotationCardAssociationsRequest,
+  ): Promise<UpdateAnnotationCardAssociationsResponse> {
+    const res = await this.client.cards.annotationCardAssociations({
+      body: request,
+    });
+    return unwrap<UpdateAnnotationCardAssociationsResponse>(res);
   }
 
   async removeCardFromLibrary(

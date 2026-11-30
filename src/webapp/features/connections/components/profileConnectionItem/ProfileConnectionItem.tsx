@@ -1,4 +1,8 @@
-import type { ConnectionWithSourceAndTarget, User } from '@semble/types';
+import type {
+  ConnectionWithEndpoints,
+  ConnectionWithSourceAndTarget,
+  User,
+} from '@semble/types';
 
 import {
   Stack,
@@ -24,7 +28,9 @@ import { isBotAccount } from '@/features/platforms/bluesky/lib/utils/account';
 import BotLabel from '@/features/profile/components/botLabel/BotLabel';
 
 interface Props {
-  connection: ConnectionWithSourceAndTarget;
+  // Tagged-connections payloads are still URL-only; the profile connection
+  // list returns the URL/CARD endpoint union
+  connection: ConnectionWithSourceAndTarget | ConnectionWithEndpoints;
   curator: User;
   activityStatusText?: string;
   onEdit?: () => void;
