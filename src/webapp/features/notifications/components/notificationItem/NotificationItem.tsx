@@ -1,7 +1,13 @@
-import type { NotificationItem as NotificationItemType } from '@/api-client';
+import type {
+  NotificationItem as NotificationItemType,
+  CardCollectionNotificationItem,
+  MentionNotificationItem,
+} from '@/api-client';
 import { NotificationType } from '@/api-client';
-import { Stack, Indicator, Group, Scroller, Box } from '@mantine/core';
+import { Stack, Indicator, Group, Scroller, Box, Button } from '@mantine/core';
+import { useState } from 'react';
 import UrlCard from '@/features/cards/components/urlCard/UrlCard';
+import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import CollectionCard from '@/features/collections/components/collectionCard/CollectionCard';
 import { FollowSource } from '@/features/analytics/types';
 import NotificationActivityStatus from '../notificationActivityStatus/NotificationActivityStatus';
@@ -17,6 +23,7 @@ interface Props {
 
 export default function NotificationItem(props: Props) {
   const notification = classifyNotification(props.item);
+  const [annotationsExpanded, setAnnotationsExpanded] = useState(false);
 
   // Mention notification - render the mentioning note/connection/collection
   if (notification.kind === 'mention') {
@@ -42,23 +49,15 @@ export default function NotificationItem(props: Props) {
             }
             iconColor="blue"
           />
-          {item.mentionSource === 'NOTE' && item.card && (
-            <UrlCard
-              id={item.card.id}
-              url={item.card.url}
-              uri={item.card.uri}
-              note={item.card.note}
-              cardAuthor={item.card.author}
-              cardContent={item.card.cardContent}
-              urlLibraryCount={item.card.urlLibraryCount}
-              urlIsInLibrary={item.card.urlInLibrary}
-              urlConnectionCount={item.card.urlConnectionCount ?? 0}
-              urlIsConnected={item.card.urlIsConnected}
-              authorHandle={item.user.handle}
-              viaCardId={item.card.id}
-              analyticsContext={props.analyticsContext}
-            />
-          )}
+          {(item.mentionSource === 'NOTE' ||
+            item.mentionSource === 'ANNOTATION') &&
+            item.card && (
+              <NotificationCardPreview
+                card={item.card}
+                authorHandle={item.user.handle}
+                analyticsContext={props.analyticsContext}
+              />
+            )}
           {item.mentionSource === 'CONNECTION' && item.connection && (
             <ConnectionCard connection={item.connection} />
           )}
@@ -176,19 +175,9 @@ export default function NotificationItem(props: Props) {
             createdAt={notification.item.createdAt}
             type={notification.item.type}
           />
-          <UrlCard
-            id={notification.item.card.id}
-            url={notification.item.card.url}
-            uri={notification.item.card.uri}
-            note={notification.item.card.note}
-            cardAuthor={notification.item.card.author}
-            cardContent={notification.item.card.cardContent}
-            urlLibraryCount={notification.item.card.urlLibraryCount}
-            urlIsInLibrary={notification.item.card.urlInLibrary}
-            urlConnectionCount={notification.item.card.urlConnectionCount ?? 0}
-            urlIsConnected={notification.item.card.urlIsConnected}
+          <NotificationCardPreview
+            card={notification.item.card}
             authorHandle={notification.item.user.handle}
-            viaCardId={notification.item.card.id}
             analyticsContext={props.analyticsContext}
           />
         </Stack>
@@ -196,6 +185,114 @@ export default function NotificationItem(props: Props) {
     );
   }
 
+  // Batched annotation notification — first annotation inline, the rest
+  // behind a toggle
+  if (notification.kind === 'annotation') {
+    const item = notification.item;
+    const [first, ...rest] = item.annotations;
+    const remainingCount = rest.length;
+
+    return (
+      <Indicator
+        disabled={item.read}
+        color="tangerine"
+        size={8}
+        offset={3}
+        position="top-start"
+      >
+        <Stack gap={'xs'} align="stretch" h={'100%'}>
+          <NotificationActivityStatus
+            user={item.user}
+            createdAt={item.createdAt}
+            type={item.type}
+            iconColor="lime"
+          />
+          {first && (
+            <AnnotationCard
+              annotation={first}
+              cardAuthor={first.author}
+              showAuthor
+              showActions
+              linkToAnnotation
+              viaCardId={first.id}
+              analyticsContext={props.analyticsContext}
+            />
+          )}
+          {remainingCount > 0 && (
+            <Box>
+              <Button
+                size="compact-xs"
+                variant="light"
+                color="gray"
+                onClick={() => setAnnotationsExpanded((value) => !value)}
+              >
+                {annotationsExpanded ? 'Hide' : 'Show'} {remainingCount} more{' '}
+                {remainingCount === 1 ? 'annotation' : 'annotations'}
+              </Button>
+              {annotationsExpanded && (
+                <Stack gap={'xs'} mt={'xs'} align="stretch">
+                  {rest.map((annotation) => (
+                    <AnnotationCard
+                      key={annotation.id}
+                      annotation={annotation}
+                      cardAuthor={annotation.author}
+                      showAuthor
+                      showActions
+                      linkToAnnotation
+                      viaCardId={annotation.id}
+                      analyticsContext={props.analyticsContext}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </Box>
+          )}
+        </Stack>
+      </Indicator>
+    );
+  }
+
   // Fallback (should never reach here if all notification types are handled)
   return null;
+}
+
+/** Notification cards can be URL or annotation cards */
+function NotificationCardPreview(props: {
+  card:
+    | CardCollectionNotificationItem['card']
+    | NonNullable<MentionNotificationItem['card']>;
+  authorHandle: string;
+  analyticsContext?: CardSaveAnalyticsContext;
+}) {
+  if (props.card.type === 'ANNOTATION') {
+    return (
+      <AnnotationCard
+        annotation={props.card}
+        cardAuthor={props.card.author}
+        showAuthor
+        showActions
+        linkToAnnotation
+        viaCardId={props.card.id}
+        analyticsContext={props.analyticsContext}
+      />
+    );
+  }
+
+  return (
+    <UrlCard
+      id={props.card.id}
+      url={props.card.url}
+      uri={props.card.uri}
+      note={props.card.note}
+      cardAuthor={props.card.author}
+      cardContent={props.card.cardContent}
+      urlLibraryCount={props.card.urlLibraryCount}
+      urlIsInLibrary={props.card.urlInLibrary}
+      urlConnectionCount={props.card.urlConnectionCount ?? 0}
+      urlIsConnected={props.card.urlIsConnected}
+      authorHandle={props.authorHandle}
+      viaCardId={props.card.id}
+      analyticsContext={props.analyticsContext}
+    />
+  );
 }

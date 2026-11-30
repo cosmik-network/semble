@@ -42,7 +42,7 @@ interface Props {
   followButton?: React.ReactNode;
   note?: string;
   iconColor?: string;
-  mentionSource?: 'NOTE' | 'CONNECTION' | 'COLLECTION';
+  mentionSource?: 'NOTE' | 'CONNECTION' | 'COLLECTION' | 'ANNOTATION';
 }
 
 export default function NotificationActivityStatus(props: Props) {
@@ -174,7 +174,9 @@ export default function NotificationActivityStatus(props: Props) {
                 ? 'mentioned you in a connection'
                 : props.mentionSource === 'COLLECTION'
                   ? 'mentioned you in a collection'
-                  : 'mentioned you in a note'}
+                  : props.mentionSource === 'ANNOTATION'
+                    ? 'mentioned you in an annotation'
+                    : 'mentioned you in a note'}
             </Text>
           </Fragment>
         );
@@ -218,6 +220,24 @@ export default function NotificationActivityStatus(props: Props) {
         return (
           <Fragment>
             {userName} <Text span>connected your collection</Text>
+          </Fragment>
+        );
+      case NotificationType.USER_CONNECTED_YOUR_ANNOTATION:
+        return (
+          <Fragment>
+            {userName} <Text span>connected an annotation in your library</Text>
+          </Fragment>
+        );
+      case NotificationType.USER_ANNOTATED_YOUR_URL:
+        return (
+          <Fragment>
+            {userName} <Text span>annotated a url in your library</Text>
+          </Fragment>
+        );
+      case NotificationType.SUBSCRIBED_USER_ANNOTATED_URL:
+        return (
+          <Fragment>
+            {userName} <Text span>annotated a url</Text>
           </Fragment>
         );
       case NotificationType.SUBSCRIBED_USER_MADE_CONNECTION:
