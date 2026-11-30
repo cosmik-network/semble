@@ -11,6 +11,10 @@ import {
   updateConnection,
 } from '@/features/connections/lib/dal';
 import {
+  endpointAnchorUrl,
+  urlEndpoint,
+} from '@/features/connections/lib/connectionEndpoint';
+import {
   getCollectionPage,
   getCollectionPageByAtUri,
 } from '@/features/collections/lib/dal';
@@ -25,6 +29,7 @@ import {
   type GetCollectionPageResponse,
   type UrlMetadata,
   type User,
+  isUrlCard,
 } from '@semble/types';
 import type {
   CanvasServer,
@@ -86,8 +91,9 @@ async function fetchConnections(url: string) {
       connections.push({
         id: connection.id,
         type: (connection.type as ConnectionType | undefined) ?? null,
-        sourceUrl: source.url,
-        targetUrl: target.url,
+        // CARD endpoints anchor to their annotation card's URL
+        sourceUrl: endpointAnchorUrl(source),
+        targetUrl: endpointAnchorUrl(target),
         curatorId: connection.curator.id,
         note: connection.note
           ? { text: connection.note, author: connection.curator }
@@ -174,7 +180,7 @@ function collectionPage(response: GetCollectionPageResponse): CollectionPage {
       cardCount: response.cardCount,
       updatedAt: response.updatedAt,
     },
-    entries: response.urlCards.map((card) => ({
+    entries: response.urlCards.filter(isUrlCard).map((card) => ({
       cardId: card.id,
       url: card.url,
       author: shownUser(card.author),
@@ -226,8 +232,8 @@ export const apiCanvasServer: CanvasServer = {
     ),
   async createConnection({ sourceUrl, targetUrl, type, note }) {
     const response = await createConnection({
-      sourceUrl,
-      targetUrl,
+      source: urlEndpoint(sourceUrl),
+      target: urlEndpoint(targetUrl),
       connectionType: type,
       note,
     });
@@ -252,13 +258,21 @@ export const apiCanvasServer: CanvasServer = {
       limit: SEARCH_RESULTS,
       searchText: query || undefined,
     });
-    return cards.map((card) => card.cardContent);
+    // Only URL cards carry the metadata canvas search needs
+    return cards.filter(isUrlCard).map((card) => card.cardContent);
   },
   async searchEveryone(query) {
-    const { urls } = await searchUrls({
+    const { results } = await searchUrls({
       searchQuery: query,
       limit: SEARCH_RESULTS,
+      // Canvas search needs URL metadata — annotation hits don't apply
+      cardType: 'URL',
     });
-    return urls.map((link) => ({ ...link.metadata, url: link.url }));
+    return results
+      .filter(
+        (result): result is Extract<typeof result, { cardType: 'URL' }> =>
+          result.cardType === 'URL',
+      )
+      .map((link) => ({ ...link.metadata, url: link.url }));
   },
 };

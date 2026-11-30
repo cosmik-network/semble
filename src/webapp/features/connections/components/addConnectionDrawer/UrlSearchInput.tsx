@@ -23,17 +23,26 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { Fragment, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { searchUrls } from '../../lib/dal';
-import { BiPlus } from 'react-icons/bi';
+import { BiHighlight, BiPlus } from 'react-icons/bi';
 import { getCollectionPageUrl, getDomain } from '@/lib/utils/link';
 import { useMyCardsInfinite } from '@/features/cards/lib/queries/useMyCards';
-import { CollectionAccessType, type UrlMetadata } from '@semble/types';
+import {
+  CollectionAccessType,
+  type UrlMetadata,
+  type AnnotationCard,
+  isUrlCard,
+} from '@semble/types';
 import SourceCardPreview from './SourceCardPreview';
 import UrlOptionRow from '@/features/cards/components/urlOptionRow/UrlOptionRow';
 import useSearchCollections from '@/features/collections/lib/queries/useSearchCollections';
 import { getRecordKey } from '@/lib/utils/atproto';
+import { annotationQuote } from '@/features/cards/lib/annotation';
 import type { ConnectionLinkInputMethod } from '@/features/analytics/types';
 
 type SearchFilter = 'cards' | 'collections';
+
+/** Combobox option values for annotation picks — resolved back to the object on submit */
+const ANNOTATION_OPTION_PREFIX = 'annotation:';
 
 function isValidUrl(value: string): boolean {
   try {
@@ -44,13 +53,14 @@ function isValidUrl(value: string): boolean {
   }
 }
 
-function useUrlSearch(debounced: string) {
+function useUrlSearch(debounced: string, allowAnnotations: boolean) {
   return useQuery({
-    queryKey: ['url search', debounced],
+    queryKey: ['url search', debounced, allowAnnotations],
     queryFn: () =>
       searchUrls({
         searchQuery: debounced,
         limit: 10,
+        cardType: allowAnnotations ? 'ALL' : 'URL',
       }),
     enabled: debounced.trim().length > 0,
   });
@@ -71,6 +81,18 @@ interface Props {
     method?: ConnectionLinkInputMethod,
     inLibrary?: boolean,
   ) => void;
+  /**
+   * When provided (with allowAnnotations), annotation cards from search and
+   * recent cards become selectable options and land here instead of
+   * onUrlSelect.
+   */
+  onAnnotationSelect?: (
+    annotation: AnnotationCard,
+    method?: ConnectionLinkInputMethod,
+    inLibrary?: boolean,
+  ) => void;
+  /** Include annotation cards in search results and recent cards */
+  allowAnnotations?: boolean;
   onUrlClear?: () => void;
   onInputChange?: (rawValue: string) => void;
   /**
@@ -110,9 +132,15 @@ export default function UrlSearchInput(props: Props) {
     data: searchResults,
     isFetching,
     error,
-  } = useUrlSearch(searchFilter === 'cards' ? debounced : '');
+  } = useUrlSearch(
+    searchFilter === 'cards' ? debounced : '',
+    !!props.allowAnnotations,
+  );
   const { data: recentCards, isLoading: isLoadingRecentCards } =
-    useMyCardsInfinite({ limit: 5 });
+    useMyCardsInfinite({
+      limit: 5,
+      cardTypes: props.allowAnnotations ? ['URL', 'ANNOTATION'] : undefined,
+    });
 
   const collectionSearch = useSearchCollections({
     searchText: searchFilter === 'collections' ? debounced : '',
@@ -120,9 +148,40 @@ export default function UrlSearchInput(props: Props) {
     enabled: searchFilter === 'collections' && debounced.trim().length > 0,
   });
 
-  const recentCardsList = recentCards?.pages[0]?.cards ?? [];
+  // Recent cards: URL cards always; annotation cards when allowed
+  const recentUrlCards = (recentCards?.pages[0]?.cards ?? []).filter(isUrlCard);
+  const recentAnnotations = props.allowAnnotations
+    ? (recentCards?.pages[0]?.cards ?? []).filter(
+        (card): card is Extract<typeof card, { type: 'ANNOTATION' }> =>
+          card.type === 'ANNOTATION',
+      )
+    : [];
 
-  const urls = searchResults?.urls ?? [];
+  // URL search hits — annotation hits become options when allowed
+  const urls =
+    (searchResults?.results ?? []).filter(
+      (result): result is Extract<typeof result, { cardType: 'URL' }> =>
+        result.cardType === 'URL',
+    ) ?? [];
+  const annotationHits = props.allowAnnotations
+    ? (searchResults?.results ?? []).filter(
+        (
+          result,
+        ): result is Extract<typeof result, { cardType: 'ANNOTATION' }> =>
+          result.cardType === 'ANNOTATION',
+      )
+    : [];
+
+  // Resolvable annotation picks by combobox option value. Search hits are
+  // AnnotationSearchResultViews, recent cards are AnnotationCards — both
+  // carry everything a connection endpoint needs.
+  const annotationsById = new Map<string, AnnotationCard>();
+  for (const annotation of [...annotationHits, ...recentAnnotations]) {
+    annotationsById.set(
+      `${ANNOTATION_OPTION_PREFIX}${annotation.id}`,
+      annotation as AnnotationCard,
+    );
+  }
   const collections =
     collectionSearch.data?.pages.flatMap((page) => page.collections ?? []) ??
     [];
@@ -184,6 +243,35 @@ export default function UrlSearchInput(props: Props) {
     </Combobox.Option>
   ));
 
+  const canPickAnnotations =
+    !!props.allowAnnotations && !!props.onAnnotationSelect;
+
+  const annotationOptionRow = (annotation: AnnotationCard) => (
+    <Group gap="xs" wrap="nowrap">
+      <ThemeIcon radius={'xl'} variant="light" color="blue" size={'sm'}>
+        <BiHighlight />
+      </ThemeIcon>
+      <Stack gap={0} style={{ flex: 1 }}>
+        <Text size="sm" fs="italic" lineClamp={1} c={'bright'}>
+          {annotationQuote(annotation) || annotation.note || 'Annotation'}
+        </Text>
+        <Text size="xs" c="dimmed" lineClamp={1}>
+          {getDomain(annotation.url)}
+        </Text>
+      </Stack>
+    </Group>
+  );
+
+  const annotationOption = (annotation: AnnotationCard) => (
+    <Combobox.Option
+      key={annotation.id}
+      value={`${ANNOTATION_OPTION_PREFIX}${annotation.id}`}
+      p={5}
+    >
+      {annotationOptionRow(annotation)}
+    </Combobox.Option>
+  );
+
   const collectionOptions = collections.map((collection) => {
     const collectionUrl = buildCollectionUrl(collection);
 
@@ -220,7 +308,7 @@ export default function UrlSearchInput(props: Props) {
 
   const hasSearchResults =
     searchFilter === 'cards'
-      ? cardOptions.length > 0
+      ? cardOptions.length > 0 || annotationHits.length > 0
       : collectionOptions.filter(Boolean).length > 0;
 
   const currentError = searchFilter === 'cards' ? error : collectionSearchError;
@@ -292,6 +380,27 @@ export default function UrlSearchInput(props: Props) {
               : searchFilter === 'cards'
                 ? 'search_card'
                 : 'search_collection';
+
+        // Annotation picks resolve back to the card and bypass the URL flow
+        if (url.startsWith(ANNOTATION_OPTION_PREFIX)) {
+          const annotation = annotationsById.get(url);
+          if (annotation && props.onAnnotationSelect) {
+            // Recent annotation cards are the user's own; search hits are not
+            const fromRecent = recentAnnotations.some(
+              (recent) => recent.id === annotation.id,
+            );
+            props.onAnnotationSelect(
+              annotation,
+              fromRecent ? 'recent_card' : 'search_card',
+              fromRecent ? true : undefined,
+            );
+          }
+          setInputValue('');
+          setConfirmedUrl(null);
+          combobox.closeDropdown();
+          return;
+        }
+
         // Recent cards come from the user's own library; card search results
         // carry their status; anything else is unknown
         const inLibrary =
@@ -316,7 +425,8 @@ export default function UrlSearchInput(props: Props) {
             debounced.trim().length === 0 &&
             !(
               isInputFocused &&
-              (isLoadingRecentCards || recentCardsList.length > 0)
+              (isLoadingRecentCards ||
+                recentUrlCards.length + recentAnnotations.length > 0)
             )) ||
           (inputValue.trim().length === 0 && debounced.trim().length > 0)
         }
@@ -345,15 +455,21 @@ export default function UrlSearchInput(props: Props) {
                     ))}
                   </Stack>
                 ) : (
-                  recentCardsList.map((card) => (
-                    <Combobox.Option key={card.url} value={card.url} p={5}>
-                      <UrlOptionRow
-                        url={card.url}
-                        title={card.cardContent.title}
-                        imageUrl={card.cardContent.imageUrl}
-                      />
-                    </Combobox.Option>
-                  ))
+                  <Fragment>
+                    {recentUrlCards.map((card) => (
+                      <Combobox.Option key={card.url} value={card.url} p={5}>
+                        <UrlOptionRow
+                          url={card.url}
+                          title={card.cardContent.title}
+                          imageUrl={card.cardContent.imageUrl}
+                        />
+                      </Combobox.Option>
+                    ))}
+                    {canPickAnnotations &&
+                      recentAnnotations.map((annotation) =>
+                        annotationOption(annotation as AnnotationCard),
+                      )}
+                  </Fragment>
                 )}
               </Fragment>
             ) : (
@@ -423,8 +539,14 @@ export default function UrlSearchInput(props: Props) {
                           </Group>
                         ))}
                       </Stack>
-                    ) : cardOptions.length > 0 ? (
-                      <Fragment>{cardOptions}</Fragment>
+                    ) : cardOptions.length > 0 || annotationHits.length > 0 ? (
+                      <Fragment>
+                        {cardOptions}
+                        {canPickAnnotations &&
+                          annotationHits.map((annotation) =>
+                            annotationOption(annotation as AnnotationCard),
+                          )}
+                      </Fragment>
                     ) : (
                       debounced.trim().length > 0 && (
                         <Combobox.Empty>No cards found</Combobox.Empty>

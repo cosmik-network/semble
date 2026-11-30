@@ -27,6 +27,7 @@ import {
   invalidateAfterConnectionDeleted,
   invalidateAfterConnectionUpdated,
 } from '@/features/connections/lib/connectionInvalidation';
+import { urlEndpoint } from '@/features/connections/lib/connectionEndpoint';
 import { attachConnectionEdits } from './connectionEdits';
 import { attachConnectionEnds } from './connectionEnds';
 import { attachConnections } from './connections';
@@ -196,7 +197,10 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
     ends,
     onPublishing: arrows.drawPending,
     onConnectionCreated: (connection) =>
-      invalidateAfterConnectionCreated(deps.queryClient, connection),
+      invalidateAfterConnectionCreated(deps.queryClient, {
+        source: urlEndpoint(connection.sourceUrl),
+        target: urlEndpoint(connection.targetUrl),
+      }),
     onConnectionDeleted: connectionDeleted,
     onServerError: deps.onServerError,
   });

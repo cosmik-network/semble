@@ -31,6 +31,21 @@ export const connectionKeys = {
       connectionTypes,
     ] as const,
   allForUrl: (url: string) => ['connections', 'all', url] as const,
+  forAnnotationInfinite: (
+    url: string,
+    exact: string,
+    limit?: number,
+    connectionTypes?: ConnectionType[],
+  ) =>
+    [
+      'connections',
+      'forAnnotation',
+      url,
+      exact,
+      'infinite',
+      limit,
+      connectionTypes,
+    ] as const,
   allForUrlInfinite: (
     url: string,
     limit?: number,

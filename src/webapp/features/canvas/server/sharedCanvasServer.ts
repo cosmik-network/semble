@@ -1,5 +1,6 @@
 import { getUrlMetadata } from '@/features/cards/lib/dal';
 import { getConnectionsForUrl } from '@/features/connections/lib/dal';
+import { endpointAnchorUrl } from '@/features/connections/lib/connectionEndpoint';
 import { getBlueskyPost } from '@/features/platforms/bluesky/lib/dal';
 import { getPostUriFromUrl } from '@/lib/utils/atproto';
 import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
@@ -28,8 +29,9 @@ async function getLink(url: string): Promise<LinkInfo> {
           links.push({
             id: connection.id,
             type: (connection.type as ConnectionType | undefined) ?? null,
-            sourceUrl: source.url,
-            targetUrl: target.url,
+            // CARD endpoints anchor to their annotation card's URL
+            sourceUrl: endpointAnchorUrl(source),
+            targetUrl: endpointAnchorUrl(target),
             curatorId: connection.curator.id,
             note: connection.note
               ? { text: connection.note, author: connection.curator }

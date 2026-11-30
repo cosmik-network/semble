@@ -1,32 +1,54 @@
-import type { ConnectionWithSourceAndTarget } from '@semble/types';
+import type {
+  ConnectionWithEndpoints,
+  ConnectionWithSourceAndTarget,
+} from '@semble/types';
 import { Card, Group, Stack, Grid, Badge, ThemeIcon } from '@mantine/core';
 import UrlCard from '@/features/cards/components/urlCard/UrlCard';
+import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import { IoArrowDown, IoArrowForward } from 'react-icons/io5';
 import { CONNECTION_TYPES } from '../../const/connectionTypes';
+import type { ConnectionEndpointDisplay } from '../../lib/connectionEndpoint';
 import styles from './ConnectionCard.module.css';
 
+interface EndpointProps {
+  endpoint: ConnectionEndpointDisplay;
+}
+
+function EndpointCard(props: EndpointProps) {
+  if ('card' in props.endpoint) {
+    return (
+      <AnnotationCard
+        annotation={props.endpoint.card}
+        showActions
+        linkToAnnotation
+        viaCardId={props.endpoint.card.id}
+      />
+    );
+  }
+  return (
+    <UrlCard
+      id={props.endpoint.url}
+      url={props.endpoint.url}
+      cardContent={props.endpoint.metadata}
+      urlLibraryCount={props.endpoint.urlLibraryCount}
+      urlIsInLibrary={props.endpoint.urlInLibrary ?? false}
+      urlConnectionCount={props.endpoint.urlConnectionCount ?? 0}
+      urlIsConnected={props.endpoint.urlIsConnected}
+    />
+  );
+}
+
 interface Props {
-  connection: ConnectionWithSourceAndTarget;
+  connection: ConnectionWithSourceAndTarget | ConnectionWithEndpoints;
   withoutBorder?: boolean;
 }
 
 export default function ConnectionCard(props: Props) {
-  const sourceUrlView = props.connection.source;
-  const targetUrlView = props.connection.target;
-
   const content = (
     <Grid gap={'xs'} align="stretch">
-      {/* Source URL */}
+      {/* Source endpoint */}
       <Grid.Col span={{ base: 12, sm: 4.75 }}>
-        <UrlCard
-          id={sourceUrlView.url}
-          url={sourceUrlView.url}
-          cardContent={sourceUrlView.metadata}
-          urlLibraryCount={sourceUrlView.urlLibraryCount}
-          urlIsInLibrary={sourceUrlView.urlInLibrary ?? false}
-          urlConnectionCount={sourceUrlView.urlConnectionCount ?? 0}
-          urlIsConnected={sourceUrlView.urlIsConnected}
-        />
+        <EndpointCard endpoint={props.connection.source} />
       </Grid.Col>
 
       {/* Connection Metadata */}
@@ -79,17 +101,9 @@ export default function ConnectionCard(props: Props) {
         </Card>
       </Grid.Col>
 
-      {/* Target URL */}
+      {/* Target endpoint */}
       <Grid.Col span={{ base: 12, sm: 4.75 }}>
-        <UrlCard
-          id={targetUrlView.url}
-          url={targetUrlView.url}
-          cardContent={targetUrlView.metadata}
-          urlLibraryCount={targetUrlView.urlLibraryCount}
-          urlIsInLibrary={targetUrlView.urlInLibrary ?? false}
-          urlConnectionCount={targetUrlView.urlConnectionCount ?? 0}
-          urlIsConnected={targetUrlView.urlIsConnected}
-        />
+        <EndpointCard endpoint={props.connection.target} />
       </Grid.Col>
     </Grid>
   );
