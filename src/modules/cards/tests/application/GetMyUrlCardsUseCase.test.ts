@@ -1,4 +1,4 @@
-import { GetUrlCardsUseCase } from '../../application/useCases/queries/GetUrlCardsUseCase';
+import { GetUrlCardsUseCase } from '../../application/useCases/queries/GetCardsUseCase';
 import { InMemoryCardQueryRepository } from '../utils/InMemoryCardQueryRepository';
 import { InMemoryCardRepository } from '../utils/InMemoryCardRepository';
 import { InMemoryCollectionRepository } from '../utils/InMemoryCollectionRepository';
@@ -14,7 +14,7 @@ import { URL } from '../../domain/value-objects/URL';
 import { CardSortField, SortOrder } from '../../domain/ICardQueryRepository';
 import { UniqueEntityID } from '../../../../shared/domain/UniqueEntityID';
 
-import { CardListItemDTO } from '../../application/useCases/queries/GetUrlCardsUseCase';
+import { CardListItemDTO } from '../../application/useCases/queries/GetCardsUseCase';
 
 // Narrows the card-type union to the URL variant these URL-card fixtures produce
 const asUrlCard = (
