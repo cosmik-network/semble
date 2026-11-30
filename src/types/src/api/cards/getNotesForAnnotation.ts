@@ -24,6 +24,8 @@ export const GetNotesForAnnotationResponseSchema = z.object({
   notes: z.array(
     z.object({
       id: z.string(),
+      // The note-bearing card's published annotation record, when published
+      uri: z.string().optional(),
       note: z.string(),
       author: UserSchema,
       createdAt: z.string(),

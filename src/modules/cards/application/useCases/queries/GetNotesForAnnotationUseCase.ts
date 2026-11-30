@@ -25,6 +25,7 @@ export interface GetNotesForAnnotationQuery {
 
 export interface NoteForAnnotationDTO {
   id: string;
+  uri?: string;
   note: string;
   author: {
     id: string;
@@ -119,6 +120,7 @@ export class GetNotesForAnnotationUseCase implements UseCase<
           }
           return {
             id: item.id,
+            uri: item.uri,
             note: item.note,
             author,
             createdAt: item.createdAt.toISOString(),

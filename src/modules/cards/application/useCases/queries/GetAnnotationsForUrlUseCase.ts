@@ -28,6 +28,7 @@ export type AnnotationViewDTO = Omit<
   annotationCards: {
     cardId: string;
     userId: string;
+    uri?: string;
     note?: string;
     createdAt: string;
   }[];

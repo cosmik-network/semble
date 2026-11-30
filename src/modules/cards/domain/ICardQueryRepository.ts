@@ -167,6 +167,8 @@ export interface AnnotationView {
 export interface AnnotationCardEntry {
   cardId: string;
   userId: string;
+  /** The user's published annotation record, when published */
+  uri?: string;
   note?: string;
   createdAt: Date;
 }
@@ -242,6 +244,8 @@ export interface NoteCardForUrlRawDTO {
 // (matched on url + normalized exact text of its TextQuoteSelector)
 export interface NoteForAnnotationRawDTO {
   id: string;
+  /** The card's published annotation record, when published */
+  uri?: string;
   note: string;
   authorId: string;
   createdAt: Date;

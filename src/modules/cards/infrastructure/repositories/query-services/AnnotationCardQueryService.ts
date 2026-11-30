@@ -160,6 +160,7 @@ export class AnnotationCardQueryService {
             .map((card) => ({
               cardId: card.id,
               userId: card.authorId,
+              uri: card.publishedRecordUri || undefined,
               note: (card.contentData as { note?: string }).note,
               createdAt: card.createdAt,
             })),
@@ -547,13 +548,25 @@ export class AnnotationCardQueryService {
           .select({
             id: cards.id,
             authorId: cards.authorId,
+            publishedRecordUri: publishedRecords.uri,
             contentData: cards.contentData,
             createdAt: cards.createdAt,
             updatedAt: cards.updatedAt,
           })
           .from(cards)
+          .leftJoin(
+            publishedRecords,
+            eq(cards.publishedRecordId, publishedRecords.id),
+          )
           .where(whereClause)
-          .groupBy(cards.id)
+          .groupBy(
+            cards.id,
+            publishedRecords.uri,
+            cards.authorId,
+            cards.contentData,
+            cards.createdAt,
+            cards.updatedAt,
+          )
           .orderBy(orderDirection(this.getSortColumn(sortBy)))
           .limit(limit)
           .offset(offset),
@@ -564,6 +577,7 @@ export class AnnotationCardQueryService {
 
       const items: NoteForAnnotationRawDTO[] = rows.map((row) => ({
         id: row.id,
+        uri: row.publishedRecordUri || undefined,
         note: (row.contentData as { note?: string }).note ?? '',
         authorId: row.authorId,
         createdAt: row.createdAt,
