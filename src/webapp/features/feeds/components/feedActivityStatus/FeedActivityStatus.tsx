@@ -68,6 +68,32 @@ export default function FeedActivityStatus(props: Props) {
       );
     }
 
+    if (props.activityType === ActivityType.USER_ANNOTATED_URL) {
+      return (
+        <Text fw={500}>
+          <Group
+            component="span"
+            gap={'xs'}
+            wrap="nowrap"
+            display={'inline-flex'}
+          >
+            <LinkText
+              href={`/profile/${props.user.handle}`}
+              fw={600}
+              c={'bright'}
+            >
+              {sanitizeText(props.user.name)}
+            </LinkText>
+            {isBotAccount(props.user) && <BotLabel />}
+          </Group>{' '}
+          <Text span>annotated a url</Text>
+          <Text fz={'sm'} fw={600} c={'gray'} span display={'block'}>
+            {relativeCreatedDate}
+          </Text>
+        </Text>
+      );
+    }
+
     const collections = props.collections ?? [];
     const displayedCollections = collections.slice(0, MAX_DISPLAYED);
     const remainingCollections = collections.slice(

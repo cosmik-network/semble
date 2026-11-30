@@ -2,6 +2,7 @@ import { Image } from '@mantine/core';
 import { ActivitySource, ActivityType } from '@semble/types';
 import { FaRegNoteSticky } from 'react-icons/fa6';
 import { BiLink } from 'react-icons/bi';
+import { BsHighlighter } from 'react-icons/bs';
 import { ReactNode } from 'react';
 import MarginLogo from '@/components/MarginLogo';
 import SembleLogo from '@/assets/semble-logo.svg';
@@ -103,6 +104,11 @@ export const activityTypeOptions: ActivityTypeOption[] = [
     value: ActivityType.CONNECTION_CREATED,
     label: 'Connections',
     icon: <BiLink />,
+  },
+  {
+    value: ActivityType.USER_ANNOTATED_URL,
+    label: 'Annotations',
+    icon: <BsHighlighter />,
   },
 ];
 
