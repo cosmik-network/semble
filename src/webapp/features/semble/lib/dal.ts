@@ -15,6 +15,7 @@ interface CardSortParams {
 
 interface SimilarUrlsParams extends PageParams {
   threshold?: number;
+  cardType?: 'URL' | 'ANNOTATION';
 }
 
 export const getLibrariesForUrl = cache(
@@ -32,15 +33,16 @@ export const getLibrariesForUrl = cache(
   },
 );
 
-export const getSimilarUrlsForUrl = cache(
+export const getSimilarCardsForUrl = cache(
   async (url: string, params?: SimilarUrlsParams & PageParams) => {
     const client = createSembleClient();
-    const response = await client.getSimilarUrlsForUrl({
+    const response = await client.getSimilarCardsForUrl({
       url,
       page: params?.page,
       limit: params?.limit,
       threshold: params?.threshold,
       urlType: params?.urlType,
+      cardType: params?.cardType,
     });
 
     return response;

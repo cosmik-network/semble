@@ -23,6 +23,8 @@ import SembleNotesContainerSkeleton from '../../containers/sembleNotesContainer/
 import SembleCollectionsContainer from '../../containers/sembleCollectionsContainer/SembleCollectionsContainer';
 import SembleCollectionsContainerSkeleton from '../../containers/sembleCollectionsContainer/Skeleton.SembleCollectionsContainer';
 
+import SembleAnnotationsContainer from '../../containers/sembleAnnotationsContainer/SembleAnnotationsContainer';
+
 import SimilarCardsContainer from '@/features/cards/containers/similarCardsContainer/SimilarCardsContainer';
 import SimilarCardsContainerSkeleton from '@/features/cards/containers/similarCardsContainer/Skeleton.SimilarCardsContainer';
 import SembleMentionsContainer from '../../containers/sembleMentionsContainer/SembleMentionsContainer';
@@ -51,6 +53,7 @@ type TabValue = SembleTab;
 const VALID_TABS: TabValue[] = [
   'notes',
   'collections',
+  'annotations',
   'similar',
   'mentions',
   'connections',
@@ -113,6 +116,14 @@ export default function SembleTabs(props: Props) {
                 >
                   Collections
                 </TabItem>
+                <TabItem
+                  value="annotations"
+                  rightSection={
+                    <TabCount count={stats && stats.annotationCount} />
+                  }
+                >
+                  Annotations
+                </TabItem>
                 <TabItem value="mentions">Mentions</TabItem>
                 <TabItem
                   value="connections"
@@ -150,6 +161,12 @@ export default function SembleTabs(props: Props) {
             key={props.url}
           >
             <SembleCollectionsContainer url={props.url} />
+          </Suspense>
+        </TabsPanel>
+
+        <TabsPanel value="annotations">
+          <Suspense fallback={<ConnectionsContainerSkeleton />} key={props.url}>
+            <SembleAnnotationsContainer url={props.url} />
           </Suspense>
         </TabsPanel>
 
