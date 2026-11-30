@@ -1,11 +1,11 @@
 import { Controller } from '../../../../../shared/infrastructure/http/Controller';
 import { Response } from 'express';
-import { GetSimilarUrlsForUrlUseCase } from '../../../application/useCases/queries/GetSimilarUrlsForUrlUseCase';
+import { GetSimilarCardsForUrlUseCase } from '../../../application/useCases/queries/GetSimilarCardsForUrlUseCase';
 import { AuthenticatedRequest } from '../../../../../shared/infrastructure/http/middleware/AuthMiddleware';
 
-export class GetSimilarUrlsForUrlController extends Controller {
+export class GetSimilarCardsForUrlController extends Controller {
   constructor(
-    private getSimilarUrlsForUrlUseCase: GetSimilarUrlsForUrlUseCase,
+    private getSimilarCardsForUrlUseCase: GetSimilarCardsForUrlUseCase,
   ) {
     super();
   }
@@ -18,7 +18,7 @@ export class GetSimilarUrlsForUrlController extends Controller {
         return this.fail(res, 'URL parameter is required');
       }
 
-      const result = await this.getSimilarUrlsForUrlUseCase.execute({
+      const result = await this.getSimilarCardsForUrlUseCase.execute({
         url,
         callingUserId: req.did, // Pass through the authenticated user's DID
         page: page ? parseInt(page as string) : undefined,

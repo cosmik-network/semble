@@ -35,7 +35,7 @@ export interface UpdateAnnotationAssociationsDTO {
   timestamp?: Date; // For firehose events - use historical timestamp from AT Protocol record
 }
 
-export interface UpdateAnnotationAssociationsResponseDTO {
+export interface UpdateAnnotationCardAssociationsResponseDTO {
   annotationCardId: string;
   addedToCollections: string[];
   removedFromCollections: string[];
@@ -50,7 +50,7 @@ export class AnnotationValidationError extends UseCaseError {
 export class UpdateAnnotationAssociationsUseCase extends BaseUseCase<
   UpdateAnnotationAssociationsDTO,
   Result<
-    UpdateAnnotationAssociationsResponseDTO,
+    UpdateAnnotationCardAssociationsResponseDTO,
     AnnotationValidationError | AuthenticationError | AppError.UnexpectedError
   >
 > {
@@ -67,7 +67,7 @@ export class UpdateAnnotationAssociationsUseCase extends BaseUseCase<
     request: UpdateAnnotationAssociationsDTO,
   ): Promise<
     Result<
-      UpdateAnnotationAssociationsResponseDTO,
+      UpdateAnnotationCardAssociationsResponseDTO,
       AnnotationValidationError | AuthenticationError | AppError.UnexpectedError
     >
   > {

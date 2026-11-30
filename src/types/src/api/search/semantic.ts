@@ -8,22 +8,19 @@ import {
   CardTypeFilterSchema,
 } from './searchResults';
 
-export const SemanticSearchUrlsParamsSchema =
-  PaginatedSortedParamsSchema.extend({
-    query: z.string(),
-    threshold: z.number().optional(),
-    urlType: z.string().optional(),
-    identifier: z.string().optional(),
-    cardType: CardTypeFilterSchema.optional(),
-  });
-export type SemanticSearchUrlsParams = z.infer<
-  typeof SemanticSearchUrlsParamsSchema
->;
+export const SemanticSearchParamsSchema = PaginatedSortedParamsSchema.extend({
+  query: z.string(),
+  threshold: z.number().optional(),
+  urlType: z.string().optional(),
+  identifier: z.string().optional(),
+  cardType: CardTypeFilterSchema.optional(),
+});
+export type SemanticSearchParams = z.infer<typeof SemanticSearchParamsSchema>;
 
-export const SemanticSearchUrlsResponseSchema = z.object({
+export const SemanticSearchResponseSchema = z.object({
   results: z.array(CardSearchResultViewSchema),
   pagination: PaginationSchema,
 });
-export type SemanticSearchUrlsResponse = z.infer<
-  typeof SemanticSearchUrlsResponseSchema
+export type SemanticSearchResponse = z.infer<
+  typeof SemanticSearchResponseSchema
 >;

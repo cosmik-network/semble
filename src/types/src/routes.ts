@@ -48,7 +48,7 @@ export const paths = {
   urlCardAssociations: '/network.cosmik.card.updateUrlAssociations',
   annotationCardAssociations:
     '/network.cosmik.card.updateAnnotationAssociations',
-  myUrlCards: '/network.cosmik.card.listMine',
+  myCards: '/network.cosmik.card.listMine',
   urlMetadata: '/network.cosmik.card.getUrlMetadata',
   batchUrlStats: '/network.cosmik.card.getUrlStats',
   urlLibraryStatus: '/network.cosmik.card.getLibraryStatus',
@@ -181,7 +181,7 @@ export const routes = {
       'POST',
       true,
     ),
-    myUrlCards: defineRoute(paths.myUrlCards, 'GET', true),
+    myCards: defineRoute(paths.myCards, 'GET', true),
     urlMetadata: defineRoute(paths.urlMetadata, 'GET', false),
     batchUrlStats: defineRoute(paths.batchUrlStats, 'POST', false),
     urlLibraryStatus: defineRoute(paths.urlLibraryStatus, 'GET', true),

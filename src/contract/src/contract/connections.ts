@@ -29,7 +29,7 @@ export const connectionsContract = c.router(
         anchorType: z.enum(['URL', 'ANNOTATION']).optional(),
       }),
       responses: { 200: GetConnectionsForUrlResponseSchema },
-      summary: 'Get connections for a URL',
+      summary: 'Get connections for a URL and its annotations',
       description:
         'Returns connections where the given URL is the source or target, or where an annotation card anchored on the URL is an endpoint. Optionally filtered by direction, type, and anchorType (URL = direct URL endpoints only, ANNOTATION = annotation-card endpoints only).',
     },

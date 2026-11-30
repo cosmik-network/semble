@@ -8,21 +8,21 @@ import {
   CardTypeFilterSchema,
 } from './searchResults';
 
-export const GetSimilarUrlsForUrlParamsSchema =
+export const GetSimilarCardsForUrlParamsSchema =
   PaginatedSortedParamsSchema.extend({
     url: z.string(),
     threshold: z.number().optional(),
     urlType: z.string().optional(),
     cardType: CardTypeFilterSchema.optional(),
   });
-export type GetSimilarUrlsForUrlParams = z.infer<
-  typeof GetSimilarUrlsForUrlParamsSchema
+export type GetSimilarCardsForUrlParams = z.infer<
+  typeof GetSimilarCardsForUrlParamsSchema
 >;
 
-export const GetSimilarUrlsForUrlResponseSchema = z.object({
+export const GetSimilarCardsForUrlResponseSchema = z.object({
   results: z.array(CardSearchResultViewSchema),
   pagination: PaginationSchema,
 });
-export type GetSimilarUrlsForUrlResponse = z.infer<
-  typeof GetSimilarUrlsForUrlResponseSchema
+export type GetSimilarCardsForUrlResponse = z.infer<
+  typeof GetSimilarCardsForUrlResponseSchema
 >;

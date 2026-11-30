@@ -12,12 +12,10 @@ export const CardTypesParamSchema = z.preprocess(
   z.array(z.enum(['URL', 'ANNOTATION'])).optional(),
 );
 
-export const GetMyUrlCardsParamsSchema = PaginatedCardSortedParamsSchema.extend(
-  {
-    urlType: UrlTypeSchema.optional(),
-    uncollected: z.boolean().optional(),
-    searchText: z.string().optional(),
-    cardTypes: CardTypesParamSchema,
-  },
-);
-export type GetMyUrlCardsParams = z.infer<typeof GetMyUrlCardsParamsSchema>;
+export const GetMyCardsParamsSchema = PaginatedCardSortedParamsSchema.extend({
+  urlType: UrlTypeSchema.optional(),
+  uncollected: z.boolean().optional(),
+  searchText: z.string().optional(),
+  cardTypes: CardTypesParamSchema,
+});
+export type GetMyCardsParams = z.infer<typeof GetMyCardsParamsSchema>;

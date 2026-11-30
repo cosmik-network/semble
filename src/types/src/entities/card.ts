@@ -88,7 +88,8 @@ export type AnnotationCard = z.infer<typeof AnnotationCardSchema>;
 export const AnnotationCardEntrySchema = z.object({
   cardId: z.string(),
   userId: z.string(),
-  // The user's published annotation record (at.margin.note), when published
+  // The user's published annotation record (at.margin.note in production),
+  // when published
   uri: z.string().optional(),
   note: z.string().optional(),
   createdAt: z.string(),

@@ -13,10 +13,10 @@ import {
   AddCardToCollectionResponseSchema,
   UpdateUrlCardAssociationsRequestSchema,
   UpdateUrlCardAssociationsResponseSchema,
-  UpdateAnnotationAssociationsRequestSchema,
-  UpdateAnnotationAssociationsResponseSchema,
-  GetUrlCardsResponseSchema,
-  SearchUrlsResponseSchema,
+  UpdateAnnotationCardAssociationsRequestSchema,
+  UpdateAnnotationCardAssociationsResponseSchema,
+  GetCardsResponseSchema,
+  SearchCardsResponseSchema,
   GetUrlMetadataParamsSchema,
   GetUrlMetadataResponseSchema,
   GetBatchUrlStatsRequestSchema,
@@ -69,7 +69,7 @@ export const cardsContract = c.router(
       responses: { 200: AddAnnotationToLibraryResponseSchema },
       summary: 'Add an annotation to library',
       description:
-        "Saves a passage annotation (text quote selector with optional note) on a URL in the authenticated user's library, publishing it as an at.margin.note record. The source URL is saved to the library if it isn't already.",
+        "Saves a passage annotation (text quote selector with optional note) on a URL in the authenticated user's library, publishing it as an annotation record (at.margin.note in production). The source URL is saved to the library if it isn't already.",
     },
     addCardToLibrary: {
       method: 'POST',
@@ -103,25 +103,25 @@ export const cardsContract = c.router(
     annotationCardAssociations: {
       method: 'POST',
       path: paths.annotationCardAssociations,
-      body: UpdateAnnotationAssociationsRequestSchema,
-      responses: { 200: UpdateAnnotationAssociationsResponseSchema },
+      body: UpdateAnnotationCardAssociationsRequestSchema,
+      responses: { 200: UpdateAnnotationCardAssociationsResponseSchema },
       summary: 'Update annotation card associations',
       description:
         'Add or remove the annotation card to/from collections. Set or clear the annotation note.',
     },
-    myUrlCards: {
+    myCards: {
       method: 'GET',
-      path: paths.myUrlCards,
+      path: paths.myCards,
       query: CoercedPaginatedCardSortedQuery.extend({
         urlType: UrlTypeSchema.optional(),
         uncollected: z.coerce.boolean().optional(),
         searchText: z.string().optional(),
         cardTypes: CardTypesParamSchema,
       }),
-      responses: { 200: GetUrlCardsResponseSchema },
-      summary: 'List my library URL cards',
+      responses: { 200: GetCardsResponseSchema },
+      summary: 'List my library cards',
       description:
-        "Returns a paginated list of URL cards in the authenticated user's library. When `searchText` is provided, results are filtered to cards whose title, description, or URL match all whitespace-separated tokens (case-insensitive).",
+        "Returns a paginated list of cards in the authenticated user's library — URL cards, plus annotation cards when `cardTypes` includes ANNOTATION. When `searchText` is provided, results are filtered to cards whose title, description, URL, note, or highlighted passage match all whitespace-separated tokens (case-insensitive).",
     },
     urlMetadata: {
       method: 'GET',
@@ -141,7 +141,7 @@ export const cardsContract = c.router(
       responses: { 200: GetBatchUrlStatsResponseSchema },
       summary: 'Get Semble stats for multiple URLs',
       description:
-        'Returns aggregated Semble stats (saves, notes, collections, connections) for up to 100 URLs without fetching URL metadata. Results are in request order and deduplicated; invalid URLs are omitted. Authenticated callers also get whether each URL is in their library or connected by them.',
+        'Returns aggregated Semble stats (saves, notes, annotations, collections, connections) for up to 100 URLs without fetching URL metadata. Results are in request order and deduplicated; invalid URLs are omitted. Authenticated callers also get whether each URL is in their library or connected by them.',
     },
     urlLibraryStatus: {
       method: 'GET',
@@ -201,7 +201,7 @@ export const cardsContract = c.router(
       responses: { 200: GetAnnotationResponseSchema },
       summary: 'Get an annotation by passage',
       description:
-        'Returns the annotation view for a passage, looked up either by its stable content ID (cid) or by the URL and the normalized exact text of the TextQuoteSelector. Counts are entity-level: across every annotation card matching the passage. Omitted when no card matches.',
+        "Returns the annotation view for a passage, looked up either by its stable content ID (cid) or by the URL and the normalized exact text of the TextQuoteSelector, along with the passage's stats (collection and note counts). Stats are entity-level: aggregated across every annotation card matching the passage. The annotation view and stats are omitted when no card matches.",
     },
     notesForAnnotation: {
       method: 'GET',
@@ -235,10 +235,10 @@ export const cardsContract = c.router(
         urlType: UrlTypeSchema.optional(),
         cardType: z.enum(['URL', 'ANNOTATION', 'ALL']).optional(),
       }),
-      responses: { 200: SearchUrlsResponseSchema },
+      responses: { 200: SearchCardsResponseSchema },
       summary: 'Search cards',
       description:
-        'Full-text search across URL Cards titles, descriptions and URLs. With cardType=ANNOTATION, matches annotation notes, highlighted passages and URLs; cardType=ALL (the default) blends both (URL and annotation pages fetched with parallel offset windows, so cross-type interleaving is approximate for pages beyond the first). Pass cardType=URL for URL-only results.',
+        'Full-text search across cards: URL card titles, descriptions and URLs; annotation notes, highlighted passages and URLs. Pass cardType=URL for URL-only results or cardType=ANNOTATION for annotations only; cardType=ALL (the default) blends both (URL and annotation pages fetched with parallel offset windows, so cross-type interleaving is approximate for pages beyond the first).',
     },
     cardById: {
       method: 'GET',
@@ -293,10 +293,10 @@ export const cardsContract = c.router(
         searchText: z.string().optional(),
         cardTypes: CardTypesParamSchema,
       }),
-      responses: { 200: GetUrlCardsResponseSchema },
-      summary: "List a user's URL cards",
+      responses: { 200: GetCardsResponseSchema },
+      summary: "List a user's cards",
       description:
-        "Returns a paginated list of URL cards in a user's library, identified by handle or DID. When `searchText` is provided, results are filtered to cards whose title, description, or URL match all whitespace-separated tokens (case-insensitive).",
+        "Returns a paginated list of cards in a user's library, identified by handle or DID — URL cards, plus annotation cards when `cardTypes` includes ANNOTATION. When `searchText` is provided, results are filtered to cards whose title, description, URL, note, or highlighted passage match all whitespace-separated tokens (case-insensitive).",
     },
   },
   { strictStatusCodes: true },

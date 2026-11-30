@@ -25,7 +25,7 @@ import { GetGlobalFeedController } from '../../../../modules/feeds/infrastructur
 import { GetGemActivityFeedController } from '../../../../modules/feeds/infrastructure/http/controllers/GetGemActivityFeedController';
 import { GetFollowingFeedController } from '../../../../modules/feeds/infrastructure/http/controllers/GetFollowingFeedController';
 import { GetBskyFollowingFeedController } from '../../../../modules/feeds/infrastructure/http/controllers/GetBskyFollowingFeedController';
-import { GetSimilarUrlsForUrlController } from '../../../../modules/search/infrastructure/http/controllers/GetSimilarUrlsForUrlController';
+import { GetSimilarCardsForUrlController } from '../../../../modules/search/infrastructure/http/controllers/GetSimilarCardsForUrlController';
 import { SemanticSearchUrlsController } from '../../../../modules/search/infrastructure/http/controllers/SemanticSearchUrlsController';
 import { RecommendedCardsController } from '../../../../modules/search/infrastructure/http/controllers/RecommendedCardsController';
 import { RecommendedUsersController } from '../../../../modules/user/infrastructure/http/controllers/RecommendedUsersController';
@@ -191,7 +191,7 @@ export interface Controllers {
   getFollowingFeedController: GetFollowingFeedController;
   getBskyFollowingFeedController: GetBskyFollowingFeedController;
   // Search controllers
-  getSimilarUrlsForUrlController: GetSimilarUrlsForUrlController;
+  getSimilarCardsForUrlController: GetSimilarCardsForUrlController;
   semanticSearchUrlsController: SemanticSearchUrlsController;
   recommendedCardsController: RecommendedCardsController;
   recommendedUsersController: RecommendedUsersController;
@@ -517,8 +517,8 @@ export class ControllerFactory {
         useCases.getBskyFollowingFeedUseCase,
       ),
       // Search controllers
-      getSimilarUrlsForUrlController: new GetSimilarUrlsForUrlController(
-        useCases.getSimilarUrlsForUrlUseCase,
+      getSimilarCardsForUrlController: new GetSimilarCardsForUrlController(
+        useCases.getSimilarCardsForUrlUseCase,
       ),
       semanticSearchUrlsController: new SemanticSearchUrlsController(
         useCases.semanticSearchUrlsUseCase,

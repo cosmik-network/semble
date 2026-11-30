@@ -22,7 +22,7 @@ import { GetUrlMetadataUseCase } from '../../../../modules/cards/application/use
 import { GetBatchUrlStatsUseCase } from '../../../../modules/cards/application/useCases/queries/GetBatchUrlStatsUseCase';
 import { GetUrlCardViewUseCase } from '../../../../modules/cards/application/useCases/queries/GetUrlCardViewUseCase';
 import { GetLibrariesForCardUseCase } from '../../../../modules/cards/application/useCases/queries/GetLibrariesForCardUseCase';
-import { GetUrlCardsUseCase } from '../../../../modules/cards/application/useCases/queries/GetUrlCardsUseCase';
+import { GetUrlCardsUseCase } from '../../../../modules/cards/application/useCases/queries/GetCardsUseCase';
 import { CreateCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/CreateCollectionUseCase';
 import { UpdateCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/UpdateCollectionUseCase';
 import { DeleteCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/DeleteCollectionUseCase';
@@ -59,7 +59,7 @@ import { GetCollectionsForAnnotationUseCase } from '../../../../modules/cards/ap
 import { GetConnectionsForAnnotationUseCase } from '../../../../modules/cards/application/useCases/queries/GetConnectionsForAnnotationUseCase';
 import { GetConnectionsUseCase } from '../../../../modules/cards/application/useCases/queries/GetConnectionsUseCase';
 import { IndexUrlForSearchUseCase } from '../../../../modules/search/application/useCases/commands/IndexUrlForSearchUseCase';
-import { GetSimilarUrlsForUrlUseCase } from '../../../../modules/search/application/useCases/queries/GetSimilarUrlsForUrlUseCase';
+import { GetSimilarCardsForUrlUseCase } from '../../../../modules/search/application/useCases/queries/GetSimilarCardsForUrlUseCase';
 import { SemanticSearchUrlsUseCase } from '../../../../modules/search/application/useCases/queries/SemanticSearchUrlsUseCase';
 import { RecommendedCardsUseCase } from '../../../../modules/search/application/useCases/queries/RecommendedCardsUseCase';
 import { RedisFactory } from '../../redis/RedisFactory';
@@ -230,7 +230,7 @@ export interface UseCases {
   getBskyFollowingFeedUseCase: GetBskyFollowingFeedUseCase;
   addActivityToFeedUseCase: AddActivityToFeedUseCase;
   // Search use cases
-  getSimilarUrlsForUrlUseCase: GetSimilarUrlsForUrlUseCase;
+  getSimilarCardsForUrlUseCase: GetSimilarCardsForUrlUseCase;
   semanticSearchUrlsUseCase: SemanticSearchUrlsUseCase;
   recommendedCardsUseCase: RecommendedCardsUseCase;
   recommendedUsersUseCase: RecommendedUsersUseCase;
@@ -709,7 +709,7 @@ export class UseCaseFactory {
         repositories.feedRepository,
       ),
       // Search use cases
-      getSimilarUrlsForUrlUseCase: new GetSimilarUrlsForUrlUseCase(
+      getSimilarCardsForUrlUseCase: new GetSimilarCardsForUrlUseCase(
         services.searchService,
         services.profileService,
       ),

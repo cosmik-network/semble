@@ -101,7 +101,7 @@ export const collectionsContract = c.router(
       responses: { 200: GetCollectionPageResponseSchema },
       summary: 'Get a collection by ID',
       description:
-        'Returns a collection and its cards, paginated, by collection ID.',
+        'Returns a collection and its cards, paginated, by collection ID. Cards of all types (URL and annotation) are returned in the `urlCards` field — the field name predates annotation cards.',
     },
     updateCollection: {
       method: 'POST',
@@ -145,7 +145,7 @@ export const collectionsContract = c.router(
       responses: { 200: GetCollectionPageResponseSchema },
       summary: 'Get a collection by AT URI',
       description:
-        'Returns a collection and its cards, looked up by AT Protocol handle and record key.',
+        'Returns a collection and its cards, looked up by AT Protocol handle and record key. Cards of all types (URL and annotation) are returned in the `urlCards` field — the field name predates annotation cards.',
     },
     openWithContributor: {
       method: 'GET',

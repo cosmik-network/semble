@@ -8,7 +8,7 @@ import {
   CardViewSearchResult,
 } from '../../../domain/services/SearchService';
 import {
-  GetSimilarUrlsForUrlParams,
+  GetSimilarCardsForUrlParams,
   CardSearchResultView,
   Pagination,
 } from '@semble/types';
@@ -18,11 +18,11 @@ import { IProfileService } from '../../../../cards/domain/services/IProfileServi
 import { ProfileEnricher } from '../../../../cards/application/services/ProfileEnricher';
 import { toAnnotationSearchResultDTO } from '../../services/AnnotationSearchResultDto';
 
-export interface GetSimilarUrlsForUrlQuery extends GetSimilarUrlsForUrlParams {
+export interface GetSimilarCardsForUrlQuery extends GetSimilarCardsForUrlParams {
   callingUserId?: string;
 }
 
-export interface GetSimilarUrlsForUrlResult {
+export interface GetSimilarCardsForUrlResult {
   results: CardSearchResultView[];
   pagination: Pagination;
 }
@@ -33,9 +33,12 @@ export class ValidationError extends UseCaseError {
   }
 }
 
-export class GetSimilarUrlsForUrlUseCase implements UseCase<
-  GetSimilarUrlsForUrlQuery,
-  Result<GetSimilarUrlsForUrlResult, ValidationError | AppError.UnexpectedError>
+export class GetSimilarCardsForUrlUseCase implements UseCase<
+  GetSimilarCardsForUrlQuery,
+  Result<
+    GetSimilarCardsForUrlResult,
+    ValidationError | AppError.UnexpectedError
+  >
 > {
   constructor(
     private searchService: SearchService,
@@ -43,10 +46,10 @@ export class GetSimilarUrlsForUrlUseCase implements UseCase<
   ) {}
 
   async execute(
-    query: GetSimilarUrlsForUrlQuery,
+    query: GetSimilarCardsForUrlQuery,
   ): Promise<
     Result<
-      GetSimilarUrlsForUrlResult,
+      GetSimilarCardsForUrlResult,
       ValidationError | AppError.UnexpectedError
     >
   > {

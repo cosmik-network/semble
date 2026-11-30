@@ -406,7 +406,7 @@ export const createExpressApp = async (
     registerSearchRoutes(
       router,
       services.authMiddleware,
-      controllers.getSimilarUrlsForUrlController,
+      controllers.getSimilarCardsForUrlController,
       controllers.searchBskyPostsForUrlController,
       controllers.semanticSearchUrlsController,
       controllers.searchAtProtoAccountsController,

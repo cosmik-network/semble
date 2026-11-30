@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { PaginationSchema, CardSortingSchema } from '../../entities/common';
 import { CardItemSchema } from '../../entities/card';
 
-export const GetUrlCardsResponseSchema = z.object({
+export const GetCardsResponseSchema = z.object({
   cards: z.array(CardItemSchema),
   pagination: PaginationSchema,
   sorting: CardSortingSchema,
 });
-export type GetUrlCardsResponse = z.infer<typeof GetUrlCardsResponseSchema>;
+export type GetCardsResponse = z.infer<typeof GetCardsResponseSchema>;

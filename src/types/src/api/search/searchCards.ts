@@ -7,17 +7,17 @@ import {
 } from '../../entities/common';
 import { CardSearchResultViewSchema } from './searchResults';
 
-export const SearchUrlsParamsSchema = PaginatedCardSortedParamsSchema.extend({
+export const SearchCardsParamsSchema = PaginatedCardSortedParamsSchema.extend({
   searchQuery: z.string(),
   urlType: UrlTypeSchema.optional(),
   /** ALL (default, blended), URL, or ANNOTATION */
   cardType: z.enum(['URL', 'ANNOTATION', 'ALL']).optional(),
 });
-export type SearchUrlsParams = z.infer<typeof SearchUrlsParamsSchema>;
+export type SearchCardsParams = z.infer<typeof SearchCardsParamsSchema>;
 
-export const SearchUrlsResponseSchema = z.object({
+export const SearchCardsResponseSchema = z.object({
   results: z.array(CardSearchResultViewSchema),
   pagination: PaginationSchema,
   sorting: CardSortingSchema,
 });
-export type SearchUrlsResponse = z.infer<typeof SearchUrlsResponseSchema>;
+export type SearchCardsResponse = z.infer<typeof SearchCardsResponseSchema>;

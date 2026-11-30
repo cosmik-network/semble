@@ -7,7 +7,7 @@ import {
   CardViewSearchResult,
 } from '../../../domain/services/SearchService';
 import {
-  SemanticSearchUrlsParams,
+  SemanticSearchParams,
   CardSearchResultView,
   Pagination,
 } from '@semble/types';
@@ -19,7 +19,7 @@ import { IProfileService } from '../../../../cards/domain/services/IProfileServi
 import { ProfileEnricher } from '../../../../cards/application/services/ProfileEnricher';
 import { toAnnotationSearchResultDTO } from '../../services/AnnotationSearchResultDto';
 
-export interface SemanticSearchUrlsQuery extends SemanticSearchUrlsParams {
+export interface SemanticSearchUrlsQuery extends SemanticSearchParams {
   callingUserId?: string;
   filterByIdentifier?: string;
 }

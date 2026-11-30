@@ -81,9 +81,9 @@ export function registerCardRoutes(
   );
 
   app.get(
-    routes.cards.myUrlCards.path,
+    routes.cards.myCards.path,
     authMiddleware.ensureAuthenticated(),
-    validateQuery(cardsContract.myUrlCards.query),
+    validateQuery(cardsContract.myCards.query),
     (req, res) => getMyUrlCardsController.execute(req, res),
   );
 
