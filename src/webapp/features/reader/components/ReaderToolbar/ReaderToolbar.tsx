@@ -48,7 +48,7 @@ export default function ReaderToolbar(props: Props) {
         radius="xl"
         shadow="md"
         withBorder
-        p={'xs'}
+        p="xxs"
         style={{ pointerEvents: 'auto' }}
       >
         <Group gap="xl">
