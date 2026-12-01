@@ -1,0 +1,101 @@
+'use client';
+
+import { Button, Checkbox, Group, Stack, Text } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { useQuery } from '@tanstack/react-query';
+import { useId, useState } from 'react';
+import { BsExclamation } from 'react-icons/bs';
+import NoteTextarea from '@/components/input/noteTextarea/NoteTextarea';
+import { MAX_NOTE_LENGTH } from '@/features/cards/components/cardNoteEditor/CardNoteEditor';
+import { cardKeys } from '@/features/cards/lib/cardKeys';
+import { getCardFromMyLibrary } from '@/features/cards/lib/dal';
+import useAddCard from '@/features/cards/lib/mutations/useAddCard';
+import useUpdateAnnotationAssociations from '@/features/cards/lib/mutations/useUpdateAnnotationAssociations';
+
+interface Props {
+  url: string;
+  annotationCardId: string;
+  onClose: () => void;
+}
+
+export default function AnnotationNoteForm(props: Props) {
+  const noteId = useId();
+  const [note, setNote] = useState('');
+  const [saveUrl, setSaveUrl] = useState(false);
+
+  const libraryStatus = useQuery({
+    queryKey: cardKeys.byUrl(props.url),
+    queryFn: () => getCardFromMyLibrary(props.url),
+  });
+  const updateAnnotation = useUpdateAnnotationAssociations();
+  const addCard = useAddCard();
+
+  const isSubmitting = updateAnnotation.isPending || addCard.isPending;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedNote = note.trim();
+    // One at a time, so a retry after a partial failure skips what landed
+    try {
+      if (saveUrl) {
+        await addCard.mutateAsync({ url: props.url });
+        setSaveUrl(false);
+      }
+      if (trimmedNote) {
+        await updateAnnotation.mutateAsync({
+          cardId: props.annotationCardId,
+          note: trimmedNote,
+        });
+      }
+      props.onClose();
+    } catch {
+      notifications.show({
+        color: 'red',
+        message: 'Could not save your note',
+        position: 'top-center',
+        autoClose: 5000,
+        withCloseButton: true,
+        icon: <BsExclamation />,
+      });
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} aria-label="Add a note to this annotation">
+      <Stack gap="sm" w={340} maw="calc(100vw - 2rem)">
+        <Text component="label" htmlFor={noteId} size="sm" fw={600}>
+          Add a note
+        </Text>
+
+        <NoteTextarea
+          id={noteId}
+          variant="filled"
+          rows={3}
+          autoFocus
+          maxLength={MAX_NOTE_LENGTH}
+          placeholder="What stood out to you?"
+          value={note}
+          onValueChange={setNote}
+        />
+
+        {libraryStatus.data && !libraryStatus.data.card && (
+          <Checkbox
+            size="xs"
+            label="Also save this page to my library"
+            checked={saveUrl}
+            onChange={(e) => setSaveUrl(e.currentTarget.checked)}
+          />
+        )}
+
+        <Group justify="flex-end" gap="xs">
+          <Button variant="light" color="gray" onClick={props.onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={isSubmitting}>
+            Save
+          </Button>
+        </Group>
+      </Stack>
+    </form>
+  );
+}

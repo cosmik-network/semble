@@ -102,7 +102,7 @@ export const getUrlFromSlug = (slug: string[]) => {
   return normalizedUrl;
 };
 
-const getAppOrigin = () => {
+export const getAppOrigin = () => {
   // Use the configured app URL if available, otherwise fall back to current origin
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   if (appUrl) {
