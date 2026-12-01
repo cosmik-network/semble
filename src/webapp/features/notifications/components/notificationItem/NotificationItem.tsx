@@ -214,7 +214,6 @@ export default function NotificationItem(props: Props) {
               showAuthor
               showActions
               linkToAnnotation
-              viaCardId={first.id}
               analyticsContext={props.analyticsContext}
             />
           )}
@@ -239,7 +238,6 @@ export default function NotificationItem(props: Props) {
                       showAuthor
                       showActions
                       linkToAnnotation
-                      viaCardId={annotation.id}
                       analyticsContext={props.analyticsContext}
                     />
                   ))}
@@ -272,7 +270,6 @@ function NotificationCardPreview(props: {
         showAuthor
         showActions
         linkToAnnotation
-        viaCardId={props.card.id}
         analyticsContext={props.analyticsContext}
       />
     );

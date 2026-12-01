@@ -42,7 +42,6 @@ export default function FeedItem(props: Props) {
             showAuthor
             showActions
             linkToAnnotation
-            viaCardId={first.id}
             analyticsContext={props.analyticsContext}
           />
         )}
@@ -67,7 +66,6 @@ export default function FeedItem(props: Props) {
                     showAuthor
                     showActions
                     linkToAnnotation
-                    viaCardId={annotation.id}
                     analyticsContext={props.analyticsContext}
                   />
                 ))}
@@ -99,7 +97,6 @@ export default function FeedItem(props: Props) {
           showAuthor
           showActions
           linkToAnnotation
-          viaCardId={props.item.card.id}
           analyticsContext={props.analyticsContext}
         />
       ) : (

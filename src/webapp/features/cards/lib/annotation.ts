@@ -1,4 +1,4 @@
-import type { AnnotationCard, AnnotationView } from '@semble/types';
+import type { AnnotationCard, AnnotationView, User } from '@semble/types';
 
 /**
  * What annotation display/action components take: a full annotation card
@@ -11,3 +11,23 @@ export type AnnotationDisplay = AnnotationCard | AnnotationView;
 export const annotationQuote = (annotation: AnnotationDisplay): string =>
   annotation.selectors.find((selector) => selector.type === 'TextQuoteSelector')
     ?.exact ?? '';
+
+export interface AnnotationNote {
+  id: string;
+  text: string;
+  // Passage views only know who wrote a note by id
+  author?: User;
+}
+
+export const annotationNotes = (
+  annotation: AnnotationDisplay,
+): AnnotationNote[] => {
+  if ('annotationCards' in annotation) {
+    return annotation.annotationCards.flatMap((entry) =>
+      entry.note ? [{ id: entry.cardId, text: entry.note }] : [],
+    );
+  }
+  return annotation.note
+    ? [{ id: annotation.id, text: annotation.note, author: annotation.author }]
+    : [];
+};

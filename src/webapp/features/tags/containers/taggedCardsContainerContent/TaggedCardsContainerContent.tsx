@@ -83,7 +83,6 @@ export default function TaggedCardsContainerContent(props: Props) {
               showAuthor
               showActions
               linkToAnnotation
-              viaCardId={card.id}
               analyticsContext={{
                 saveSource: CardSaveSource.SEARCH_RESULTS,
                 activeFilters: { searchQuery: `#${props.tag}` },

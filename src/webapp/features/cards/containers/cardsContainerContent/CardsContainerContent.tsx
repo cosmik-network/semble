@@ -143,7 +143,6 @@ export default function CardsContainerContent(props: Props) {
                   showAuthor
                   showActions
                   linkToAnnotation
-                  viaCardId={card.id}
                   analyticsContext={{
                     saveSource: CardSaveSource.PROFILE,
                     activeFilters: {

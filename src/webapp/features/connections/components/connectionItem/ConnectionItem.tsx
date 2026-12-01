@@ -33,12 +33,7 @@ export default function ConnectionItem(props: Props) {
       {props.showBothEndpoints ? (
         <ConnectionCard connection={props.connection} />
       ) : 'card' in other ? (
-        <AnnotationCard
-          annotation={other.card}
-          showActions
-          linkToAnnotation
-          viaCardId={other.card.id}
-        />
+        <AnnotationCard annotation={other.card} showActions linkToAnnotation />
       ) : (
         <UrlCard
           id={other.url}

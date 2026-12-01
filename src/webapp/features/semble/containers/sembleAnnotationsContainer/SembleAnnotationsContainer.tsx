@@ -62,7 +62,6 @@ export default function SembleAnnotationsContainer(props: Props) {
               annotation={annotation}
               showActions
               linkToAnnotation
-              viaCardId={annotation.id}
               analyticsContext={{
                 saveSource: CardSaveSource.SEMBLE_PAGE,
                 pagePath: '/url',

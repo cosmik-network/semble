@@ -127,7 +127,6 @@ export default function CollectionContainerContent(props: Props) {
                       showAuthor={props.handle !== card.author.handle}
                       showActions
                       linkToAnnotation
-                      viaCardId={card.id}
                       analyticsContext={{
                         saveSource: CardSaveSource.COLLECTION,
                         activeFilters: {

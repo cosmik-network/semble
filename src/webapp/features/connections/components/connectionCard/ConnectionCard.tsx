@@ -21,7 +21,6 @@ function EndpointCard(props: EndpointProps) {
         annotation={props.endpoint.card}
         showActions
         linkToAnnotation
-        viaCardId={props.endpoint.card.id}
       />
     );
   }

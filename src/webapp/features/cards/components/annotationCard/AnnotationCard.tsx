@@ -1,58 +1,59 @@
 'use client';
 
-import type { AnnotationCard as AnnotationCardType, User } from '@/api-client';
-import type { AnnotationDisplay } from '../../lib/annotation';
-import { Anchor, Blockquote, Card, Group, Stack, Text } from '@mantine/core';
-import { BsHighlighter } from 'react-icons/bs';
-import { MdOutlineStickyNote2 } from 'react-icons/md';
+import type { User } from '@/api-client';
+import { Card, Collapse, Stack } from '@mantine/core';
 import Link from 'next/link';
+import { Suspense, useState } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { getAnnotationHref, getSembleHref } from '@/lib/utils/link';
 import { useSettings } from '@/providers/settings';
-import CardAuthorRow from '../cardAuthorRow/CardAuthorRow';
-import AnnotationCardActions from '../annotationCardActions/AnnotationCardActions';
 import { CardSaveAnalyticsContext } from '@/features/analytics/types';
+import {
+  type AnnotationDisplay,
+  annotationNotes,
+  annotationQuote,
+} from '../../lib/annotation';
+import NoteCardInline from '@/features/notes/components/noteCardInline/NoteCardInline';
+import AnnotationPassage from '../annotationPassage/AnnotationPassage';
+import AnnotationSource from '../annotationSource/AnnotationSource';
+import AnnotationSourceRow from '../annotationSource/AnnotationSourceRow';
+import AnnotationSourceSkeleton from '../annotationSource/Skeleton.AnnotationSource';
+import AnnotationCardActions from '../annotationCardActions/AnnotationCardActions';
+import CardAuthorRow from '../cardAuthorRow/CardAuthorRow';
 import styles from './AnnotationCard.module.css';
 
 interface Props {
-  /** A full annotation card, or a passage-level view (no note/author) */
-  annotation: AnnotationCardType | AnnotationDisplay;
+  annotation: AnnotationDisplay;
   cardAuthor?: User;
   showAuthor?: boolean;
-  /** Shows the collect and connect affordances (profile/collection views) */
   showActions?: boolean;
-  viaCardId?: string;
   analyticsContext?: CardSaveAnalyticsContext;
-  /** Stacks the save and connect modals above a Drawer the card sits in */
   modalZIndex?: number;
-  /**
-   * Wraps the card in an overlay link to the annotation's own page
-   * (list views where the whole card is clickable)
-   */
   linkToAnnotation?: boolean;
 }
 
 export default function AnnotationCard(props: Props) {
   const { settings } = useSettings();
+  const [showNotes, setShowNotes] = useState(false);
 
-  const quote = props.annotation.selectors.find(
-    (selector) => selector.type === 'TextQuoteSelector',
-  );
-  const hostname = (() => {
-    try {
-      return new URL(props.annotation.url).hostname;
-    } catch {
-      return props.annotation.url;
-    }
-  })();
+  const quote = annotationQuote(props.annotation);
+  const notes = annotationNotes(props.annotation);
+  // Without the action row there is no toggle, so notes stay open
+  const notesShown = showNotes || !props.showActions;
+
+  const sourceHref = getSembleHref(props.annotation.url, {
+    viaCardId: props.annotation.id,
+  });
+  const isList = settings.cardView === 'list';
 
   return (
     <Card
       component="article"
-      radius={settings.cardView === 'list' ? 0 : 'lg'}
-      p={settings.cardView === 'list' ? 'xs' : 'sm'}
+      radius={isList ? 0 : 'lg'}
+      p={isList ? 'xs' : 'sm'}
       flex={1}
-      h={'100%'}
-      withBorder={settings.cardView !== 'list'}
+      h="100%"
+      withBorder={!isList}
       className={styles.root}
     >
       {props.linkToAnnotation && (
@@ -61,68 +62,44 @@ export default function AnnotationCard(props: Props) {
             viaCardId: props.annotation.id,
           })}
           className={styles.link}
-          aria-label={quote?.exact ?? props.annotation.url}
+          aria-label={quote || props.annotation.url}
         />
       )}
-      <Stack justify="space-between" flex={1} gap="sm" h={'100%'}>
+      <Stack justify="space-between" flex={1} gap={isList ? 'xs' : 'md'}>
         <Stack gap="xs">
-          <Blockquote
-            color="blue"
-            iconSize={22}
-            icon={<BsHighlighter />}
-            styles={{ root: { marginTop: 0, marginBottom: 0 } }}
-          >
-            <Text size="sm" fs="italic" lineClamp={5}>
-              {quote?.exact ?? props.annotation.url}
-            </Text>
-          </Blockquote>
-
-          <Anchor
-            component={Link}
-            href={getSembleHref(props.annotation.url, {
-              viaCardId: props.annotation.id,
-            })}
-            size="xs"
-            c="dimmed"
-            truncate
-          >
-            {hostname}
-          </Anchor>
+          <AnnotationPassage quote={quote} />
+          {notes.length > 0 && (
+            <Collapse
+              expanded={notesShown}
+              animateOpacity={false}
+              transitionDuration={150}
+            >
+              <Stack gap="xs" pt={4}>
+                {notes.map((note) => (
+                  <NoteCardInline
+                    key={note.id}
+                    note={{ id: note.id, text: note.text }}
+                    cardAuthor={note.author}
+                  />
+                ))}
+              </Stack>
+            </Collapse>
+          )}
         </Stack>
 
-        <Stack gap="xs">
-          {'note' in props.annotation && props.annotation.note && (
-            <Group gap={6} c="dimmed" wrap="nowrap">
-              <MdOutlineStickyNote2 size={14} style={{ flexShrink: 0 }} />
-              <Text size="xs" lineClamp={2}>
-                {props.annotation.note}
-              </Text>
-            </Group>
-          )}
-
-          {/* Passage views: notes the passage's savers added (a capped,
-              notes-first preview — libraryCount carries the true total) */}
-          {'annotationCards' in props.annotation &&
-            props.annotation.annotationCards
-              .filter((entry) => entry.note)
-              .slice(0, 2)
-              .map((entry) => (
-                <Group
-                  key={entry.cardId}
-                  gap={6}
-                  c="dimmed"
-                  wrap="nowrap"
-                  align="flex-start"
-                >
-                  <MdOutlineStickyNote2
-                    size={14}
-                    style={{ flexShrink: 0, marginTop: 2 }}
-                  />
-                  <Text size="xs" fs="italic" lineClamp={2}>
-                    {entry.note}
-                  </Text>
-                </Group>
-              ))}
+        <Stack gap={isList ? 'xs' : 'md'}>
+          <ErrorBoundary
+            fallback={
+              <AnnotationSourceRow
+                url={props.annotation.url}
+                href={sourceHref}
+              />
+            }
+          >
+            <Suspense fallback={<AnnotationSourceSkeleton />}>
+              <AnnotationSource url={props.annotation.url} href={sourceHref} />
+            </Suspense>
+          </ErrorBoundary>
 
           {props.showAuthor && props.cardAuthor && (
             <CardAuthorRow author={props.cardAuthor} />
@@ -131,9 +108,14 @@ export default function AnnotationCard(props: Props) {
           {props.showActions && (
             <AnnotationCardActions
               annotation={props.annotation}
-              viaCardId={props.viaCardId}
               analyticsContext={props.analyticsContext}
               modalZIndex={props.modalZIndex}
+              notesShown={showNotes}
+              onToggleNotes={
+                notes.length > 0
+                  ? () => setShowNotes((shown) => !shown)
+                  : undefined
+              }
             />
           )}
         </Stack>

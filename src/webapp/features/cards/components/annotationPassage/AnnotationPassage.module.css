@@ -1,0 +1,76 @@
+/* The rule sits on the root rather than the text, so the fade below leaves
+   it solid */
+.root {
+  --control-gap: 6px;
+  padding-left: 14px;
+  border-left: 3px solid var(--mantine-color-yellow-4);
+}
+
+/* Mantine reserves 24px below the passage for the control */
+.root[data-has-spoiler] {
+  margin-bottom: calc(24px + var(--control-gap));
+}
+
+/* Fades the last visible line while the passage is clamped */
+.root:has(.control[aria-expanded='false']) .content {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 1lh),
+    rgb(0 0 0 / 0.15)
+  );
+}
+
+/* Branches off the end of the rule. Absolute again because the card lifts
+   its buttons with position: relative. */
+.control {
+  position: absolute;
+  top: calc(100% + var(--control-gap));
+  left: -3px;
+  display: flex;
+  padding-left: 13px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+/* The elbow: down from the rule's end, then right into the pill */
+.control::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--control-gap));
+  left: 0;
+  width: 13px;
+  height: calc(50% + 1.5px + var(--control-gap));
+  border-left: 3px solid var(--mantine-color-yellow-4);
+  border-bottom: 3px solid var(--mantine-color-yellow-4);
+  border-bottom-left-radius: 12px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--mantine-radius-xl);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  background-color: var(--mantine-color-yellow-4);
+  color: var(--mantine-color-black);
+}
+
+@media (hover: hover) {
+  .control:hover .pill {
+    background-color: var(--mantine-color-yellow-5);
+  }
+}
+
+.control:focus-visible .pill {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
