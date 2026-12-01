@@ -33,7 +33,7 @@ interface Props {
   emptyLinksLabel?: string;
 }
 
-/** The pill floating over the bottom of the reader. */
+/** The reading tools and Close, floating over the bottom of the reader */
 export default function ReaderToolbar(props: Props) {
   const [textSettingsOpen, setTextSettingsOpen] = useState(false);
   const linksLoading = props.linkCount === undefined;
@@ -46,6 +46,7 @@ export default function ReaderToolbar(props: Props) {
       left={0}
       right={0}
       justify="center"
+      gap="xs"
       style={{ pointerEvents: 'none', zIndex: 1 }}
     >
       <Paper
@@ -55,99 +56,106 @@ export default function ReaderToolbar(props: Props) {
         p="xxs"
         style={{ pointerEvents: 'auto' }}
       >
-        <Group gap="xl">
-          <Group gap={'xs'}>
-            <Popover
-              opened={textSettingsOpen}
-              onChange={setTextSettingsOpen}
-              position="top-start"
-              radius="lg"
-              shadow="md"
-              width={300}
-              withinPortal={false}
-            >
-              <Popover.Target>
-                <Tooltip
-                  label="Text settings"
-                  withArrow
-                  position="top"
-                  disabled={textSettingsOpen}
-                >
-                  <Button
-                    variant="light"
-                    color="gray"
-                    size="sm"
-                    radius={READER_CONTROL_RADIUS}
-                    leftSection={
-                      <Text component="span" fw={700}>
-                        Aa
-                      </Text>
-                    }
-                    onClick={() => setTextSettingsOpen((open) => !open)}
-                    aria-label="Text settings"
-                  >
-                    Text
-                  </Button>
-                </Tooltip>
-              </Popover.Target>
-              <ReaderTextSettings
-                settings={props.settings}
-                onChange={props.onSettingsChange}
-                showLinksOption={props.showLinksOption}
-              />
-            </Popover>
-
-            <Tooltip
-              label={
-                props.linkCount === 0
-                  ? (props.emptyLinksLabel ?? 'No links found in this article')
-                  : 'View all links'
-              }
-              withArrow
-              position="top"
-              disabled={linksLoading}
-            >
-              <Button
-                variant="light"
-                color="gray"
-                size="sm"
-                radius={READER_CONTROL_RADIUS}
-                data-disabled={linksDisabled}
-                leftSection={<TbLink size={16} />}
-                rightSection={
-                  linksLoading ? (
-                    <Loader size={12} color="gray" />
-                  ) : (
-                    <Badge size="xs" variant="filled" color="gray" miw={20}>
-                      {props.linkCount}
-                    </Badge>
-                  )
-                }
-                onClick={() => {
-                  if (!linksDisabled) props.onOpenLinks();
-                }}
-                aria-label="View all links"
+        <Group gap="xxs" wrap="nowrap">
+          <Popover
+            opened={textSettingsOpen}
+            onChange={setTextSettingsOpen}
+            position="top-start"
+            radius="lg"
+            shadow="md"
+            width={300}
+            withinPortal={false}
+          >
+            <Popover.Target>
+              <Tooltip
+                label="Text settings"
+                withArrow
+                position="top"
+                disabled={textSettingsOpen}
               >
-                Links
-              </Button>
-            </Tooltip>
+                <Button
+                  variant="light"
+                  color="gray"
+                  size="sm"
+                  radius={READER_CONTROL_RADIUS}
+                  leftSection={
+                    <Text component="span" fw={700}>
+                      Aa
+                    </Text>
+                  }
+                  onClick={() => setTextSettingsOpen((open) => !open)}
+                  aria-label="Text settings"
+                >
+                  Text
+                </Button>
+              </Tooltip>
+            </Popover.Target>
+            <ReaderTextSettings
+              settings={props.settings}
+              onChange={props.onSettingsChange}
+              showLinksOption={props.showLinksOption}
+            />
+          </Popover>
 
-            {props.extraControls}
-          </Group>
-
-          <Tooltip label="Close" withArrow position="top">
-            <ActionIcon
+          <Tooltip
+            label={
+              props.linkCount === 0
+                ? (props.emptyLinksLabel ?? 'No links found in this article')
+                : 'View all links'
+            }
+            withArrow
+            position="top"
+            disabled={linksLoading}
+          >
+            <Button
               variant="light"
               color="gray"
-              size={36}
+              size="sm"
               radius={READER_CONTROL_RADIUS}
-              onClick={props.onClose}
-              aria-label="Close reader mode"
+              data-disabled={linksDisabled}
+              leftSection={<TbLink size={16} />}
+              rightSection={
+                linksLoading ? (
+                  <Loader size={12} color="gray" />
+                ) : (
+                  <Badge size="xs" variant="filled" color="gray" miw={20}>
+                    {props.linkCount}
+                  </Badge>
+                )
+              }
+              onClick={() => {
+                if (!linksDisabled) props.onOpenLinks();
+              }}
+              aria-label="View all links"
             >
-              <TbX size={18} />
-            </ActionIcon>
+              Links
+            </Button>
           </Tooltip>
+
+          {props.extraControls}
         </Group>
+      </Paper>
+
+      {/* Its own island, apart from the reading tools */}
+      <Paper
+        radius="lg"
+        shadow="md"
+        withBorder
+        p="xxs"
+        style={{ pointerEvents: 'auto' }}
+      >
+        <Tooltip label="Close" withArrow position="top">
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size={36}
+            radius={READER_CONTROL_RADIUS}
+            onClick={props.onClose}
+            aria-label="Close reader mode"
+          >
+            <TbX size={18} />
+          </ActionIcon>
+        </Tooltip>
       </Paper>
     </Group>
   );
