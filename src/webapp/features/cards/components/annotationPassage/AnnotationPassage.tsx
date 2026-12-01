@@ -12,8 +12,8 @@ export default function AnnotationPassage(props: Props) {
   return (
     <Spoiler
       maxHeight={CLAMPED_HEIGHT}
-      showLabel={<span className={styles.pill}>Read more</span>}
-      hideLabel={<span className={styles.pill}>See less</span>}
+      showLabel="Read more"
+      hideLabel="See less"
       classNames={{
         root: styles.root,
         content: styles.content,
