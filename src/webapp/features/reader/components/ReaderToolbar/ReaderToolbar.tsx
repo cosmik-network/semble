@@ -17,6 +17,10 @@ import ReaderTextSettings, {
   type ReaderSettings,
 } from '../ReaderTextSettings/ReaderTextSettings';
 
+// Concentric with the toolbar: its lg radius minus its xxs padding
+export const READER_CONTROL_RADIUS =
+  'calc(var(--mantine-radius-lg) - var(--mantine-spacing-xxs))';
+
 interface Props {
   settings: ReaderSettings;
   onSettingsChange: (settings: ReaderSettings) => void;
@@ -45,7 +49,7 @@ export default function ReaderToolbar(props: Props) {
       style={{ pointerEvents: 'none', zIndex: 1 }}
     >
       <Paper
-        radius="xl"
+        radius="lg"
         shadow="md"
         withBorder
         p="xxs"
@@ -73,7 +77,7 @@ export default function ReaderToolbar(props: Props) {
                     variant="light"
                     color="gray"
                     size="sm"
-                    radius="xl"
+                    radius={READER_CONTROL_RADIUS}
                     leftSection={
                       <Text component="span" fw={700}>
                         Aa
@@ -107,7 +111,7 @@ export default function ReaderToolbar(props: Props) {
                 variant="light"
                 color="gray"
                 size="sm"
-                radius="xl"
+                radius={READER_CONTROL_RADIUS}
                 data-disabled={linksDisabled}
                 leftSection={<TbLink size={16} />}
                 rightSection={
@@ -136,7 +140,7 @@ export default function ReaderToolbar(props: Props) {
               variant="light"
               color="gray"
               size={36}
-              radius="xl"
+              radius={READER_CONTROL_RADIUS}
               onClick={props.onClose}
               aria-label="Close reader mode"
             >
