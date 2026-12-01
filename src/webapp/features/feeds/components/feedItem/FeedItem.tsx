@@ -38,8 +38,6 @@ export default function FeedItem(props: Props) {
         {first && (
           <AnnotationCard
             annotation={first}
-            cardAuthor={first.author}
-            showAuthor
             showActions
             linkToAnnotation
             analyticsContext={props.analyticsContext}
@@ -62,8 +60,6 @@ export default function FeedItem(props: Props) {
                   <AnnotationCard
                     key={annotation.id}
                     annotation={annotation}
-                    cardAuthor={annotation.author}
-                    showAuthor
                     showActions
                     linkToAnnotation
                     analyticsContext={props.analyticsContext}
@@ -93,8 +89,6 @@ export default function FeedItem(props: Props) {
       {props.item.card.type === 'ANNOTATION' ? (
         <AnnotationCard
           annotation={props.item.card}
-          cardAuthor={props.item.card.author}
-          showAuthor
           showActions
           linkToAnnotation
           analyticsContext={props.analyticsContext}
