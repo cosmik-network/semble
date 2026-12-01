@@ -253,26 +253,34 @@ export const apiCanvasServer: CanvasServer = {
   async deleteConnection(connectionId) {
     await deleteConnection({ connectionId });
   },
-  async searchLibrary(query) {
-    const { cards } = await getMyUrlCards({
+  async searchLibrary(query, page) {
+    const { cards, pagination } = await getMyUrlCards({
+      page,
       limit: SEARCH_RESULTS,
       searchText: query || undefined,
     });
-    // Only URL cards carry the metadata canvas search needs
-    return cards.filter(isUrlCard).map((card) => card.cardContent);
+    return {
+      // Only URL cards carry the metadata canvas search needs
+      links: cards.filter(isUrlCard).map((card) => card.cardContent),
+      hasMore: pagination.hasMore,
+    };
   },
-  async searchEveryone(query) {
-    const { results } = await searchUrls({
+  async searchEveryone(query, page) {
+    const { results, pagination } = await searchUrls({
       searchQuery: query,
+      page,
       limit: SEARCH_RESULTS,
       // Canvas search needs URL metadata — annotation hits don't apply
       cardType: 'URL',
     });
-    return results
-      .filter(
-        (result): result is Extract<typeof result, { cardType: 'URL' }> =>
-          result.cardType === 'URL',
-      )
-      .map((link) => ({ ...link.metadata, url: link.url }));
+    return {
+      links: results
+        .filter(
+          (result): result is Extract<typeof result, { cardType: 'URL' }> =>
+            result.cardType === 'URL',
+        )
+        .map((link) => ({ ...link.metadata, url: link.url })),
+      hasMore: pagination.hasMore,
+    };
   },
 };

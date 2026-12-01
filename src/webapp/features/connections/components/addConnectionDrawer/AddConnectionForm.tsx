@@ -156,32 +156,34 @@ export default function AddConnectionForm(props: Props) {
   const swapClicks = useRef(0);
   const searchedLinks = useRef(false);
 
-  const handleUrlSelect =
-    (field: 'sourceUrl' | 'targetUrl') =>
-    (url: string, method?: ConnectionLinkInputMethod, inLibrary?: boolean) => {
-      if (url && method) linkPicks.current.set(url, { method, inLibrary });
-      // A URL pick replaces an annotation pick in the same slot
-      if (field === 'sourceUrl') setPickedSourceAnnotation(null);
-      else setPickedTargetAnnotation(null);
-      form.setFieldValue(field, url);
-    };
+  const handleUrlSelect = (
+    field: 'sourceUrl' | 'targetUrl',
+    url: string,
+    method?: ConnectionLinkInputMethod,
+    inLibrary?: boolean,
+  ) => {
+    if (url && method) linkPicks.current.set(url, { method, inLibrary });
+    // A URL pick replaces an annotation pick in the same slot
+    if (field === 'sourceUrl') setPickedSourceAnnotation(null);
+    else setPickedTargetAnnotation(null);
+    form.setFieldValue(field, url);
+  };
 
-  const handleAnnotationSelect =
-    (field: 'sourceUrl' | 'targetUrl') =>
-    (
-      annotation: AnnotationCard,
-      method?: ConnectionLinkInputMethod,
-      inLibrary?: boolean,
-    ) => {
-      if (method) {
-        linkPicks.current.set(annotation.url, { method, inLibrary });
-      }
-      form.setFieldValue(field, '');
-      if (field === 'sourceUrl') setPickedSourceAnnotation(annotation);
-      else setPickedTargetAnnotation(annotation);
-    };
+  const handleAnnotationSelect = (
+    field: 'sourceUrl' | 'targetUrl',
+    annotation: AnnotationCard,
+    method?: ConnectionLinkInputMethod,
+    inLibrary?: boolean,
+  ) => {
+    if (method) {
+      linkPicks.current.set(annotation.url, { method, inLibrary });
+    }
+    form.setFieldValue(field, '');
+    if (field === 'sourceUrl') setPickedSourceAnnotation(annotation);
+    else setPickedTargetAnnotation(annotation);
+  };
 
-  const handleRawInput = (raw: typeof rawSourceInput) => (value: string) => {
+  const handleRawInput = (raw: typeof rawSourceInput, value: string) => {
     raw.current = value;
     // Pasting a link also runs a search; only words count as searching
     if (value.trim() && !isValidUrl(value.trim())) {
@@ -299,7 +301,7 @@ export default function AddConnectionForm(props: Props) {
     if (!form.values.sourceUrl && rawSourceInput.current) {
       try {
         new URL(rawSourceInput.current);
-        handleUrlSelect('sourceUrl')(rawSourceInput.current, 'pasted');
+        handleUrlSelect('sourceUrl', rawSourceInput.current, 'pasted');
       } catch {
         // not a valid URL, let validation handle it
       }
@@ -307,7 +309,7 @@ export default function AddConnectionForm(props: Props) {
     if (!form.values.targetUrl && rawTargetInput.current) {
       try {
         new URL(rawTargetInput.current);
-        handleUrlSelect('targetUrl')(rawTargetInput.current, 'pasted');
+        handleUrlSelect('targetUrl', rawTargetInput.current, 'pasted');
       } catch {
         // not a valid URL, let validation handle it
       }
@@ -505,10 +507,14 @@ export default function AddConnectionForm(props: Props) {
         placeholder="Search or paste a link"
         value={form.values.sourceUrl}
         error={form.errors.sourceUrl}
-        onUrlSelect={handleUrlSelect('sourceUrl')}
-        onAnnotationSelect={handleAnnotationSelect('sourceUrl')}
+        onUrlSelect={(url, method, inLibrary) =>
+          handleUrlSelect('sourceUrl', url, method, inLibrary)
+        }
+        onAnnotationSelect={(annotation, method, inLibrary) =>
+          handleAnnotationSelect('sourceUrl', annotation, method, inLibrary)
+        }
         allowAnnotations
-        onInputChange={handleRawInput(rawSourceInput)}
+        onInputChange={(value) => handleRawInput(rawSourceInput, value)}
       />
       {form.errors.sourceUrl && (
         <Text size="sm" c="red" mt="xs">
@@ -537,10 +543,14 @@ export default function AddConnectionForm(props: Props) {
         placeholder="Search or paste a link"
         value={form.values.targetUrl}
         error={form.errors.targetUrl}
-        onUrlSelect={handleUrlSelect('targetUrl')}
-        onAnnotationSelect={handleAnnotationSelect('targetUrl')}
+        onUrlSelect={(url, method, inLibrary) =>
+          handleUrlSelect('targetUrl', url, method, inLibrary)
+        }
+        onAnnotationSelect={(annotation, method, inLibrary) =>
+          handleAnnotationSelect('targetUrl', annotation, method, inLibrary)
+        }
         allowAnnotations
-        onInputChange={handleRawInput(rawTargetInput)}
+        onInputChange={(value) => handleRawInput(rawTargetInput, value)}
       />
       {form.errors.targetUrl && (
         <Text size="sm" c="red" mt="xs">
@@ -562,7 +572,6 @@ export default function AddConnectionForm(props: Props) {
       <Group gap={'xs'} align="center" justify="center">
         <Combobox
           shadow="sm"
-          radius="md"
           store={typeCombobox}
           position="bottom"
           width={320}

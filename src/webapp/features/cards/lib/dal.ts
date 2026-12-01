@@ -22,12 +22,17 @@ interface PageParams {
   cardTypes?: ('URL' | 'ANNOTATION')[];
 }
 
-export const getUrlMetadata = cache(async (params: GetUrlMetadataParams) => {
-  const client = createSembleClient();
-  const response = await client.getUrlMetadata(params);
+// `cache` matches arguments by identity, so key on primitives: every caller
+// passes a fresh params object, which would otherwise never dedupe.
+const getUrlMetadataCached = cache(
+  async (url: string, includeStats: boolean | undefined) => {
+    const client = createSembleClient();
+    return client.getUrlMetadata({ url, includeStats });
+  },
+);
 
-  return response;
-});
+export const getUrlMetadata = (params: GetUrlMetadataParams) =>
+  getUrlMetadataCached(params.url, params.includeStats);
 
 export const getAnnotationsForUrl = cache(
   async (url: string, params?: PageParams) => {

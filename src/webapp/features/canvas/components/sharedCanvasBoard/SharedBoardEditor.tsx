@@ -3,11 +3,12 @@
 import 'tldraw/tldraw.css';
 import { Button, Center, Stack, Text } from '@mantine/core';
 import { useComputedColorScheme } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Editor,
   Tldraw,
+  createShapeId,
   loadSnapshot,
   type TLComponents,
   type TLShapeId,
@@ -16,17 +17,34 @@ import {
 import { createSembleClient } from '@/services/client.apiClient';
 import { getCollectionPageUrl } from '@/lib/utils/link';
 import { attachArrows } from '../../controller/arrows';
+import {
+  attachCollectionFrames,
+  type CollectionFrames,
+} from '../../controller/collectionFrames';
+import { combineOutcomes, type FetchOutcome } from '../../controller/linkCards';
 import { createMediaReveals } from '../../controller/mediaReveals';
 import { createPopupCard } from '../../controller/popupCard';
 import type { ConnectionEnd, FetchedConnections } from '../../model/arrows';
 import { collectionFrameOf } from '../../model/collectionFrames';
-import { LINK_CARD_TYPE } from '../../model/linkCards';
+import {
+  ENTRY_META_KEY,
+  LINK_CARD_TYPE,
+  LINK_CARD_WIDTH,
+  linkCardHeight,
+  linkCardParts,
+} from '../../model/linkCards';
+import { canvasKeys } from '../../lib/canvasKeys';
+import { jsonMeta } from '../../lib/jsonMeta';
+import { createLineCounter } from '../../lib/lineCounter';
+import { showCanvasError } from '../../lib/showCanvasError';
 import { CanvasCollectionFramesProvider } from '../../lib/canvasCollectionFramesContext';
 import { CanvasCopiesProvider } from '../../lib/canvasCopiesContext';
 import { CanvasMediaRevealsProvider } from '../../lib/canvasMediaRevealsContext';
 import { CanvasServerProvider } from '../../lib/canvasServerContext';
+import { linkQuery, type LinkInfo } from '../../server/canvasServer';
 import { sharedCanvasServer } from '../../server/sharedCanvasServer';
 import { CollectionFrameShapeUtil } from '../../shapes/collectionFrame/CollectionFrameShapeUtil';
+import { attachBoardExports } from '../../controller/boardExports';
 import { ConnectionArrowShapeUtil } from '../../shapes/connectionArrow/ConnectionArrowShapeUtil';
 import { getShapeVisibility } from '../../shapes/shapeVisibility';
 import {
@@ -39,7 +57,9 @@ import { DEFAULT_CANVAS_NAME } from '../../storage/canvasStorage';
 import SharedHeader from '../sharedHeader/SharedHeader';
 import SharedLogoCard from '../sharedHeader/SharedLogoCard';
 import SelectedArrowPill from '../arrowPill/SelectedArrowPill';
-import BoardNavigation from '../boardNavigation/BoardNavigation';
+import BoardNavigation, {
+  ShowUiButton,
+} from '../boardNavigation/BoardNavigation';
 import SharedSelectionPopup from './SharedSelectionPopup';
 
 // tldraw's licence forbids hiding, covering or restyling the "Made with
@@ -72,17 +92,19 @@ function connectionEndsOf(editor: Editor): ConnectionEnd[] {
   return Array.from(byUrl, ([url, shapeIds]) => ({ url, shapeIds }));
 }
 
-type Status = 'loading' | 'ready' | 'newer-version' | 'missing' | 'failed';
+type Status = 'loading' | 'ready' | 'newer-version' | 'missing';
 
 export default function SharedBoardEditor(props: { shareToken: string }) {
   const colorScheme = useComputedColorScheme();
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [status, setStatus] = useState<Status>('loading');
-  const [name, setName] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [arrowView, setArrowView] = useState<
     ReturnType<typeof attachArrows>['view'] | null
   >(null);
   const [mediaReveals] = useState(createMediaReveals);
+  const [collectionFrames, setCollectionFrames] =
+    useState<CollectionFrames | null>(null);
+  const queryClient = useQueryClient();
   const popupCard = useMemo(
     () => (editor ? createPopupCard(editor, getCollectionPageUrl) : null),
     [editor],
@@ -106,13 +128,19 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     staleTime: Infinity,
   });
 
+  const name = opened.data?.record.name ?? DEFAULT_CANVAS_NAME;
+  const title = useRef(name);
+  useEffect(() => {
+    title.current = name;
+  }, [name]);
+  const onMount = useCallback((mounted: Editor) => {
+    attachBoardExports(mounted, () => title.current);
+    setEditor(mounted);
+  }, []);
   const components = useMemo<TLComponents>(
     () => ({
       MenuPanel: () => (
-        <SharedHeader
-          name={name ?? DEFAULT_CANVAS_NAME}
-          author={author.data ?? null}
-        />
+        <SharedHeader name={name} author={author.data ?? null} />
       ),
       SharePanel: SharedLogoCard,
       // Quick add stays out on a read-only board
@@ -124,32 +152,37 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     [name, author.data, arrowView],
   );
 
-  useEffect(() => {
-    if (opened.isError) {
-      // A revoked, mistyped or never-existed token
-      setStatus('missing');
-    }
-  }, [opened.isError]);
+  // Showing it would take migrating down, which tldraw can't do
+  const tooNew = useMemo(() => {
+    const document = opened.data?.document;
+    return (
+      !!editor &&
+      !!document &&
+      isNewerSchema(document.schema, editor.store.schema.serialize())
+    );
+  }, [editor, opened.data]);
+
+  // A revoked, mistyped or never-existed token reads as missing
+  const status: Status = opened.isError
+    ? 'missing'
+    : tooNew
+      ? 'newer-version'
+      : loaded
+        ? 'ready'
+        : 'loading';
 
   useEffect(() => {
-    if (!editor || !opened.data) return;
+    if (!editor || !opened.data || tooNew) return;
     const { record, document } = opened.data;
-    // Showing it would take migrating down, which tldraw can't do
-    if (
-      document &&
-      isNewerSchema(document.schema, editor.store.schema.serialize())
-    ) {
-      setStatus('newer-version');
-      return;
-    }
-    setName(record.name);
     loadSnapshot(editor.store, {
       document: (document ?? undefined) as TLStoreSnapshot | undefined,
     });
     editor.clearHistory();
     editor.updateInstanceState({ isReadonly: true });
     editor.zoomToFit({ animation: { duration: 0 } });
-    setStatus('ready');
+    // Mirrors the store we just loaded into, so the skeleton can go
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoaded(true);
 
     // Arrows follow from the links' connections, never from the document, so
     // they're drawn here like a reading tab draws its own
@@ -162,30 +195,100 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       fetchedConnections: () => fetched,
     });
     setArrowView(arrows.view);
-    const urls = Array.from(
-      new Set(connectionEndsOf(editor).map((end) => end.url)),
-    );
     let detached = false;
-    void sharedCanvasServer.getLinks(urls).then((links) => {
-      if (detached) return;
-      links.forEach((link, url) => {
-        if (link.connections) {
-          fetched.set(url, {
-            connections: link.connections,
-            fetchedAt: Date.now(),
-          });
+
+    // Through the cache the cards read, so a card and its arrows share a fetch
+    async function fetchLinks(urls: string[]): Promise<FetchOutcome> {
+      const outcomes = await Promise.all(
+        urls.map(async (url): Promise<FetchOutcome> => {
+          try {
+            const link = await queryClient.fetchQuery(
+              linkQuery(sharedCanvasServer, url),
+            );
+            if (link.connections) {
+              fetched.set(url, {
+                connections: link.connections,
+                fetchedAt: Date.now(),
+              });
+            }
+            return 'fetched';
+          } catch (error) {
+            console.warn(error);
+            return 'failed';
+          }
+        }),
+      );
+      if (!detached) arrows.reconcile();
+      return combineOutcomes(outcomes);
+    }
+    void fetchLinks(
+      Array.from(new Set(connectionEndsOf(editor).map((end) => end.url))),
+    );
+
+    // Loading more is the one change a viewer makes, and only in their tab
+    const lines = createLineCounter(editor);
+    const cardHeight: Parameters<
+      typeof attachCollectionFrames
+    >[0]['cardHeight'] = (url, entry) =>
+      linkCardHeight(
+        linkCardParts(
+          queryClient.getQueryData<LinkInfo>(canvasKeys.link(url)),
+          lines.count,
+          entry,
+        ),
+      );
+    const frames = attachCollectionFrames({
+      editor,
+      server: sharedCanvasServer,
+      viewerDid: record.ownerDid,
+      collectionPageUrl: getCollectionPageUrl,
+      fetchLinks,
+      cardHeight,
+      // Loading more fetches the links before placing them, so each card is
+      // placed at its height
+      placeLinks(places) {
+        const cards = places.map((place) => {
+          const h = cardHeight(place.url, place.entry?.card ?? null);
+          return {
+            id: place.id ?? createShapeId(),
+            type: LINK_CARD_TYPE,
+            x: place.at.x - LINK_CARD_WIDTH / 2,
+            y: place.at.y - h / 2,
+            props: { url: place.url, h, cardId: place.entry?.cardId ?? null },
+            ...(place.entry && {
+              meta: { [ENTRY_META_KEY]: jsonMeta(place.entry.card) },
+            }),
+          };
+        });
+        editor.createShapes(cards);
+        return cards.map((card) => card.id);
+      },
+      placeLink: () => {},
+      countLines: lines.count,
+      rename: async () => {},
+      onFailed: showCanvasError,
+      onAlreadyInCollection: () => {},
+      onProgress: () => {},
+      canPlace: () => !detached,
+      writeReadonly(change) {
+        editor.updateInstanceState({ isReadonly: false });
+        try {
+          change();
+        } finally {
+          editor.updateInstanceState({ isReadonly: true });
         }
-      });
-      arrows.reconcile();
+      },
     });
-    // Frames count as ends only once their meta has been placed, which it is
-    // in a saved document; still, a frame's links arrive with the rest
+    setCollectionFrames(frames);
+
     return () => {
       detached = true;
       setArrowView(null);
+      setCollectionFrames(null);
+      frames.detach();
       arrows.detach();
     };
-  }, [editor, opened.data]);
+  }, [editor, opened.data, tooNew, queryClient]);
 
   useEffect(() => {
     editor?.user.updateUserPreferences({ colorScheme });
@@ -197,14 +300,17 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
         <CanvasServerProvider server={sharedCanvasServer}>
           <CanvasCopiesProvider copies={null}>
             <CanvasMediaRevealsProvider mediaReveals={mediaReveals}>
-              <CanvasCollectionFramesProvider collectionFrames={null}>
+              <CanvasCollectionFramesProvider
+                collectionFrames={collectionFrames}
+              >
                 <Tldraw
                   licenseKey={process.env.NEXT_PUBLIC_TLDRAW_LICENSE_KEY}
                   shapeUtils={shapeUtils}
                   getShapeVisibility={getShapeVisibility}
                   components={components}
-                  onMount={setEditor}
+                  onMount={onMount}
                 >
+                  <ShowUiButton />
                   {popupCard && <SharedSelectionPopup popupCard={popupCard} />}
                 </Tldraw>
               </CanvasCollectionFramesProvider>
@@ -219,13 +325,8 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
             <Text fw={500}>
               {status === 'newer-version'
                 ? 'This canvas was saved by a newer version of Semble.'
-                : status === 'missing'
-                  ? "This link isn't valid, or sharing was turned off."
-                  : "Couldn't open this canvas."}
+                : "This link isn't valid, or sharing was turned off."}
             </Text>
-            {status === 'failed' && (
-              <Button onClick={() => window.location.reload()}>Reload</Button>
-            )}
           </Stack>
         </Center>
       )}

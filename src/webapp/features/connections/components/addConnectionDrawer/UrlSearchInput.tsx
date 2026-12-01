@@ -1,16 +1,15 @@
 'use client';
 
 import {
-  Avatar,
+  Button,
   Card,
   Combobox,
+  type ComboboxProps,
   Group,
-  Image,
   Input,
   Loader,
   ScrollArea,
   SegmentedControl,
-  Skeleton,
   Stack,
   Text,
   TextInput,
@@ -20,29 +19,67 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { Fragment, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { searchUrls } from '../../lib/dal';
-import { BiHighlight, BiPlus } from 'react-icons/bi';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { BiHighlight, BiLink, BiPlus } from 'react-icons/bi';
+import type { AnnotationCard, Collection } from '@semble/types';
 import { getCollectionPageUrl, getDomain } from '@/lib/utils/link';
-import { useMyCardsInfinite } from '@/features/cards/lib/queries/useMyCards';
-import {
-  CollectionAccessType,
-  type UrlMetadata,
-  type AnnotationCard,
-  isUrlCard,
-} from '@semble/types';
-import SourceCardPreview from './SourceCardPreview';
-import UrlOptionRow from '@/features/cards/components/urlOptionRow/UrlOptionRow';
-import useSearchCollections from '@/features/collections/lib/queries/useSearchCollections';
-import { getRecordKey } from '@/lib/utils/atproto';
 import { annotationQuote } from '@/features/cards/lib/annotation';
+import { getRecordKey } from '@/lib/utils/atproto';
+import { useScrollFade } from '@/hooks/useScrollFade';
+import { linkKey } from '@/features/canvas/model/linkCards';
+import UrlOptionRow from '@/features/cards/components/urlOptionRow/UrlOptionRow';
+import useScopedLinkSearch from '@/features/cards/lib/queries/useScopedLinkSearch';
+import CreateCollectionDrawer from '@/features/collections/components/createCollectionDrawer/CreateCollectionDrawer';
+import CollectionOptionRow from '@/features/collections/components/collectionOptionRow/CollectionOptionRow';
+import useScopedCollectionSearch from '@/features/collections/lib/queries/useScopedCollectionSearch';
+import {
+  SEARCH_KINDS,
+  SEARCH_MESSAGES,
+  SEARCH_SCOPES,
+  type SearchKind,
+  type SearchScope,
+} from '@/features/search/lib/searchScope';
 import type { ConnectionLinkInputMethod } from '@/features/analytics/types';
+import SourceCardPreview from './SourceCardPreview';
+import classes from './UrlSearchInput.module.css';
 
-type SearchFilter = 'cards' | 'collections';
+const NOUNS: Record<SearchKind, [string, string]> = {
+  cards: ['card', 'cards'],
+  collections: ['collection', 'collections'],
+};
 
-/** Combobox option values for annotation picks — resolved back to the object on submit */
+const VIEWPORT_MARGIN = 8;
+// The create row's option value; no URL can look like it
+const CREATE_COLLECTION = 'create-collection';
+// Annotation option values, resolved back to the card on submit
 const ANNOTATION_OPTION_PREFIX = 'annotation:';
+
+// How close to the end of the list the next page starts loading
+const LOAD_MORE_DISTANCE = 120;
+// About two rows, so a cramped list still shows something to scroll
+const MIN_LIST_HEIGHT = 96;
+
+// Opens on whichever side of the input has more room, and the results list
+// shrinks to the space left there, so nothing runs off screen
+const DROPDOWN_MIDDLEWARES: ComboboxProps['middlewares'] = {
+  flip: { padding: VIEWPORT_MARGIN },
+  shift: true,
+  size: {
+    padding: VIEWPORT_MARGIN,
+    apply: ({ availableHeight, elements }) => {
+      // The filters, the list's padding and the dropdown's border
+      const filters = elements.floating.querySelector<HTMLElement>(
+        `.${classes.filters}`,
+      );
+      const chrome = (filters?.offsetHeight ?? 0) + 10;
+      const listMax = Math.max(availableHeight - chrome, MIN_LIST_HEIGHT);
+      elements.floating.style.setProperty(
+        '--url-search-list-max',
+        `${listMax}px`,
+      );
+    },
+  },
+};
 
 function isValidUrl(value: string): boolean {
   try {
@@ -53,17 +90,36 @@ function isValidUrl(value: string): boolean {
   }
 }
 
-function useUrlSearch(debounced: string, allowAnnotations: boolean) {
-  return useQuery({
-    queryKey: ['url search', debounced, allowAnnotations],
-    queryFn: () =>
-      searchUrls({
-        searchQuery: debounced,
-        limit: 10,
-        cardType: allowAnnotations ? 'ALL' : 'URL',
-      }),
-    enabled: debounced.trim().length > 0,
-  });
+// The input as an http(s) link, with https:// added to a bare domain like
+// example.com/post. Null for anything else, e.g. search words.
+function toLink(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed);
+  // Another scheme (mailto:, javascript:) or an email address isn't a page
+  if (
+    !hasScheme &&
+    (/^[a-z][a-z\d+.-]*:\D/i.test(trimmed) || /^[^/]*@/.test(trimmed))
+  )
+    return null;
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (!hasScheme && !/\.[a-z]{2,}$/i.test(url.hostname)) return null;
+    return candidate;
+  } catch {
+    return null;
+  }
+}
+
+function collectionPageUrl(collection: {
+  uri?: string;
+  author: { handle: string };
+}): string | null {
+  const rkey = collection.uri && getRecordKey(collection.uri);
+  if (!rkey) return null;
+  return getCollectionPageUrl({ handle: collection.author.handle, rkey });
 }
 
 interface Props {
@@ -82,16 +138,15 @@ interface Props {
     inLibrary?: boolean,
   ) => void;
   /**
-   * When provided (with allowAnnotations), annotation cards from search and
-   * recent cards become selectable options and land here instead of
-   * onUrlSelect.
+   * With allowAnnotations, annotation cards become selectable options and
+   * land here instead of onUrlSelect.
    */
   onAnnotationSelect?: (
     annotation: AnnotationCard,
     method?: ConnectionLinkInputMethod,
     inLibrary?: boolean,
   ) => void;
-  /** Include annotation cards in search results and recent cards */
+  /** Include annotation cards in card results */
   allowAnnotations?: boolean;
   onUrlClear?: () => void;
   onInputChange?: (rawValue: string) => void;
@@ -124,81 +179,119 @@ export default function UrlSearchInput(props: Props) {
   const [confirmedUrl, setConfirmedUrl] = useState<string | null>(
     isValidUrl(props.value) ? props.value : null,
   );
-  const [isInputFocused, setIsInputFocused] = useState(false);
-  const [debounced] = useDebouncedValue(inputValue, 200);
-  const [searchFilter, setSearchFilter] = useState<SearchFilter>('cards');
-
+  const [query] = useDebouncedValue(inputValue.trim(), 200);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const {
-    data: searchResults,
-    isFetching,
-    error,
-  } = useUrlSearch(
-    searchFilter === 'cards' ? debounced : '',
-    !!props.allowAnnotations,
+    setViewport: setScrollFadeViewport,
+    maskImage,
+    updateFade,
+  } = useScrollFade();
+  const [kind, setKind] = useState<SearchKind>('cards');
+  const [scope, setScope] = useState<SearchScope>('mine');
+
+  const typedLink = toLink(inputValue);
+  // The name a new collection starts with, while its drawer is open
+  const [newCollectionName, setNewCollectionName] = useState<string | null>(
+    null,
   );
-  const { data: recentCards, isLoading: isLoadingRecentCards } =
-    useMyCardsInfinite({
-      limit: 5,
-      cardTypes: props.allowAnnotations ? ['URL', 'ANNOTATION'] : undefined,
-    });
+  const isOpen = combobox.dropdownOpened;
+  const canPickAnnotations =
+    !!props.allowAnnotations && !!props.onAnnotationSelect;
+  const links = useScopedLinkSearch(
+    scope,
+    query,
+    isOpen && kind === 'cards',
+    canPickAnnotations,
+  );
+  const collections = useScopedCollectionSearch(
+    scope,
+    query,
+    isOpen && kind === 'collections',
+  );
+  const active = kind === 'cards' ? links : collections;
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const messages = SEARCH_MESSAGES[scope];
 
-  const collectionSearch = useSearchCollections({
-    searchText: searchFilter === 'collections' ? debounced : '',
-    limit: 5,
-    enabled: searchFilter === 'collections' && debounced.trim().length > 0,
+  const linkResults = kind === 'cards' ? (links.data ?? []) : [];
+  const annotationResults =
+    kind === 'cards' && canPickAnnotations ? (links.annotations ?? []) : [];
+  const collectionResults = (
+    kind === 'collections' ? collections.collections : []
+  ).flatMap((collection) => {
+    const url = collectionPageUrl(collection);
+    return url ? [{ collection, url }] : [];
   });
-
-  // Recent cards: URL cards always; annotation cards when allowed
-  const recentUrlCards = (recentCards?.pages[0]?.cards ?? []).filter(isUrlCard);
-  const recentAnnotations = props.allowAnnotations
-    ? (recentCards?.pages[0]?.cards ?? []).filter(
-        (card): card is Extract<typeof card, { type: 'ANNOTATION' }> =>
-          card.type === 'ANNOTATION',
-      )
-    : [];
-
-  // URL search hits — annotation hits become options when allowed
-  const urls =
-    (searchResults?.results ?? []).filter(
-      (result): result is Extract<typeof result, { cardType: 'URL' }> =>
-        result.cardType === 'URL',
-    ) ?? [];
-  const annotationHits = props.allowAnnotations
-    ? (searchResults?.results ?? []).filter(
-        (
-          result,
-        ): result is Extract<typeof result, { cardType: 'ANNOTATION' }> =>
-          result.cardType === 'ANNOTATION',
-      )
-    : [];
-
-  // Resolvable annotation picks by combobox option value. Search hits are
-  // AnnotationSearchResultViews, recent cards are AnnotationCards — both
-  // carry everything a connection endpoint needs.
-  const annotationsById = new Map<string, AnnotationCard>();
-  for (const annotation of [...annotationHits, ...recentAnnotations]) {
-    annotationsById.set(
-      `${ANNOTATION_OPTION_PREFIX}${annotation.id}`,
-      annotation as AnnotationCard,
-    );
-  }
-  const collections =
-    collectionSearch.data?.pages.flatMap((page) => page.collections ?? []) ??
-    [];
-  const isCollectionSearchFetching = collectionSearch.isFetching;
-  const collectionSearchError = collectionSearch.error;
 
   // Sync when the external value changes (e.g. after swap)
   const [prevValue, setPrevValue] = useState(props.value);
   if (props.value !== prevValue) {
     setInputValue(props.value);
     setPrevValue(props.value);
-    if (isValidUrl(props.value)) {
-      setConfirmedUrl(props.value);
-    } else {
-      setConfirmedUrl(null);
-    }
+    setConfirmedUrl(isValidUrl(props.value) ? props.value : null);
   }
+
+  const resultKeys = [
+    ...linkResults.map((link) => link.url),
+    ...collectionResults.map((result) => result.url),
+    ...annotationResults.map((result) => result.annotation.id),
+  ].join(' ');
+  // A link no result is for can still be added as it is
+  const linkToAdd =
+    typedLink &&
+    !linkResults.some((link) => linkKey(link.url) === linkKey(typedLink))
+      ? typedLink
+      : null;
+
+  const loadMoreNearEnd = () => {
+    const el = viewportRef.current;
+    // A failed page waits for Retry rather than looping
+    if (
+      !el ||
+      !active.hasNextPage ||
+      active.isFetching ||
+      active.isFetchNextPageError
+    )
+      return;
+    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (remaining < LOAD_MORE_DISTANCE) active.fetchNextPage();
+  };
+
+  const setViewport = useCallback(
+    (el: HTMLDivElement) => {
+      viewportRef.current = el;
+      const cleanup = setScrollFadeViewport(el);
+      return () => {
+        cleanup();
+        viewportRef.current = null;
+      };
+    },
+    [setScrollFadeViewport],
+  );
+
+  // A page that doesn't fill the list can't be scrolled to load the next
+  useEffect(() => {
+    if (isOpen) loadMoreNearEnd();
+  });
+
+  // Appended pages keep the selection, so only the first result counts
+  const resultsHead = [
+    kind,
+    scope,
+    query,
+    linkResults[0]?.url,
+    collectionResults[0]?.url,
+    annotationResults[0]?.annotation.id,
+  ].join(' ');
+
+  // New results start unselected so arrow down begins at the top; with a
+  // link typed, the first option is selected so Enter takes it
+  useEffect(() => {
+    if (typedLink) combobox.selectFirstOption();
+    else combobox.resetSelectedOption();
+    // The store is a new object each render; its methods read refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resultsHead, typedLink]);
 
   const handleClear = () => {
     setConfirmedUrl(null);
@@ -207,20 +300,32 @@ export default function UrlSearchInput(props: Props) {
     props.onUrlClear?.();
   };
 
-  const buildCollectionUrl = (collection: {
-    uri?: string;
-    author: { handle: string };
-  }): string | null => {
-    if (!collection.uri) return null;
-    const rkey = getRecordKey(collection.uri);
-    if (!rkey) return null;
-    return getCollectionPageUrl({ handle: collection.author.handle, rkey });
+  const selectUrl = (url: string, method: ConnectionLinkInputMethod) => {
+    props.onUrlSelect(url, method);
+    setInputValue(url);
+    if (isValidUrl(url)) setConfirmedUrl(url);
   };
+
+  const handleCollectionCreated = (collection: Collection) => {
+    const url = collectionPageUrl(collection);
+    if (url) selectUrl(url, 'created_collection');
+  };
+
+  // Stays mounted once the new collection is picked, so it closes smoothly
+  const createCollectionDrawer = (
+    <CreateCollectionDrawer
+      isOpen={newCollectionName !== null}
+      onClose={() => setNewCollectionName(null)}
+      initialName={newCollectionName ?? undefined}
+      onCreate={handleCollectionCreated}
+    />
+  );
 
   if (confirmedUrl) {
     return (
       <Fragment>
         <SourceCardPreview sourceUrl={confirmedUrl} onRemove={handleClear} />
+        {createCollectionDrawer}
         <VisuallyHidden>
           <Input.Label htmlFor={props.id} required>
             {props.label}
@@ -230,90 +335,57 @@ export default function UrlSearchInput(props: Props) {
     );
   }
 
-  const isSearchFetching =
-    searchFilter === 'cards' ? isFetching : isCollectionSearchFetching;
+  // New collections are the viewer's own, so only offered with their own
+  const canCreate = !linkToAdd && kind === 'collections' && scope === 'mine';
+  const newName = inputValue.trim();
 
-  const cardOptions = urls.map((urlView) => (
-    <Combobox.Option key={urlView.url} value={urlView.url} p={5}>
-      <UrlOptionRow
-        url={urlView.url}
-        title={urlView.metadata.title}
-        imageUrl={urlView.metadata.imageUrl}
-      />
-    </Combobox.Option>
-  ));
+  const emptyMessage = () => {
+    if (active.isError) return messages.failed;
+    if (active.isPending) return 'Searching…';
+    // The create row stands in for no matches
+    if (query) return canCreate ? null : messages.noMatch[kind];
+    return messages.prompt;
+  };
 
-  const canPickAnnotations =
-    !!props.allowAnnotations && !!props.onAnnotationSelect;
-
-  const annotationOptionRow = (annotation: AnnotationCard) => (
-    <Group gap="xs" wrap="nowrap">
-      <ThemeIcon radius={'xl'} variant="light" color="blue" size={'sm'}>
-        <BiHighlight />
-      </ThemeIcon>
-      <Stack gap={0} style={{ flex: 1 }}>
-        <Text size="sm" fs="italic" lineClamp={1} c={'bright'}>
-          {annotationQuote(annotation) || annotation.note || 'Annotation'}
-        </Text>
-        <Text size="xs" c="dimmed" lineClamp={1}>
-          {getDomain(annotation.url)}
-        </Text>
-      </Stack>
-    </Group>
-  );
-
-  const annotationOption = (annotation: AnnotationCard) => (
-    <Combobox.Option
-      key={annotation.id}
-      value={`${ANNOTATION_OPTION_PREFIX}${annotation.id}`}
-      p={5}
-    >
-      {annotationOptionRow(annotation)}
-    </Combobox.Option>
-  );
-
-  const collectionOptions = collections.map((collection) => {
-    const collectionUrl = buildCollectionUrl(collection);
-
-    if (!collectionUrl) return null;
-
-    return (
-      <Combobox.Option key={collection.id} value={collectionUrl} p={5}>
-        <Group gap={'xs'} align="center" justify="space-between" wrap="nowrap">
-          <Text
-            fw={500}
-            c={
-              collection.accessType === CollectionAccessType.OPEN
-                ? 'green'
-                : 'bright'
-            }
-            lineClamp={2}
-            size="sm"
-          >
-            {collection.name}
-          </Text>
-
-          <Avatar
-            src={collection.author?.avatarUrl?.replace(
-              'avatar',
-              'avatar_thumbnail',
-            )}
-            alt={`${collection.author?.handle}'s avatar`}
-            size={'sm'}
-          />
-        </Group>
-      </Combobox.Option>
-    );
-  });
-
-  const hasSearchResults =
-    searchFilter === 'cards'
-      ? cardOptions.length > 0 || annotationHits.length > 0
-      : collectionOptions.filter(Boolean).length > 0;
-
-  const currentError = searchFilter === 'cards' ? error : collectionSearchError;
-
-  const isPlainLayout = !!props.inputProps;
+  const handleOptionSubmit = (url: string) => {
+    if (url === CREATE_COLLECTION) {
+      setNewCollectionName(inputValue.trim());
+      combobox.closeDropdown();
+      return;
+    }
+    if (url.startsWith(ANNOTATION_OPTION_PREFIX)) {
+      const id = url.slice(ANNOTATION_OPTION_PREFIX.length);
+      const result = annotationResults.find(
+        (candidate) => candidate.annotation.id === id,
+      );
+      if (result) {
+        props.onAnnotationSelect?.(
+          result.annotation,
+          result.isRecent ? 'recent_card' : 'search_card',
+          result.inLibrary,
+        );
+      }
+      setInputValue('');
+      setConfirmedUrl(null);
+      combobox.closeDropdown();
+      return;
+    }
+    // From the row picked, since the query can lag the rows on screen
+    const link = linkResults.find((result) => result.url === url);
+    const method: ConnectionLinkInputMethod =
+      url === linkToAdd
+        ? 'pasted'
+        : kind === 'collections'
+          ? 'search_collection'
+          : link?.isRecent
+            ? 'recent_card'
+            : 'search_card';
+    const inLibrary = link?.inLibrary;
+    props.onUrlSelect(url, method, inLibrary);
+    setInputValue(url);
+    if (isValidUrl(url)) setConfirmedUrl(url);
+    combobox.closeDropdown();
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.currentTarget.value;
@@ -322,14 +394,111 @@ export default function UrlSearchInput(props: Props) {
     combobox.openDropdown();
   };
 
-  const handleFocus = () => {
-    setIsInputFocused(true);
+  // Focus can move between the input and the filters without closing
+  const handleBlur = (event: React.FocusEvent) => {
+    const next = event.relatedTarget;
+    if (next === inputRef.current) return;
+    if (controlsRef.current?.contains(next)) return;
+    combobox.closeDropdown();
+  };
+
+  // The dropdown sits in a portal outside the drawer's focus trap, so Tab
+  // is walked by hand: input, kind, scope, then back to the input closed
+  const filterGroups = () =>
+    Array.from(
+      controlsRef.current?.querySelectorAll<HTMLElement>(
+        '[role="radiogroup"]',
+      ) ?? [],
+    );
+  const focusGroup = (group: HTMLElement | undefined) =>
+    group?.querySelector<HTMLInputElement>('input:checked')?.focus();
+
+  const handleInputKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Tab' || event.shiftKey || !combobox.dropdownOpened) {
+      return;
+    }
+    event.preventDefault();
+    focusGroup(filterGroups()[0]);
+  };
+
+  const handleControlsKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      // Focus first: focusing the input opens the dropdown
+      inputRef.current?.focus();
+      combobox.closeDropdown();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    event.preventDefault();
+    // Keeps the drawer's focus trap from handling it too
+    event.stopPropagation();
+    const groups = filterGroups();
+    const index = groups.findIndex((group) =>
+      group.contains(event.target as Node),
+    );
+    const next = index + (event.shiftKey ? -1 : 1);
+    if (next >= 0 && next < groups.length) {
+      focusGroup(groups[next]);
+      return;
+    }
+    inputRef.current?.focus();
+    // Past the last filter, the next Tab leaves the field
+    if (!event.shiftKey) combobox.closeDropdown();
+  };
+
+  // Escape on a radio would otherwise close the drawer too, as Mantine only
+  // spares elements marked like the combobox input
+  const setControls = (node: HTMLDivElement | null) => {
+    controlsRef.current = node;
+    node?.querySelectorAll('input').forEach((radio) => {
+      radio.setAttribute('data-mantine-stop-propagation', 'true');
+    });
+  };
+
+  // What a screen reader hears as results land; quiet until there's a query
+  const statusMessage = () => {
+    if (!isOpen || !query) return '';
+    const count =
+      linkResults.length + collectionResults.length + annotationResults.length;
+    const failedMore = active.isFetchNextPageError
+      ? ". Couldn't load more"
+      : '';
+    const found =
+      (active.isError && !active.isFetchNextPageError) ||
+      active.isPending ||
+      count === 0
+        ? (emptyMessage() ?? messages.noMatch[kind])
+        : `${count} ${NOUNS[kind][count === 1 ? 0 : 1]}${failedMore}`;
+    return linkToAdd ? `${found}. Add this link is selected` : found;
+  };
+
+  const clearInput = () => {
+    setInputValue('');
+    props.onInputChange?.('');
+    inputRef.current?.focus();
     combobox.openDropdown();
   };
 
-  const handleBlur = () => {
-    setIsInputFocused(false);
-  };
+  const hasInput = inputValue.length > 0;
+  // The list shows its own spinner for a further page
+  const isSearching = active.isFetching && !active.isFetchingNextPage;
+  const rightSection = (isSearching || hasInput) && (
+    <Group gap={4} wrap="nowrap">
+      {isSearching && <Loader size="xs" />}
+      {hasInput && (
+        <Input.ClearButton
+          aria-label="Clear search"
+          // Keeps focus in the input, so the dropdown stays open
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={clearInput}
+        />
+      )}
+    </Group>
+  );
+  // Room for the spinner beside the clear button
+  const rightSectionWidth = isSearching && hasInput ? 56 : undefined;
+
+  const isPlainLayout = !!props.inputProps;
 
   const inputElement = isPlainLayout ? (
     <TextInput
@@ -339,8 +508,12 @@ export default function UrlSearchInput(props: Props) {
       placeholder={props.placeholder}
       value={inputValue}
       onChange={handleInputChange}
-      onFocus={handleFocus}
+      onFocus={() => combobox.openDropdown()}
+      ref={inputRef}
       onBlur={handleBlur}
+      onKeyDown={handleInputKeyDown}
+      rightSection={rightSection || props.inputProps?.rightSection}
+      rightSectionWidth={rightSectionWidth}
       error={props.error}
       required
     />
@@ -353,9 +526,12 @@ export default function UrlSearchInput(props: Props) {
       placeholder={props.placeholder}
       value={inputValue}
       onChange={handleInputChange}
-      onFocus={handleFocus}
+      onFocus={() => combobox.openDropdown()}
+      ref={inputRef}
       onBlur={handleBlur}
-      rightSection={null}
+      onKeyDown={handleInputKeyDown}
+      rightSection={rightSection || null}
+      rightSectionWidth={rightSectionWidth}
       variant="unstyled"
       size="md"
       required
@@ -366,242 +542,193 @@ export default function UrlSearchInput(props: Props) {
   const comboboxBlock = (
     <Combobox
       shadow="sm"
-      radius={'md'}
+      radius="lg"
       store={combobox}
+      middlewares={DROPDOWN_MIDDLEWARES}
       position="bottom-start"
-      onOptionSubmit={(url) => {
-        // Mirrors which list the dropdown is showing: recent cards until a
-        // search has run, then "Add this link" above the active filter's results
-        const method: ConnectionLinkInputMethod =
-          debounced.trim().length === 0
-            ? 'recent_card'
-            : url === inputValue
-              ? 'pasted'
-              : searchFilter === 'cards'
-                ? 'search_card'
-                : 'search_collection';
-
-        // Annotation picks resolve back to the card and bypass the URL flow
-        if (url.startsWith(ANNOTATION_OPTION_PREFIX)) {
-          const annotation = annotationsById.get(url);
-          if (annotation && props.onAnnotationSelect) {
-            // Recent annotation cards are the user's own; search hits are not
-            const fromRecent = recentAnnotations.some(
-              (recent) => recent.id === annotation.id,
-            );
-            props.onAnnotationSelect(
-              annotation,
-              fromRecent ? 'recent_card' : 'search_card',
-              fromRecent ? true : undefined,
-            );
-          }
-          setInputValue('');
-          setConfirmedUrl(null);
-          combobox.closeDropdown();
-          return;
-        }
-
-        // Recent cards come from the user's own library; card search results
-        // carry their status; anything else is unknown
-        const inLibrary =
-          method === 'recent_card'
-            ? true
-            : method === 'search_card'
-              ? urls.find((u) => u.url === url)?.urlInLibrary
-              : undefined;
-        props.onUrlSelect(url, method, inLibrary);
-        setInputValue(url);
-        if (isValidUrl(url)) {
-          setConfirmedUrl(url);
-        }
-        combobox.closeDropdown();
-      }}
+      onOptionSubmit={handleOptionSubmit}
+      classNames={{ option: classes.option }}
     >
-      <Combobox.Target>{inputElement}</Combobox.Target>
+      {isPlainLayout ? (
+        <Combobox.Target>{inputElement}</Combobox.Target>
+      ) : (
+        // The dropdown lines up with the card the input sits in, while the
+        // input still drives it
+        <Combobox.DropdownTarget>
+          <Card padding="xs" radius="lg" withBorder>
+            <Stack gap={0}>
+              <Combobox.EventsTarget>{inputElement}</Combobox.EventsTarget>
+              <VisuallyHidden>
+                <Input.Label htmlFor={props.id} required>
+                  {props.label}
+                </Input.Label>
+              </VisuallyHidden>
+            </Stack>
+          </Card>
+        </Combobox.DropdownTarget>
+      )}
 
       <Combobox.Dropdown
-        hidden={
-          (inputValue.trim().length === 0 &&
-            debounced.trim().length === 0 &&
-            !(
-              isInputFocused &&
-              (isLoadingRecentCards ||
-                recentUrlCards.length + recentAnnotations.length > 0)
-            )) ||
-          (inputValue.trim().length === 0 && debounced.trim().length > 0)
-        }
+        p={0}
+        // Pressing anywhere in it, such as a filter label or the scrollbar,
+        // would blur the input and close it
+        onMouseDown={(event) => event.preventDefault()}
       >
-        <Combobox.Options>
+        <Combobox.Options className={classes.options}>
           <ScrollArea.Autosize
             type="scroll"
-            mah={{ base: 150, xs: 300 }}
-            offsetScrollbars={'present'}
+            mah={{
+              base: 'min(180px, var(--url-search-list-max, 180px))',
+              xs: 'min(320px, var(--url-search-list-max, 320px))',
+            }}
+            offsetScrollbars="present"
+            overscrollBehavior="contain"
+            viewportRef={setViewport}
+            onScrollPositionChange={() => {
+              updateFade();
+              loadMoreNearEnd();
+            }}
+            classNames={{ viewport: classes.list }}
+            styles={{
+              viewport: maskImage
+                ? { maskImage, WebkitMaskImage: maskImage }
+                : undefined,
+            }}
           >
-            {debounced.trim().length === 0 ? (
-              <Fragment>
-                <Text size="sm" fw={500} c="dimmed" py="xs" px={5}>
-                  Recent cards
-                </Text>
-                {isLoadingRecentCards ? (
-                  <Stack gap={5} p={5}>
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Group key={i} gap="xs" align="center" wrap="nowrap">
-                        <Skeleton height={35} width={35} radius="sm" />
-                        <Stack gap={4} style={{ flex: 1 }}>
-                          <Skeleton height={12} width="70%" radius="xl" />
-                          <Skeleton height={10} width="40%" radius="xl" />
-                        </Stack>
-                      </Group>
-                    ))}
+            {linkToAdd && (
+              <Combobox.Option value={linkToAdd}>
+                <Group gap="xs" wrap="nowrap">
+                  <ThemeIcon variant="light" color="gray" size={35} radius="md">
+                    <BiLink size={18} />
+                  </ThemeIcon>
+                  <Stack gap={0} flex={1} miw={0}>
+                    <Text fw={500} c="bright" size="sm">
+                      Add this link
+                    </Text>
+                    <Text c="gray" size="xs" lineClamp={1}>
+                      {linkToAdd}
+                    </Text>
                   </Stack>
-                ) : (
-                  <Fragment>
-                    {recentUrlCards.map((card) => (
-                      <Combobox.Option key={card.url} value={card.url} p={5}>
-                        <UrlOptionRow
-                          url={card.url}
-                          title={card.cardContent.title}
-                          imageUrl={card.cardContent.imageUrl}
-                        />
-                      </Combobox.Option>
-                    ))}
-                    {canPickAnnotations &&
-                      recentAnnotations.map((annotation) =>
-                        annotationOption(annotation as AnnotationCard),
-                      )}
-                  </Fragment>
-                )}
-              </Fragment>
-            ) : (
-              <Fragment>
-                {currentError && (
-                  <Combobox.Empty>Could not search</Combobox.Empty>
-                )}
-                {!currentError && inputValue.trim() && (
-                  <Fragment>
-                    <Combobox.Option value={inputValue}>
-                      <Group gap="xs" wrap="nowrap" p={0}>
-                        <ThemeIcon
-                          radius={'xl'}
-                          size={'sm'}
-                          variant="light"
-                          color="gray"
-                        >
-                          <BiPlus />
-                        </ThemeIcon>
-                        <Stack gap={0} style={{ flex: 1 }}>
-                          <Text size="sm" fw={600} c={'bright'}>
-                            Add this link
-                          </Text>
-                          <Text size="xs" c="dimmed" lineClamp={1}>
-                            {inputValue}
-                          </Text>
-                        </Stack>
-                      </Group>
-                    </Combobox.Option>
-
-                    {(hasSearchResults || true) && (
-                      <Fragment>
-                        <Text size="sm" fw={500} c="dimmed" py="xs" px={5}>
-                          Search results
-                        </Text>
-                        <SegmentedControl
-                          value={searchFilter}
-                          onChange={(value) => {
-                            setSearchFilter(value as SearchFilter);
-                            combobox.resetSelectedOption();
-                          }}
-                          data={[
-                            { label: 'Cards', value: 'cards' },
-                            {
-                              label: 'Collections',
-                              value: 'collections',
-                            },
-                          ]}
-                          size="xs"
-                          mb="xs"
-                        />
-                      </Fragment>
-                    )}
-                  </Fragment>
-                )}
-                {searchFilter === 'cards' && (
-                  <Fragment>
-                    {isFetching ? (
-                      <Stack gap={5} p={5}>
-                        {Array.from({ length: 3 }).map((_, i) => (
-                          <Group key={i} gap="xs" align="center" wrap="nowrap">
-                            <Skeleton height={35} width={35} radius="sm" />
-                            <Stack gap={4} style={{ flex: 1 }}>
-                              <Skeleton height={12} width="70%" radius="xl" />
-                              <Skeleton height={10} width="40%" radius="xl" />
-                            </Stack>
-                          </Group>
-                        ))}
-                      </Stack>
-                    ) : cardOptions.length > 0 || annotationHits.length > 0 ? (
-                      <Fragment>
-                        {cardOptions}
-                        {canPickAnnotations &&
-                          annotationHits.map((annotation) =>
-                            annotationOption(annotation as AnnotationCard),
-                          )}
-                      </Fragment>
-                    ) : (
-                      debounced.trim().length > 0 && (
-                        <Combobox.Empty>No cards found</Combobox.Empty>
-                      )
-                    )}
-                  </Fragment>
-                )}
-                {searchFilter === 'collections' && (
-                  <Fragment>
-                    {isCollectionSearchFetching ? (
-                      <Stack gap={5} p={5}>
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Group
-                            key={i}
-                            gap="xs"
-                            align="center"
-                            justify="space-between"
-                            wrap="nowrap"
-                          >
-                            <Skeleton height={20} width="70%" radius="xl" />
-                            <Skeleton height={26} width={26} radius="md" />
-                          </Group>
-                        ))}
-                      </Stack>
-                    ) : collectionOptions.filter(Boolean).length > 0 ? (
-                      <Fragment>{collectionOptions}</Fragment>
-                    ) : (
-                      debounced.trim().length > 0 && (
-                        <Combobox.Empty>No collections found</Combobox.Empty>
-                      )
-                    )}
-                  </Fragment>
-                )}
-              </Fragment>
+                </Group>
+              </Combobox.Option>
+            )}
+            {canCreate && (
+              <Combobox.Option value={CREATE_COLLECTION}>
+                <Group gap="xs" wrap="nowrap">
+                  <ThemeIcon variant="light" color="gray" size={35} radius="md">
+                    <BiPlus size={18} />
+                  </ThemeIcon>
+                  <Text fw={500} c="bright" size="sm" lineClamp={1}>
+                    {newName
+                      ? `Create new collection "${newName}"`
+                      : 'Create new collection'}
+                  </Text>
+                </Group>
+              </Combobox.Option>
+            )}
+            {linkResults.map((link) => (
+              <Combobox.Option key={link.url} value={link.url}>
+                <UrlOptionRow
+                  url={link.url}
+                  title={link.title}
+                  imageUrl={link.imageUrl}
+                />
+              </Combobox.Option>
+            ))}
+            {annotationResults.map(({ annotation }) => (
+              <Combobox.Option
+                key={annotation.id}
+                value={`${ANNOTATION_OPTION_PREFIX}${annotation.id}`}
+              >
+                <Group gap="xs" wrap="nowrap">
+                  <ThemeIcon variant="light" color="blue" size={35} radius="md">
+                    <BiHighlight size={18} />
+                  </ThemeIcon>
+                  <Stack gap={0} flex={1} miw={0}>
+                    <Text
+                      fw={500}
+                      c="bright"
+                      size="sm"
+                      fs="italic"
+                      lineClamp={1}
+                    >
+                      {annotationQuote(annotation) ||
+                        annotation.note ||
+                        'Annotation'}
+                    </Text>
+                    <Text c="gray" size="xs" lineClamp={1}>
+                      {getDomain(annotation.url)}
+                    </Text>
+                  </Stack>
+                </Group>
+              </Combobox.Option>
+            ))}
+            {collectionResults.map((result) => (
+              <Combobox.Option key={result.collection.id} value={result.url}>
+                <CollectionOptionRow collection={result.collection} />
+              </Combobox.Option>
+            ))}
+            {active.isFetchNextPageError && (
+              <Group justify="center" gap={4} py="xs">
+                <Text size="xs" c="dimmed">
+                  Couldn&rsquo;t load more
+                </Text>
+                <Button
+                  variant="subtle"
+                  color="gray"
+                  size="compact-xs"
+                  onClick={() => active.fetchNextPage()}
+                >
+                  Retry
+                </Button>
+              </Group>
+            )}
+            {active.isFetchingNextPage && (
+              <Group justify="center" py="xs">
+                <Loader size="xs" color="gray" />
+              </Group>
+            )}
+            {!linkToAdd && !resultKeys && emptyMessage() && (
+              <Combobox.Empty>{emptyMessage()}</Combobox.Empty>
             )}
           </ScrollArea.Autosize>
         </Combobox.Options>
+        {/* Below the results, so they start right under the input */}
+        <div
+          ref={setControls}
+          className={classes.filters}
+          // Back to the input after a pointer click; arrow keys on the radios
+          // also fire clicks, with no detail, and keep focus where it is
+          onClick={(event) => {
+            if (event.detail > 0) inputRef.current?.focus();
+          }}
+          onBlur={handleBlur}
+          onKeyDown={handleControlsKeyDown}
+        >
+          <SegmentedControl
+            value={kind}
+            onChange={(value) => setKind(value as SearchKind)}
+            data={SEARCH_KINDS}
+            aria-label="Search for"
+            size="xs"
+          />
+          <SegmentedControl
+            value={scope}
+            onChange={(value) => setScope(value as SearchScope)}
+            data={SEARCH_SCOPES}
+            aria-label="Search in"
+            size="xs"
+          />
+        </div>
       </Combobox.Dropdown>
     </Combobox>
   );
 
-  if (isPlainLayout) {
-    return comboboxBlock;
-  }
-
   return (
-    <Card padding="xs" radius="lg" withBorder>
-      <Stack gap={0}>
-        {comboboxBlock}
-        <VisuallyHidden>
-          <Input.Label htmlFor={props.id} required>
-            {props.label}
-          </Input.Label>
-        </VisuallyHidden>
-      </Stack>
-    </Card>
+    <Fragment>
+      {comboboxBlock}
+      <VisuallyHidden role="status">{statusMessage()}</VisuallyHidden>
+      {createCollectionDrawer}
+    </Fragment>
   );
 }
