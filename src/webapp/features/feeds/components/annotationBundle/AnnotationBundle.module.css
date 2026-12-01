@@ -1,0 +1,32 @@
+.top {
+  position: relative;
+  z-index: 2;
+}
+
+/* The rest of the bundle peeks out under the first card as a stack */
+.deck {
+  position: relative;
+  height: 12px;
+  cursor: pointer;
+}
+
+.edge {
+  position: absolute;
+  height: 20px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-top: 0;
+  border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
+  background-color: var(--mantine-color-body);
+
+  &[data-depth='1'] {
+    bottom: 6px;
+    inset-inline: 8px;
+    z-index: 1;
+  }
+
+  &[data-depth='2'] {
+    bottom: 0;
+    inset-inline: 16px;
+    z-index: 0;
+  }
+}
