@@ -35,11 +35,17 @@ export function groupAnnotations(
   for (const view of views) {
     const selector = view.selectors.find((s) => s.type === 'TextQuoteSelector');
     if (!selector) continue;
-    const myCardId = myId
+    const ownCardId = myId
       ? view.annotationCards.find((card) => card.userId === myId)?.cardId
       : undefined;
-    if (myCardId ? !visibility.mine : !visibility.others) continue;
+    const hasOthers =
+      view.libraryCount > (ownCardId ? 1 : 0) ||
+      view.annotationCards.some((card) => card.userId !== myId);
+    const showMine = !!ownCardId && visibility.mine;
+    if (!showMine && !(hasOthers && visibility.others)) continue;
     const match = anchorTextQuote(index, selector);
+    // With yours hidden, a shared passage shows as others' only
+    const myCardId = showMine ? ownCardId : undefined;
     if (match) passages.push({ view, ...match, myCardId });
   }
 

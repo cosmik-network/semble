@@ -36,9 +36,16 @@ export async function generateMetadata({
   if (!passage) return {};
 
   const domain = getDomain(passage.url);
+  // Graphemes, so an emoji is never cut in half
+  const chars = Array.from(
+    new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
+      passage.exact,
+    ),
+    (s) => s.segment,
+  );
   const excerpt =
-    passage.exact.length > 80
-      ? `${passage.exact.slice(0, 80).trimEnd()}…`
+    chars.length > 80
+      ? `${chars.slice(0, 80).join('').trimEnd()}…`
       : passage.exact;
 
   return {

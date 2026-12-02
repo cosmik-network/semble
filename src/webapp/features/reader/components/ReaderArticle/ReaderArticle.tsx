@@ -108,6 +108,7 @@ interface ActivePassage {
   passage: Passage;
   stage: Stage;
   savedCardId?: string;
+  savedCid?: string;
 }
 
 // Relative to the article, so the anchor scrolls with the text
@@ -556,6 +557,7 @@ export default function ReaderArticle(props: Props) {
         updateIfStill(id, (current) => ({
           ...current,
           savedCardId: saved.annotationCardId,
+          savedCid: saved.annotationCid,
         }));
       })
       .catch(() => {
@@ -723,14 +725,12 @@ export default function ReaderArticle(props: Props) {
                     </Popover.Target>
                     <Popover.Dropdown p={stage === 'note' ? 'sm' : 4}>
                       {stage === 'select' && (
-                        <SelectionToolbar
-                          quote={active.passage.selector.exact}
-                          url={articleUrl}
-                          onAnnotate={annotate}
-                        />
+                        <SelectionToolbar onAnnotate={annotate} />
                       )}
                       {stage === 'saved' && (
                         <AnnotationSavedBar
+                          quote={active.passage.selector.exact}
+                          cid={active.savedCid}
                           isSaved={!!savedCardId}
                           isUndoing={removeAnnotation.isPending}
                           onAddNote={() => setStage('note')}
