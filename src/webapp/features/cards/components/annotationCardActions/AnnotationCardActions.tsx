@@ -24,6 +24,7 @@ interface Props {
   annotation: AnnotationDisplay;
   analyticsContext?: CardSaveAnalyticsContext;
   modalZIndex?: number;
+  menuWithinPortal?: boolean;
   // Only for a card with notes to show or hide
   notesShown?: boolean;
   onToggleNotes?: () => void;
@@ -119,7 +120,7 @@ export default function AnnotationCardActions(props: Props) {
       </Group>
 
       {isMyCard && (
-        <Menu shadow="sm">
+        <Menu shadow="sm" withinPortal={props.menuWithinPortal}>
           <Menu.Target>
             <ActionIcon
               variant="light"

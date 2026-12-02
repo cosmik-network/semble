@@ -38,6 +38,8 @@ export const cardKeys = {
     [...cardKeys.all(), 'metadata', url, options] as const,
   // The single-annotation view for a passage (by its content ID)
   annotation: (cid: string) => [...cardKeys.all(), 'annotation', cid] as const,
+  annotationsForUrlAll: (url: string) =>
+    [...cardKeys.all(), 'annotationsForUrl', url, 'all'] as const,
   annotationsForUrlInfinite: (
     url: string,
     limit?: number,
@@ -70,6 +72,9 @@ export const cardKeys = {
       sortBy,
       sortOrder,
     ] as const,
+  /** The first page of a passage's libraries, for a quick preview */
+  annotationLibrariesPreview: (url: string, exact: string) =>
+    [...cardKeys.all(), 'annotationLibraries', url, exact, 'preview'] as const,
   annotationLibrariesInfinite: (
     url: string,
     exact: string,

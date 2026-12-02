@@ -15,12 +15,15 @@ import useUpdateAnnotationAssociations from '@/features/cards/lib/mutations/useU
 interface Props {
   url: string;
   annotationCardId: string;
+  /** Editing an existing note */
+  initialNote?: string;
   onClose: () => void;
 }
 
 export default function AnnotationNoteForm(props: Props) {
   const noteId = useId();
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(props.initialNote ?? '');
+  const isEditing = props.initialNote !== undefined;
   const [saveUrl, setSaveUrl] = useState(false);
 
   const libraryStatus = useQuery({
@@ -41,7 +44,7 @@ export default function AnnotationNoteForm(props: Props) {
         await addCard.mutateAsync({ url: props.url });
         setSaveUrl(false);
       }
-      if (trimmedNote) {
+      if (trimmedNote !== (props.initialNote?.trim() ?? '')) {
         await updateAnnotation.mutateAsync({
           cardId: props.annotationCardId,
           note: trimmedNote,
@@ -61,10 +64,13 @@ export default function AnnotationNoteForm(props: Props) {
   };
 
   return (
-    <form onSubmit={handleSubmit} aria-label="Add a note to this annotation">
-      <Stack gap="sm" w={340} maw="calc(100vw - 2rem)">
+    <form
+      onSubmit={handleSubmit}
+      aria-label={isEditing ? 'Edit note' : 'Add a note to this annotation'}
+    >
+      <Stack gap="sm" w={340} maw="min(100%, calc(100vw - 2rem))">
         <Text component="label" htmlFor={noteId} size="sm" fw={600}>
-          Add a note
+          {isEditing ? 'Edit note' : 'Add a note'}
         </Text>
 
         <NoteTextarea
