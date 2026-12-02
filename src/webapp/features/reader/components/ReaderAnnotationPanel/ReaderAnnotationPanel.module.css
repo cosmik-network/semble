@@ -1,0 +1,67 @@
+/* Clears the floating toolbar, which overlaps the column's foot */
+.content {
+  padding-bottom: 5rem;
+}
+
+/* Beside the article on wide screens, so the text reflows around it */
+.panel {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 360px;
+  min-height: 0;
+  background: var(--mantine-color-body);
+  border-left: 1px solid var(--mantine-color-default-border);
+  outline: none;
+  overscroll-behavior: contain;
+  animation: enter-side 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes enter-side {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+/* A sheet over the lower part of the screen on phones */
+@media (max-width: calc($mantine-breakpoint-sm - 1px)) {
+  .panel {
+    position: fixed;
+    inset: auto 0 0;
+    /* Over the floating toolbar */
+    z-index: 2;
+    width: auto;
+    height: 60%;
+    border-left: none;
+    border-radius: var(--mantine-radius-lg) var(--mantine-radius-lg) 0 0;
+    box-shadow:
+      0 -1px 0 var(--mantine-color-default-border),
+      0 -8px 24px rgb(0 0 0 / 0.08);
+    animation: enter-sheet 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .content {
+    padding-bottom: calc(
+      var(--mantine-spacing-md) + env(safe-area-inset-bottom)
+    );
+  }
+}
+
+@keyframes enter-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: fade 200ms ease-out;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

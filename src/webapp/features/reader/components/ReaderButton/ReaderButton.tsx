@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import { Button } from '@mantine/core';
 import { RiArticleLine } from 'react-icons/ri';
+import type { AnnotationVisibility } from '../../lib/annotationGroups';
+import useReaderAnnotations from '../../lib/queries/useReaderAnnotations';
 import useReaderContent from '../../lib/queries/useReaderContent';
 import useReaderLinks from '../../lib/useReaderLinks';
+import ReaderAnnotationsMenu from '../ReaderAnnotationsMenu/ReaderAnnotationsMenu';
 import ReaderArticle from '../ReaderArticle/ReaderArticle';
 import ReaderShell, { type ReaderBodyProps } from '../ReaderShell/ReaderShell';
 import { DEFAULT_READER_SETTINGS } from '../ReaderTextSettings/ReaderTextSettings';
@@ -23,16 +26,39 @@ function ArticleReader(props: ReaderBodyProps) {
   // the show-links toggle is off
   const links = useReaderLinks(reader.data?.content ?? '', props.url);
 
+  const { data: annotations, isPending: annotationsPending } =
+    useReaderAnnotations({
+      url: props.url,
+      enabled: props.opened,
+    });
+  const [visibility, setVisibility] = useState<AnnotationVisibility>({
+    mine: true,
+    others: true,
+  });
+  const annotationCount = annotations?.reduce(
+    (total, annotation) => total + annotation.libraryCount,
+    0,
+  );
+
   return (
     <ReaderShell
       {...props}
       links={links}
       linkCount={reader.isPending ? undefined : links.length}
+      toolbarControls={
+        <ReaderAnnotationsMenu
+          count={annotationsPending ? undefined : (annotationCount ?? 0)}
+          visibility={visibility}
+          onVisibilityChange={setVisibility}
+        />
+      }
     >
       <ReaderArticle
         reader={reader}
         settings={props.settings}
         articleUrl={props.url}
+        annotations={annotations}
+        annotationVisibility={visibility}
       />
     </ReaderShell>
   );
