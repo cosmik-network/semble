@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import {
   ActionIcon,
   Badge,
+  Box,
   Button,
   Group,
   Loader,
@@ -16,10 +17,23 @@ import { TbLink, TbX } from 'react-icons/tb';
 import ReaderTextSettings, {
   type ReaderSettings,
 } from '../ReaderTextSettings/ReaderTextSettings';
+import styles from './ReaderToolbar.module.css';
 
 // Concentric with the toolbar: its lg radius minus its xxs padding
 export const READER_CONTROL_RADIUS =
   'calc(var(--mantine-radius-lg) - var(--mantine-spacing-xxs))';
+
+/** Evens out the icon and badge when ReaderControlLabel hides the label */
+export const READER_CONTROL_CLASSES = { section: styles.section };
+
+/** A control's text label, dropped on narrow screens to keep one row */
+export function ReaderControlLabel(props: { children: ReactNode }) {
+  return (
+    <Box component="span" visibleFrom="xs">
+      {props.children}
+    </Box>
+  );
+}
 
 interface Props {
   settings: ReaderSettings;
@@ -47,6 +61,7 @@ export default function ReaderToolbar(props: Props) {
       right={0}
       justify="center"
       gap="xs"
+      wrap="nowrap"
       style={{ pointerEvents: 'none', zIndex: 1 }}
     >
       <Paper
@@ -78,6 +93,7 @@ export default function ReaderToolbar(props: Props) {
                   color="gray"
                   size="sm"
                   radius={READER_CONTROL_RADIUS}
+                  classNames={READER_CONTROL_CLASSES}
                   leftSection={
                     <Text component="span" fw={700}>
                       Aa
@@ -86,7 +102,7 @@ export default function ReaderToolbar(props: Props) {
                   onClick={() => setTextSettingsOpen((open) => !open)}
                   aria-label="Text settings"
                 >
-                  Text
+                  <ReaderControlLabel>Text</ReaderControlLabel>
                 </Button>
               </Tooltip>
             </Popover.Target>
@@ -112,6 +128,7 @@ export default function ReaderToolbar(props: Props) {
               color="gray"
               size="sm"
               radius={READER_CONTROL_RADIUS}
+              classNames={READER_CONTROL_CLASSES}
               data-disabled={linksDisabled}
               leftSection={<TbLink size={16} />}
               rightSection={
@@ -128,7 +145,7 @@ export default function ReaderToolbar(props: Props) {
               }}
               aria-label="View all links"
             >
-              Links
+              <ReaderControlLabel>Links</ReaderControlLabel>
             </Button>
           </Tooltip>
 
