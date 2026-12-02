@@ -1,49 +1,5 @@
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.list > li + li {
-  margin-top: var(--mantine-spacing-sm);
-}
-
-/* Each annotation, and the one opened, as a bordered card. Doubled up to beat
-   UnstyledButton's own reset of border and padding */
-.card,
-.card.row {
-  padding: var(--mantine-spacing-sm);
-  border: 1px solid var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-lg);
-}
-
-.row {
-  display: block;
-  width: 100%;
-}
-
 @media (hover: hover) {
   .row:hover {
     background: var(--mantine-color-default-hover);
   }
-}
-
-.row:focus-visible {
-  outline: 2px solid var(--mantine-primary-color-filled);
-  outline-offset: 2px;
-}
-
-/* Which passage the row is on, in its stroke colour */
-.bar {
-  flex: none;
-  width: 3px;
-  border-radius: 2px;
-}
-
-.mine {
-  background: light-dark(#ffe066, #ffd43b);
-}
-
-.others {
-  background: #74c0fc;
 }

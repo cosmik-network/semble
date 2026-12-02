@@ -6,6 +6,8 @@ import { Skeleton, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { BsExclamation } from 'react-icons/bs';
 import AnnotationCardActions from '@/features/cards/components/annotationCardActions/AnnotationCardActions';
+import AnnotationPassage from '@/features/cards/components/annotationPassage/AnnotationPassage';
+import { annotationQuote } from '@/features/cards/lib/annotation';
 import useAnnotationLibraries from '@/features/cards/lib/queries/useAnnotationLibraries';
 import useRemoveCardFromLibrary from '@/features/cards/lib/mutations/useRemoveCardFromLibrary';
 import { CardSaveSource } from '@/features/analytics/types';
@@ -23,6 +25,8 @@ const MODAL_Z_INDEX = 300;
 interface PassageProps {
   passage: AnchoredPassage;
   myId?: string;
+  /** Quote the passage above its people */
+  showQuote?: boolean;
   onRemoved: () => void;
 }
 
@@ -93,7 +97,7 @@ function PassageDetails(props: PassageProps) {
 }
 
 export function LoadedPassage(props: PassageProps) {
-  return (
+  const details = (
     <ErrorBoundary
       fallback={
         <Text size="xs" c="dimmed">
@@ -113,6 +117,13 @@ export function LoadedPassage(props: PassageProps) {
       </Suspense>
     </ErrorBoundary>
   );
+  if (!props.showQuote) return details;
+  return (
+    <Stack gap="lg">
+      <AnnotationPassage quote={annotationQuote(props.passage.view)} />
+      {details}
+    </Stack>
+  );
 }
 
 interface Props {
@@ -122,6 +133,11 @@ interface Props {
   myId?: string;
   onClose: () => void;
   onFocusPassage: (cid: string | null) => void;
+  /** See MergedPassageFeed */
+  openCid?: string | null;
+  onOpenChange?: (cid: string | null) => void;
+  /** Quote the passage above its people, where nothing else shows it */
+  showQuote?: boolean;
 }
 
 export default function ReaderAnnotationCard(props: Props) {
@@ -132,6 +148,7 @@ export default function ReaderAnnotationCard(props: Props) {
       <LoadedPassage
         passage={group.passages[0]}
         myId={props.myId}
+        showQuote={props.showQuote}
         onRemoved={props.onClose}
       />
     );

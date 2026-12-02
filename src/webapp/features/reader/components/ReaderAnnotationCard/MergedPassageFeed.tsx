@@ -5,6 +5,8 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import {
   Avatar,
+  Box,
+  Card,
   Button,
   Group,
   Skeleton,
@@ -21,6 +23,10 @@ import type { AnnotationGroup } from '../../lib/annotationGroups';
 import { LoadedPassage } from './ReaderAnnotationCard';
 import styles from './MergedPassageFeed.module.css';
 
+// The stroke's colours, as in ReaderAnnotationLayer
+const MINE_COLOR =
+  'light-dark(var(--mantine-color-yellow-3), var(--mantine-color-yellow-4))';
+
 interface Props {
   group: AnnotationGroup;
   /** The article's normalized text, for quoting each passage */
@@ -29,6 +35,11 @@ interface Props {
   onClose: () => void;
   /** Points the article at one passage of the merged stroke */
   onFocusPassage: (cid: string | null) => void;
+  /** Controls the opened passage; the owner then draws the way back */
+  openCid?: string | null;
+  onOpenChange?: (cid: string | null) => void;
+  /** Quote the opened passage above its people */
+  showQuote?: boolean;
 }
 
 function People(props: Props & { onOpen: (cid: string) => void }) {
@@ -61,9 +72,11 @@ function People(props: Props & { onOpen: (cid: string) => void }) {
 
   return (
     <Stack
-      gap={0}
+      gap="xs"
       component="ul"
-      className={styles.list}
+      m={0}
+      p={0}
+      style={{ listStyle: 'none' }}
       onMouseLeave={() => props.onFocusPassage(null)}
     >
       {rows.map((row) => {
@@ -71,7 +84,12 @@ function People(props: Props & { onOpen: (cid: string) => void }) {
         return (
           <li key={row.card.id}>
             <UnstyledButton
-              className={`${styles.card} ${styles.row}`}
+              display="block"
+              w="100%"
+              p="sm"
+              bd="1px solid var(--mantine-color-default-border)"
+              style={{ borderRadius: 'var(--mantine-radius-lg)' }}
+              className={styles.row}
               onMouseEnter={() => props.onFocusPassage(cid)}
               onFocus={() => props.onFocusPassage(cid)}
               onClick={() => props.onOpen(cid)}
@@ -100,11 +118,12 @@ function People(props: Props & { onOpen: (cid: string) => void }) {
                   </Text>
                 )}
                 <Group gap={6} wrap="nowrap" align="stretch">
-                  <span
+                  <Box
                     aria-hidden
-                    className={`${styles.bar} ${
-                      row.passage.myCardId ? styles.mine : styles.others
-                    }`}
+                    w={3}
+                    flex="none"
+                    bg={row.passage.myCardId ? MINE_COLOR : 'blue.3'}
+                    style={{ borderRadius: 2 }}
                   />
                   <Text size="xs" c="dimmed" lineClamp={1}>
                     {props.text.slice(row.passage.start, row.passage.end)}
@@ -121,13 +140,28 @@ function People(props: Props & { onOpen: (cid: string) => void }) {
 
 /** Everyone across a merged stroke's passages; a row opens its passage */
 export default function MergedPassageFeed(props: Props) {
-  const [openCid, setOpenCid] = useState<string | null>(null);
+  const [localCid, setLocalCid] = useState<string | null>(null);
+  const isControlled = props.onOpenChange !== undefined;
+  const openCid = isControlled ? (props.openCid ?? null) : localCid;
   const open = props.group.passages.find((p) => p.view.cid === openCid);
 
-  const back = () => {
-    setOpenCid(null);
-    props.onFocusPassage(null);
+  const setOpen = (cid: string | null) => {
+    if (props.onOpenChange) props.onOpenChange(cid);
+    else setLocalCid(cid);
+    props.onFocusPassage(cid);
   };
+  const back = () => setOpen(null);
+
+  if (open && isControlled) {
+    return (
+      <LoadedPassage
+        passage={open}
+        myId={props.myId}
+        showQuote={props.showQuote}
+        onRemoved={back}
+      />
+    );
+  }
 
   if (open) {
     return (
@@ -144,9 +178,9 @@ export default function MergedPassageFeed(props: Props) {
         >
           All annotations
         </Button>
-        <div className={styles.card}>
+        <Card withBorder radius="lg" p="sm">
           <LoadedPassage passage={open} myId={props.myId} onRemoved={back} />
-        </div>
+        </Card>
       </Stack>
     );
   }
@@ -168,13 +202,7 @@ export default function MergedPassageFeed(props: Props) {
             </Stack>
           }
         >
-          <People
-            {...props}
-            onOpen={(cid) => {
-              setOpenCid(cid);
-              props.onFocusPassage(cid);
-            }}
-          />
+          <People {...props} onOpen={setOpen} />
         </Suspense>
       </ErrorBoundary>
     </Stack>

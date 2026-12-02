@@ -350,19 +350,36 @@ export default function ReaderArticle(props: Props) {
     ? boundingRect(cardStroke.rects)
     : undefined;
 
-  // Busy passages open in a panel beside the article, which never covers them
-  const [panelTarget, setPanelTarget] = useState<CardTarget | null>(null);
-  const panelStroke = panelTarget
+  // Busy passages open in a drawer. Its target outlives closing, so the
+  // drawer keeps its content while it animates out
+  const [panel, setPanel] = useState<{
+    target: CardTarget;
+    opened: boolean;
+    /** Counts opens, so each one starts the panel afresh */
+    seq: number;
+  } | null>(null);
+  const panelTarget = panel?.opened ? panel.target : null;
+  const shownPanelStroke = panel
     ? layout.strokes.find((stroke) =>
         stroke.group.passages.some((p) =>
-          panelTarget.cids.includes(p.view.cid),
+          panel.target.cids.includes(p.view.cid),
         ),
       )
     : undefined;
+  const panelStroke = panelTarget ? shownPanelStroke : undefined;
+  // A panel whose stroke is gone is closed, not hidden, so it can't reopen
+  // by itself when the stroke comes back
+  if (panel?.opened && !shownPanelStroke) {
+    setPanel({ ...panel, opened: false });
+  }
   const focusOwner = cardOpen && !active ? cardTarget : panelTarget;
 
   const changePanel = (target: CardTarget | null) => {
-    setPanelTarget(target);
+    setPanel((current) =>
+      target
+        ? { target, opened: true, seq: (current?.seq ?? 0) + 1 }
+        : current && { ...current, opened: false },
+    );
     setFocus(undefined);
   };
 
@@ -804,16 +821,17 @@ export default function ReaderArticle(props: Props) {
           )}
         </Container>
       </ScrollArea>
-      {panelTarget && panelStroke && (
-        <ReaderAnnotationPanel
-          key={panelTarget.cids[0]}
-          group={panelStroke.group}
-          text={layout.text}
-          myId={myId}
-          onClose={() => changePanel(null)}
-          onFocusPassage={(cid) => setFocus({ card: panelTarget.cids[0], cid })}
-        />
-      )}
+      <ReaderAnnotationPanel
+        opened={!!panelStroke}
+        targetKey={panel ? `${panel.target.cids[0]}:${panel.seq}` : undefined}
+        group={shownPanelStroke?.group}
+        text={layout.text}
+        myId={myId}
+        onClose={() => changePanel(null)}
+        onFocusPassage={(cid) =>
+          panel && setFocus({ card: panel.target.cids[0], cid })
+        }
+      />
       <ReaderAnnotationRail
         ticks={layout.hasRailRoom ? layout.ticks : []}
         onSelect={selectTick}
