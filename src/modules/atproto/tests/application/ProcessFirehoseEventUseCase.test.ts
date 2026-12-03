@@ -225,7 +225,9 @@ describe('ProcessFirehoseEventUseCase', () => {
     processMarginCollectionItemFirehoseEventUseCase =
       new ProcessMarginCollectionItemFirehoseEventUseCase(
         atUriResolutionService,
+        cardRepository,
         updateUrlCardAssociationsUseCase,
+        updateAnnotationAssociationsUseCase,
       );
     processMarginNoteFirehoseEventUseCase =
       new ProcessMarginNoteFirehoseEventUseCase(

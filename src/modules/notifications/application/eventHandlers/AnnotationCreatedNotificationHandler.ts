@@ -10,6 +10,7 @@ import { NotificationService } from '../../domain/services/NotificationService';
 import { CuratorId } from '../../../cards/domain/value-objects/CuratorId';
 import { IDistributedLockService } from '../../../../shared/infrastructure/locking/IDistributedLockService';
 import { MentionRecipientResolver } from '../services/MentionRecipientResolver';
+import { isHistoricalEvent } from '../isHistoricalEvent';
 
 /**
  * Batched annotation notifications, fired when an annotation card is added
@@ -51,6 +52,15 @@ export class AnnotationCreatedNotificationHandler implements IEventHandler<CardA
 
   async handle(event: CardAddedToLibraryEvent): Promise<Result<void>> {
     try {
+      // Backfill replays carry the record's historical timestamp — don't
+      // notify anyone about old activity
+      if (isHistoricalEvent(event.addedAt)) {
+        console.log(
+          `[NOTIFICATIONS] Skipping historical annotation event (addedAt: ${event.addedAt.toISOString()}) - cardId: ${event.cardId.getStringValue()}`,
+        );
+        return ok(undefined);
+      }
+
       const cardResult = await this.cardRepository.findById(event.cardId);
       if (cardResult.isErr() || !cardResult.value) return ok(undefined);
 

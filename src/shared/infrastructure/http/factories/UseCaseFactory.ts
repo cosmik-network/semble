@@ -90,6 +90,7 @@ import { MarkNotificationsAsReadUseCase } from '../../../../modules/notification
 import { MarkAllNotificationsAsReadUseCase } from '../../../../modules/notifications/application/useCases/commands/MarkAllNotificationsAsReadUseCase';
 import { CreateNotificationUseCase } from '../../../../modules/notifications/application/useCases/commands/CreateNotificationUseCase';
 import { SyncAccountDataUseCase } from '../../../../modules/sync/application/useCases/SyncAccountDataUseCase';
+import { SyncAnnotationsUseCase } from '../../../../modules/sync/application/useCases/SyncAnnotationsUseCase';
 import { FollowTargetUseCase } from '../../../../modules/user/application/useCases/commands/FollowTargetUseCase';
 import { FollowManyUsersUseCase } from '../../../../modules/user/application/useCases/commands/FollowManyUsersUseCase';
 import { GetBskyFollowedSembleUsersUseCase } from '../../../../modules/user/application/useCases/queries/GetBskyFollowedSembleUsersUseCase';
@@ -121,6 +122,7 @@ export interface WorkerUseCases {
   deleteAnnotationFromSearchUseCase: DeleteAnnotationFromSearchUseCase;
   createNotificationUseCase: CreateNotificationUseCase;
   syncAccountDataUseCase: SyncAccountDataUseCase;
+  syncAnnotationsUseCase: SyncAnnotationsUseCase;
   // Firehose-specific use cases
   addUrlToLibraryUseCase: AddUrlToLibraryUseCase;
   updateUrlCardMetadataUseCase: UpdateUrlCardMetadataUseCase;
@@ -955,7 +957,9 @@ export class UseCaseFactory {
     const processMarginCollectionItemFirehoseEventUseCase =
       new ProcessMarginCollectionItemFirehoseEventUseCase(
         repositories.atUriResolutionService,
+        repositories.cardRepository,
         updateUrlCardAssociationsUseCase,
+        updateAnnotationAssociationsUseCaseForFirehose,
       );
 
     const addAnnotationToLibraryUseCaseForFirehose =
@@ -1006,6 +1010,14 @@ export class UseCaseFactory {
       processMarginCollectionItemFirehoseEventUseCase,
     );
 
+    const syncAnnotationsUseCase = new SyncAnnotationsUseCase(
+      repositories.syncStatusRepository,
+      services.atProtoRepoService,
+      repositories.atUriResolutionService,
+      processMarginNoteFirehoseEventUseCase,
+      processMarginCollectionItemFirehoseEventUseCase,
+    );
+
     // ========================================
     // Return all use cases
     // ========================================
@@ -1038,6 +1050,7 @@ export class UseCaseFactory {
       processConnectionFirehoseEventUseCase,
       // Level 3
       syncAccountDataUseCase,
+      syncAnnotationsUseCase,
     };
   }
 }
