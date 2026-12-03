@@ -44,6 +44,7 @@ import { FakeProfileService } from '../../../cards/tests/utils/FakeProfileServic
 import { Record as CardRecord } from '../../infrastructure/lexicon/types/network/cosmik/card';
 import { Record as CollectionRecord } from '../../infrastructure/lexicon/types/network/cosmik/collection';
 import { Record as CollectionLinkRecord } from '../../infrastructure/lexicon/types/network/cosmik/collectionLink';
+import { Record as CollectionLinkRemovalRecord } from '../../infrastructure/lexicon/types/network/cosmik/collectionLinkRemoval';
 
 describe('ProcessFirehoseEventUseCase', () => {
   let useCase: ProcessFirehoseEventUseCase;
@@ -201,7 +202,9 @@ describe('ProcessFirehoseEventUseCase', () => {
     processCollectionLinkFirehoseEventUseCase =
       new ProcessCollectionLinkFirehoseEventUseCase(
         atUriResolutionService,
+        cardRepository,
         updateUrlCardAssociationsUseCase,
+        updateAnnotationAssociationsUseCase,
       );
 
     processMarginBookmarkFirehoseEventUseCase =
@@ -235,7 +238,9 @@ describe('ProcessFirehoseEventUseCase', () => {
     processCollectionLinkRemovalFirehoseEventUseCase =
       new ProcessCollectionLinkRemovalFirehoseEventUseCase(
         atUriResolutionService,
+        cardRepository,
         updateUrlCardAssociationsUseCase,
+        updateAnnotationAssociationsUseCase,
       );
 
     // Set up follow-related dependencies
@@ -718,6 +723,135 @@ describe('ProcessFirehoseEventUseCase', () => {
 
       expect(deleteResult.isOk()).toBe(true);
       expect(cardRepository.getAllCards()).toHaveLength(0);
+    });
+
+    it('should add an annotation card to a collection via a collection link event', async () => {
+      const collections = configService.getAtProtoCollections();
+
+      // Create the annotation card via a margin note event
+      const noteRecord = {
+        $type: 'at.margin.note',
+        motivation: 'highlighting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+          },
+        },
+      };
+      const annotationUri = 'at://did:plc:test/at.margin.note/note-rkey-10';
+      const createCardResult = await useCase.execute({
+        atUri: annotationUri,
+        cid: 'note-cid',
+        eventType: 'create',
+        record: noteRecord,
+      });
+      expect(createCardResult.isOk()).toBe(true);
+
+      // Create the collection via a collection event
+      const collectionUri = `at://did:plc:test/${collections.collection}/annotation-target-collection`;
+      const createCollectionResult = await useCase.execute({
+        atUri: collectionUri,
+        cid: 'collection-cid',
+        eventType: 'create',
+        record: {
+          $type: 'network.cosmik.collection',
+          name: 'Annotation Targets',
+          accessType: 'CLOSED',
+        } as CollectionRecord,
+      });
+      expect(createCollectionResult.isOk()).toBe(true);
+
+      // Link the annotation card into the collection
+      const linkResult = await useCase.execute({
+        atUri: `at://did:plc:test/${collections.collectionLink}/3n3qdwpyn6v2c`,
+        cid: 'link-cid',
+        eventType: 'create',
+        record: {
+          $type: 'network.cosmik.collectionLink',
+          collection: { uri: collectionUri, cid: 'collection-cid' },
+          card: { uri: annotationUri, cid: 'note-cid' },
+          addedBy: 'did:plc:test',
+          addedAt: new Date().toISOString(),
+        } as CollectionLinkRecord,
+      });
+
+      expect(linkResult.isOk()).toBe(true);
+      const savedCollection = collectionRepository.getAllCollections()[0];
+      expect(savedCollection?.cardCount).toBe(1);
+    });
+
+    it('should remove an annotation card from a collection via a collection link removal event', async () => {
+      const collections = configService.getAtProtoCollections();
+
+      // Create the annotation card via a margin note event
+      const annotationUri = 'at://did:plc:test/at.margin.note/note-rkey-11';
+      const createCardResult = await useCase.execute({
+        atUri: annotationUri,
+        cid: 'note-cid',
+        eventType: 'create',
+        record: {
+          $type: 'at.margin.note',
+          motivation: 'highlighting',
+          createdAt: new Date().toISOString(),
+          target: {
+            source: 'https://example.com/article',
+            selector: {
+              type: 'TextQuoteSelector',
+              exact: 'annotated passage',
+            },
+          },
+        },
+      });
+      expect(createCardResult.isOk()).toBe(true);
+
+      // Create the collection and link the annotation into it
+      const collectionUri = `at://did:plc:test/${collections.collection}/removal-target-collection`;
+      const createCollectionResult = await useCase.execute({
+        atUri: collectionUri,
+        cid: 'collection-cid',
+        eventType: 'create',
+        record: {
+          $type: 'network.cosmik.collection',
+          name: 'Removal Targets',
+          accessType: 'CLOSED',
+        } as CollectionRecord,
+      });
+      expect(createCollectionResult.isOk()).toBe(true);
+
+      const linkUri = `at://did:plc:test/${collections.collectionLink}/removal-link-rkey`;
+      const linkResult = await useCase.execute({
+        atUri: linkUri,
+        cid: 'link-cid',
+        eventType: 'create',
+        record: {
+          $type: 'network.cosmik.collectionLink',
+          collection: { uri: collectionUri, cid: 'collection-cid' },
+          card: { uri: annotationUri, cid: 'note-cid' },
+          addedBy: 'did:plc:test',
+          addedAt: new Date().toISOString(),
+        } as CollectionLinkRecord,
+      });
+      expect(linkResult.isOk()).toBe(true);
+      expect(collectionRepository.getAllCollections()[0]?.cardCount).toBe(1);
+
+      // Remove the annotation via a collectionLinkRemoval record
+      const removalResult = await useCase.execute({
+        atUri: `at://did:plc:test/${collections.collectionLinkRemoval}/removal-rkey`,
+        cid: 'removal-cid',
+        eventType: 'create',
+        record: {
+          $type: 'network.cosmik.collectionLinkRemoval',
+          collection: { uri: collectionUri, cid: 'collection-cid' },
+          removedLink: { uri: linkUri, cid: 'link-cid' },
+          removedAt: new Date().toISOString(),
+        } as CollectionLinkRemovalRecord,
+      });
+
+      expect(removalResult.isOk()).toBe(true);
+      expect(collectionRepository.getAllCollections()[0]?.cardCount).toBe(0);
     });
 
     it('should handle unknown collection types', async () => {

@@ -108,6 +108,7 @@ export class BullMQEventPublisher implements IEventPublisher {
       case EventNames.COLLECTION_CREATED:
       case EventNames.COLLECTION_UPDATED:
       case EventNames.NOTE_CARD_UPDATED:
+      case EventNames.ANNOTATION_CARD_UPDATED:
       case EventNames.CONNECTION_UPDATED:
         return [QueueNames.NOTIFICATIONS];
       default:

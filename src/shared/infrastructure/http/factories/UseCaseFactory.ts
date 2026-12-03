@@ -913,16 +913,28 @@ export class UseCaseFactory {
         deleteCollectionUseCase,
       );
 
+    const updateAnnotationAssociationsUseCaseForFirehose =
+      new UpdateAnnotationAssociationsUseCase(
+        repositories.cardRepository,
+        services.cardLibraryService,
+        services.cardCollectionService,
+        services.eventPublisher,
+      );
+
     const processCollectionLinkFirehoseEventUseCase =
       new ProcessCollectionLinkFirehoseEventUseCase(
         repositories.atUriResolutionService,
+        repositories.cardRepository,
         updateUrlCardAssociationsUseCase,
+        updateAnnotationAssociationsUseCaseForFirehose,
       );
 
     const processCollectionLinkRemovalFirehoseEventUseCase =
       new ProcessCollectionLinkRemovalFirehoseEventUseCase(
         repositories.atUriResolutionService,
+        repositories.cardRepository,
         updateUrlCardAssociationsUseCase,
+        updateAnnotationAssociationsUseCaseForFirehose,
       );
 
     const processMarginBookmarkFirehoseEventUseCase =
@@ -948,14 +960,6 @@ export class UseCaseFactory {
 
     const addAnnotationToLibraryUseCaseForFirehose =
       new AddAnnotationToLibraryUseCase(
-        repositories.cardRepository,
-        services.cardLibraryService,
-        services.cardCollectionService,
-        services.eventPublisher,
-      );
-
-    const updateAnnotationAssociationsUseCaseForFirehose =
-      new UpdateAnnotationAssociationsUseCase(
         repositories.cardRepository,
         services.cardLibraryService,
         services.cardCollectionService,
