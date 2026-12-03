@@ -41,7 +41,7 @@ export default function ReaderAnnotationLayer(props: {
   strokes: Stroke[];
   /** A stroke whose card is pinned or whose panel is open, painted solid */
   pinnedId?: string;
-  /** Hovered or open strokes, which show their annotation count */
+  /** Hovered or open strokes, painted solid with their annotation count */
   activeIds?: string[];
   /** A just-saved stroke, drawn in line by line */
   freshId?: string;
@@ -79,7 +79,8 @@ export default function ReaderAnnotationLayer(props: {
                 }
                 className={[
                   styles.bar,
-                  stroke.group.id === props.pinnedId &&
+                  (stroke.group.id === props.pinnedId ||
+                    props.activeIds?.includes(stroke.group.id)) &&
                     !focusRects &&
                     styles.solid,
                   isFresh && styles.fresh,

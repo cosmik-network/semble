@@ -1,11 +1,13 @@
 /* Yours (even if others annotated it too) vs only other people's */
 .mine {
   --stroke: light-dark(#ffe066, rgb(255 224 102 / 0.35));
+  --fill: light-dark(var(--mantine-color-yellow-1), rgb(255 224 102 / 0.18));
   --tick: light-dark(#e0b000, #ffd43b);
 }
 
 .others {
   --stroke: light-dark(#bfe4fa, rgb(116 192 252 / 0.35));
+  --fill: light-dark(var(--mantine-color-blue-1), rgb(116 192 252 / 0.18));
   --tick: light-dark(#74c0fc, #74c0fc);
 }
 
@@ -49,10 +51,11 @@
   }
 }
 
-/* The stroke whose card is pinned open: a full block per line */
+/* A hovered or open stroke keeps its underline over a lighter fill, like a
+   hovered link */
 .bar.solid {
-  background: var(--stroke);
-  border-radius: 2px;
+  background: linear-gradient(transparent 84%, var(--stroke) 84%), var(--fill);
+  border-radius: 4px;
 }
 
 /* How many annotations a merged stroke holds, while it's hovered or open */
