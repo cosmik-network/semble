@@ -37,3 +37,12 @@ export function useSuspenseUrlMetadataWithStats(props: Props) {
     queryFn: () => getUrlMetadata({ url: props.url, includeStats: true }),
   });
 }
+
+// Non-suspense variant for rows that render before their metadata; shares
+// useUrlMetadata's cache entry
+export function useUrlMetadataQuery(props: Props) {
+  return useQuery({
+    queryKey: cardKeys.urlMetadata(props.url, {}),
+    queryFn: () => getUrlMetadata({ url: props.url }),
+  });
+}

@@ -114,6 +114,7 @@ export class QueryClient extends BaseClient {
         urlType: params?.urlType,
         uncollected: params?.uncollected ? true : undefined,
         searchText: params?.searchText,
+        cardTypes: params?.cardTypes,
       },
     });
     return unwrap<GetCardsResponse>(res);

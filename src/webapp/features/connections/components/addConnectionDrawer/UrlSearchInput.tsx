@@ -20,14 +20,14 @@ import {
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { BiHighlight, BiLink, BiPlus } from 'react-icons/bi';
+import { BiLink, BiPlus } from 'react-icons/bi';
 import type { AnnotationCard, Collection } from '@semble/types';
-import { getCollectionPageUrl, getDomain } from '@/lib/utils/link';
-import { annotationQuote } from '@/features/cards/lib/annotation';
+import { getCollectionPageUrl } from '@/lib/utils/link';
 import { getRecordKey } from '@/lib/utils/atproto';
 import { useScrollFade } from '@/hooks/useScrollFade';
 import { linkKey } from '@/features/canvas/model/linkCards';
 import UrlOptionRow from '@/features/cards/components/urlOptionRow/UrlOptionRow';
+import AnnotationOptionRow from '@/features/cards/components/annotationOptionRow/AnnotationOptionRow';
 import useScopedLinkSearch from '@/features/cards/lib/queries/useScopedLinkSearch';
 import CreateCollectionDrawer from '@/features/collections/components/createCollectionDrawer/CreateCollectionDrawer';
 import CollectionOptionRow from '@/features/collections/components/collectionOptionRow/CollectionOptionRow';
@@ -640,27 +640,7 @@ export default function UrlSearchInput(props: Props) {
                 key={annotation.id}
                 value={`${ANNOTATION_OPTION_PREFIX}${annotation.id}`}
               >
-                <Group gap="xs" wrap="nowrap">
-                  <ThemeIcon variant="light" color="blue" size={35} radius="md">
-                    <BiHighlight size={18} />
-                  </ThemeIcon>
-                  <Stack gap={0} flex={1} miw={0}>
-                    <Text
-                      fw={500}
-                      c="bright"
-                      size="sm"
-                      fs="italic"
-                      lineClamp={1}
-                    >
-                      {annotationQuote(annotation) ||
-                        annotation.note ||
-                        'Annotation'}
-                    </Text>
-                    <Text c="gray" size="xs" lineClamp={1}>
-                      {getDomain(annotation.url)}
-                    </Text>
-                  </Stack>
-                </Group>
+                <AnnotationOptionRow annotation={annotation} />
               </Combobox.Option>
             ))}
             {collectionResults.map((result) => (
