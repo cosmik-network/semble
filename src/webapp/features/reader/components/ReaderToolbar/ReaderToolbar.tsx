@@ -19,9 +19,13 @@ import ReaderTextSettings, {
 } from '../ReaderTextSettings/ReaderTextSettings';
 import styles from './ReaderToolbar.module.css';
 
-// Concentric with the toolbar: its lg radius minus its xxs padding
-export const READER_CONTROL_RADIUS =
-  'calc(var(--mantine-radius-lg) - var(--mantine-spacing-xxs))';
+export const READER_CONTROL_RADIUS = 'xl';
+
+/** How a side panel opens and closes, so the toolbar can move in step */
+export const SIDE_PANEL_TRANSITION = {
+  duration: 200,
+  timingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+};
 
 /** Evens out the icon and badge when ReaderControlLabel hides the label */
 export const READER_CONTROL_CLASSES = { section: styles.section };
@@ -45,6 +49,8 @@ interface Props {
   extraControls?: ReactNode;
   showLinksOption?: boolean;
   emptyLinksLabel?: string;
+  /** Room taken on the right by a side panel, to centre over the column */
+  insetRight?: number;
 }
 
 /** The reading tools and Close, floating over the bottom of the reader */
@@ -58,14 +64,18 @@ export default function ReaderToolbar(props: Props) {
       pos="absolute"
       bottom="var(--mantine-spacing-md)"
       left={0}
-      right={0}
+      right={props.insetRight ?? 0}
       justify="center"
       gap="xs"
       wrap="nowrap"
-      style={{ pointerEvents: 'none', zIndex: 1 }}
+      style={{
+        pointerEvents: 'none',
+        zIndex: 1,
+        transition: `right ${SIDE_PANEL_TRANSITION.duration}ms ${SIDE_PANEL_TRANSITION.timingFunction}`,
+      }}
     >
       <Paper
-        radius="lg"
+        radius="xl"
         shadow="md"
         withBorder
         p="xxs"
@@ -155,7 +165,7 @@ export default function ReaderToolbar(props: Props) {
 
       {/* Its own island, apart from the reading tools */}
       <Paper
-        radius="lg"
+        radius="xl"
         shadow="md"
         withBorder
         p="xxs"
