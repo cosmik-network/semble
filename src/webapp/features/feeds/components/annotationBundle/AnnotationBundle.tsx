@@ -23,12 +23,10 @@ export default function AnnotationBundle(props: Props) {
   const [first, ...rest] = props.annotations;
   if (!first) return null;
 
-  // One person on one page: the top card carries the source for them all
   const renderCard = (annotation: AnnotationCardType) => (
     <AnnotationCard
       key={annotation.id}
       annotation={annotation}
-      hideSource={annotation !== first}
       showActions
       linkToAnnotation
       analyticsContext={props.analyticsContext}
@@ -44,7 +42,11 @@ export default function AnnotationBundle(props: Props) {
       {/* List view draws cards without borders, so there is no deck to stack */}
       {settings.cardView !== 'list' && (
         <Collapse expanded={!expanded} transitionDuration={150}>
-          <Box className={styles.deck} onClick={toggle}>
+          <Box
+            className={styles.deck}
+            data-layers={Math.min(rest.length, 2)}
+            onClick={toggle}
+          >
             <Box className={styles.edge} data-depth={1} />
             {rest.length > 1 && <Box className={styles.edge} data-depth={2} />}
           </Box>
@@ -62,7 +64,7 @@ export default function AnnotationBundle(props: Props) {
         </Stack>
       </Collapse>
 
-      <Box mt="xxs">
+      <Box mt="xs">
         <Button
           variant="light"
           color="gray"

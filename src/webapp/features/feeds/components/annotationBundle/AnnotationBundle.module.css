@@ -8,6 +8,15 @@
   position: relative;
   height: 12px;
   cursor: pointer;
+
+  /* As tall as the edges drawn, so the gap below matches the open bundle's */
+  &[data-layers='1'] {
+    height: 6px;
+
+    & .edge[data-depth='1'] {
+      bottom: 0;
+    }
+  }
 }
 
 .edge {
