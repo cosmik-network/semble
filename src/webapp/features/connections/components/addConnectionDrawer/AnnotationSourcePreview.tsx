@@ -1,19 +1,26 @@
 'use client';
 
-import type { AnnotationDisplay } from '@/features/cards/lib/annotation';
 import {
   Anchor,
-  Blockquote,
   Card,
   CloseButton,
   Group,
+  Image,
   Stack,
   Text,
+  ThemeIcon,
   Tooltip,
 } from '@mantine/core';
-import { BsHighlighter } from 'react-icons/bs';
+import { useState } from 'react';
+import { LuHighlighter } from 'react-icons/lu';
 import { getDomain } from '@/lib/utils/link';
-import { annotationQuote } from '@/features/cards/lib/annotation';
+import {
+  type AnnotationDisplay,
+  annotationQuote,
+} from '@/features/cards/lib/annotation';
+import { useUrlMetadataQuery } from '@/features/cards/lib/queries/useUrlMetadata';
+import AnnotationPassage from '@/features/cards/components/annotationPassage/AnnotationPassage';
+import { ROW_HEIGHT } from './SourceCardPreview';
 
 interface Props {
   annotation: AnnotationDisplay;
@@ -21,43 +28,78 @@ interface Props {
   onRemove?: () => void;
 }
 
-/** An annotation filling a connection slot (fixed source or search pick) */
+/**
+ * An annotation filling a connection slot (fixed source or search pick): the
+ * search row it was picked from, at the size of a link slot
+ */
 export default function AnnotationSourcePreview(props: Props) {
   const quote = annotationQuote(props.annotation);
+  const { data } = useUrlMetadataQuery({ url: props.annotation.url });
+  const imageUrl = data?.metadata.imageUrl;
+  // Remember which src failed, so a new imageUrl gets its own try
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = !!imageUrl && failedSrc !== imageUrl;
 
   return (
     <Card withBorder component="article" p={'xs'} radius={'lg'}>
-      <Group gap="xs" align="flex-start" wrap="nowrap" justify="space-between">
-        <Stack gap={4} style={{ flex: 1 }}>
-          <Blockquote
-            color="blue"
-            iconSize={20}
-            icon={<BsHighlighter />}
-            styles={{ root: { marginTop: 0, marginBottom: 0 } }}
+      <Group gap="xs" wrap="nowrap" mih={ROW_HEIGHT}>
+        {showImage ? (
+          <Card
+            p={0}
+            radius={'md'}
+            withBorder
+            w={45}
+            h={45}
+            style={{ flexShrink: 0 }}
           >
-            <Text size="sm" fs="italic" lineClamp={2}>
-              {quote || props.annotation.url}
+            <Image
+              src={imageUrl}
+              alt=""
+              w={'100%'}
+              h={'100%'}
+              fit="cover"
+              onError={() => setFailedSrc(imageUrl)}
+            />
+          </Card>
+        ) : (
+          <ThemeIcon variant="light" color="gray" size={45} radius="md">
+            <LuHighlighter size={18} />
+          </ThemeIcon>
+        )}
+        <Stack gap={0} style={{ flex: 1, minWidth: 0 }}>
+          {quote ? (
+            <AnnotationPassage quote={quote} lineClamp={1} size="md" />
+          ) : (
+            <Text c={'bright'} lineClamp={1}>
+              {('note' in props.annotation && props.annotation.note) ||
+                'Annotation'}
             </Text>
-          </Blockquote>
+          )}
           <Tooltip label={props.annotation.url}>
             <Anchor
               href={props.annotation.url}
               target="_blank"
-              c="gray"
+              c={'gray'}
               fz={'sm'}
-              lineClamp={1}
               w="fit-content"
+              maw="100%"
               onClick={(e) => e.stopPropagation()}
             >
-              {getDomain(props.annotation.url)}
+              <Group gap={5} wrap="nowrap" miw={0}>
+                <LuHighlighter size={12} style={{ flexShrink: 0 }} />
+                <Text span inherit lineClamp={1}>
+                  Highlight on {getDomain(props.annotation.url)}
+                </Text>
+              </Group>
             </Anchor>
           </Tooltip>
         </Stack>
         {props.onRemove && (
           <CloseButton
-            aria-label="Remove annotation"
+            radius="xl"
+            size="md"
             onClick={props.onRemove}
-            mt={4}
+            aria-label="Remove annotation"
           />
         )}
       </Group>
