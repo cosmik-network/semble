@@ -8,6 +8,7 @@ import AnnotationCard from '@/features/cards/components/annotationCard/Annotatio
 import FeedActivityStatus from '../feedActivityStatus/FeedActivityStatus';
 import ConnectionFeedItem from '../connectionFeedItem/ConnectionFeedItem';
 import AnnotationBundle from '../annotationBundle/AnnotationBundle';
+import { getSembleHref } from '@/lib/utils/link';
 import { CardSaveAnalyticsContext } from '@/features/analytics/types';
 
 interface Props {
@@ -21,12 +22,24 @@ export default function FeedItem(props: Props) {
   }
 
   if (props.item.activityType === ActivityType.USER_ANNOTATED_URL) {
+    const [first] = props.item.annotations;
+    // A single annotation keeps its source in its card, as anywhere else
+    const isBundle = props.item.annotations.length > 1;
     return (
       <Stack gap={'xs'} align="stretch" h={'100%'}>
         <FeedActivityStatus
           user={props.item.user}
           activityType={ActivityType.USER_ANNOTATED_URL}
           createdAt={props.item.createdAt}
+          annotatedSource={
+            isBundle && first
+              ? {
+                  url: first.url,
+                  href: getSembleHref(first.url, { viaCardId: first.id }),
+                  count: props.item.annotations.length,
+                }
+              : undefined
+          }
         />
         <AnnotationBundle
           annotations={props.item.annotations}

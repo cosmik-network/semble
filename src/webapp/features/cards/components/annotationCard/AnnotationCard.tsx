@@ -30,6 +30,8 @@ interface Props {
   analyticsContext?: CardSaveAnalyticsContext;
   modalZIndex?: number;
   linkToAnnotation?: boolean;
+  /** Where the source is already shown, such as a bundle's later cards */
+  hideSource?: boolean;
 }
 
 export default function AnnotationCard(props: Props) {
@@ -88,18 +90,23 @@ export default function AnnotationCard(props: Props) {
         </Stack>
 
         <Stack gap={isList ? 'xs' : 'md'}>
-          <ErrorBoundary
-            fallback={
-              <AnnotationSourceRow
-                url={props.annotation.url}
-                href={sourceHref}
-              />
-            }
-          >
-            <Suspense fallback={<AnnotationSourceSkeleton />}>
-              <AnnotationSource url={props.annotation.url} href={sourceHref} />
-            </Suspense>
-          </ErrorBoundary>
+          {!props.hideSource && (
+            <ErrorBoundary
+              fallback={
+                <AnnotationSourceRow
+                  url={props.annotation.url}
+                  href={sourceHref}
+                />
+              }
+            >
+              <Suspense fallback={<AnnotationSourceSkeleton />}>
+                <AnnotationSource
+                  url={props.annotation.url}
+                  href={sourceHref}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
 
           {props.showAuthor && props.cardAuthor && (
             <CardAuthorRow author={props.cardAuthor} />

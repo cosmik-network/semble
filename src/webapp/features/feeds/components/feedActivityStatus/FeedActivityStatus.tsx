@@ -26,6 +26,7 @@ import {
 import { isBotAccount } from '@/features/platforms/bluesky/lib/utils/account';
 import BotLabel from '@/features/profile/components/botLabel/BotLabel';
 import { getCollectionHref } from '@/lib/utils/link';
+import ActivitySource from './ActivitySource';
 
 interface Props {
   user: User;
@@ -34,6 +35,8 @@ interface Props {
   createdAt: Date;
   note?: string;
   actions?: ReactNode;
+  /** The page a bundle of annotations comes from, named here once */
+  annotatedSource?: { url: string; href: string; count: number };
 }
 
 export default function FeedActivityStatus(props: Props) {
@@ -70,23 +73,45 @@ export default function FeedActivityStatus(props: Props) {
 
     if (props.activityType === ActivityType.USER_ANNOTATED_URL) {
       return (
-        <Text fw={500}>
+        <Text fw={500} miw={0}>
+          {/* One line, with the page's title cut short rather than wrapped */}
           <Group
             component="span"
-            gap={'xs'}
+            gap="0.25em"
             wrap="nowrap"
-            display={'inline-flex'}
+            display="flex"
+            miw={0}
           >
-            <LinkText
-              href={`/profile/${props.user.handle}`}
-              fw={600}
-              c={'bright'}
+            <Group
+              component="span"
+              gap={'xs'}
+              wrap="nowrap"
+              display={'inline-flex'}
+              style={{ flex: 'none' }}
             >
-              {sanitizeText(props.user.name)}
-            </LinkText>
-            {isBotAccount(props.user) && <BotLabel />}
-          </Group>{' '}
-          <Text span>annotated a url</Text>
+              <LinkText
+                href={`/profile/${props.user.handle}`}
+                fw={600}
+                c={'bright'}
+              >
+                {sanitizeText(props.user.name)}
+              </LinkText>
+              {isBotAccount(props.user) && <BotLabel />}
+            </Group>
+            {props.annotatedSource ? (
+              <>
+                <Text span style={{ flex: 'none' }}>
+                  annotated {props.annotatedSource.count} passages in
+                </Text>
+                <ActivitySource
+                  url={props.annotatedSource.url}
+                  href={props.annotatedSource.href}
+                />
+              </>
+            ) : (
+              <Text span>annotated a url</Text>
+            )}
+          </Group>
           <Text fz={'sm'} fw={600} c={'gray'} span display={'block'}>
             {relativeCreatedDate}
           </Text>
@@ -198,7 +223,7 @@ export default function FeedActivityStatus(props: Props) {
     <Card p={0} className={styles.root} radius={'lg'}>
       <Stack gap={'xs'} p={'xs'}>
         <Group gap={'xs'} wrap="nowrap" align="center" justify="space-between">
-          <Group gap={'xs'} wrap="nowrap" align="center">
+          <Group gap={'xs'} wrap="nowrap" align="center" miw={0}>
             <LinkAvatar
               href={`/profile/${props.user.handle}`}
               src={props.user.avatarUrl?.replace('avatar', 'avatar_thumbnail')}

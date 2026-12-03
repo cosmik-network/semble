@@ -23,10 +23,12 @@ export default function AnnotationBundle(props: Props) {
   const [first, ...rest] = props.annotations;
   if (!first) return null;
 
+  // One person on one page: the top card carries the source for them all
   const renderCard = (annotation: AnnotationCardType) => (
     <AnnotationCard
       key={annotation.id}
       annotation={annotation}
+      hideSource={annotation !== first}
       showActions
       linkToAnnotation
       analyticsContext={props.analyticsContext}
@@ -60,7 +62,7 @@ export default function AnnotationBundle(props: Props) {
         </Stack>
       </Collapse>
 
-      <Box mt="xs">
+      <Box mt="xxs">
         <Button
           variant="light"
           color="gray"
