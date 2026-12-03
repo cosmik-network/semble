@@ -6,9 +6,19 @@ const CLAMPED_HEIGHT = 4 * 16 * 1.55;
 
 interface Props {
   quote: string;
+  /** Clamp to this many small lines with no Read more, for compact previews */
+  lineClamp?: number;
 }
 
 export default function AnnotationPassage(props: Props) {
+  if (props.lineClamp) {
+    return (
+      <Text size="sm" c="bright" lineClamp={props.lineClamp}>
+        <span className={styles.mark}>{props.quote}</span>
+      </Text>
+    );
+  }
+
   return (
     <Spoiler
       maxHeight={CLAMPED_HEIGHT}

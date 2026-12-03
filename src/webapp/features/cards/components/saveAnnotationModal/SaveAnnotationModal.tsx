@@ -3,16 +3,22 @@
 import type { Collection } from '@semble/types';
 import type { AnnotationDisplay } from '../../lib/annotation';
 import { DEFAULT_OVERLAY_PROPS } from '@/styles/overlays';
-import { Blockquote, Button, Modal, Stack, Text } from '@mantine/core';
-import { useState } from 'react';
+import { Box, Button, Card, Group, Modal, Stack } from '@mantine/core';
+import { Suspense, useState } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { notifications } from '@mantine/notifications';
 import { BsCheck, BsExclamation } from 'react-icons/bs';
-import { BsHighlighter } from 'react-icons/bs';
 import { MdOutlineStickyNote2 } from 'react-icons/md';
+import { getSembleHref } from '@/lib/utils/link';
 import CardNoteEditor from '../cardNoteEditor/CardNoteEditor';
+import AnnotationPassage from '../annotationPassage/AnnotationPassage';
+import AnnotationSource from '../annotationSource/AnnotationSource';
+import AnnotationSourceRow from '../annotationSource/AnnotationSourceRow';
+import AnnotationSourceSkeleton from '../annotationSource/Skeleton.AnnotationSource';
 import CollectionSelector from '@/features/collections/components/collectionSelector/CollectionSelector';
 import useAddAnnotation from '@/features/cards/lib/mutations/useAddAnnotation';
 import useUpdateAnnotationAssociations from '@/features/cards/lib/mutations/useUpdateAnnotationAssociations';
+import useRemoveCardFromLibrary from '@/features/cards/lib/mutations/useRemoveCardFromLibrary';
 import { useAnnotationStatus } from '@/features/cards/lib/queries/useUrlStatus';
 import { annotationQuote } from '@/features/cards/lib/annotation';
 
@@ -34,6 +40,7 @@ interface Props {
 export default function SaveAnnotationModal(props: Props) {
   const addAnnotation = useAddAnnotation();
   const updateAnnotation = useUpdateAnnotationAssociations();
+  const removeCard = useRemoveCardFromLibrary();
 
   const quote = annotationQuote(props.annotation);
   const cardStatus = useAnnotationStatus({
@@ -59,6 +66,27 @@ export default function SaveAnnotationModal(props: Props) {
   const selectedCollections = selectedOverride ?? collectionsWithCard;
 
   const isSaving = addAnnotation.isPending || updateAnnotation.isPending;
+
+  const handleDeleteCard = () => {
+    const cardId = cardStatus.data?.card?.id;
+    if (!cardId) return;
+
+    removeCard.mutate(cardId, {
+      onError: () => {
+        notifications.show({
+          message: 'Could not delete annotation',
+          color: 'red',
+          autoClose: 5000,
+          withCloseButton: true,
+          position: 'top-center',
+          icon: <BsExclamation />,
+        });
+      },
+      onSettled: () => {
+        props.onClose();
+      },
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,13 +200,9 @@ export default function SaveAnnotationModal(props: Props) {
     );
   };
 
-  const hostname = (() => {
-    try {
-      return new URL(props.annotation.url).hostname;
-    } catch {
-      return props.annotation.url;
-    }
-  })();
+  const sourceHref = getSembleHref(props.annotation.url, {
+    viaCardId: props.annotation.id,
+  });
 
   return (
     <Modal
@@ -194,49 +218,58 @@ export default function SaveAnnotationModal(props: Props) {
       centered
       onClick={(e) => e.stopPropagation()}
     >
-      <Stack justify="space-between" gap={'md'}>
-        <Stack gap={'xs'}>
-          <Blockquote
-            color="blue"
-            iconSize={22}
-            icon={<BsHighlighter />}
-            styles={{ root: { marginTop: 0, marginBottom: 0 } }}
-          >
-            <Text size="sm" fs="italic" lineClamp={4}>
-              {quote || props.annotation.url}
-            </Text>
-            <Text size="xs" c="dimmed" mt={4}>
-              {hostname}
-            </Text>
-          </Blockquote>
-
-          {isEditingNote ? (
-            <CardNoteEditor
-              note={note}
-              onChange={setNote}
-              // Annotations carry their note as plain text — no note entity
-              // to delete
-              onDeleted={props.onClose}
-              onCancel={() => {
-                setNote(savedNote);
-                setIsEditingNote(false);
-              }}
-            />
-          ) : (
-            <Button
-              variant="light"
-              size="xs"
-              color="gray"
-              leftSection={<MdOutlineStickyNote2 />}
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsEditingNote(true);
-              }}
-            >
-              {savedNote ? 'Edit note' : 'Add note'}
-            </Button>
-          )}
-        </Stack>
+      <Stack gap={'md'}>
+        <Card withBorder component="article" p={'xs'} radius={'lg'}>
+          <Stack gap={'xs'}>
+            {quote && <AnnotationPassage quote={quote} lineClamp={3} />}
+            <Group gap={'sm'} wrap="nowrap" justify="space-between">
+              <ErrorBoundary
+                fallback={
+                  <AnnotationSourceRow
+                    url={props.annotation.url}
+                    href={sourceHref}
+                  />
+                }
+              >
+                <Suspense fallback={<AnnotationSourceSkeleton />}>
+                  <AnnotationSource
+                    url={props.annotation.url}
+                    href={sourceHref}
+                  />
+                </Suspense>
+              </ErrorBoundary>
+              {!isEditingNote && (
+                <Box style={{ flexShrink: 0 }}>
+                  <Button
+                    variant="light"
+                    size="xs"
+                    color="gray"
+                    leftSection={<MdOutlineStickyNote2 />}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsEditingNote(true);
+                    }}
+                  >
+                    {savedNote ? 'Edit note' : 'Add note'}
+                  </Button>
+                </Box>
+              )}
+            </Group>
+            {isEditingNote && (
+              <CardNoteEditor
+                note={note}
+                onChange={setNote}
+                // Annotations carry their note as plain text — no note entity
+                // to delete
+                onDeleted={props.onClose}
+                onCancel={() => {
+                  setNote(savedNote);
+                  setIsEditingNote(false);
+                }}
+              />
+            )}
+          </Stack>
+        </Card>
 
         <CollectionSelector
           isOpen={props.isOpen}
@@ -248,6 +281,8 @@ export default function SaveAnnotationModal(props: Props) {
           }}
           onSave={handleSubmit}
           isSaving={isSaving}
+          onDeleteCard={cardStatus.data?.card ? handleDeleteCard : undefined}
+          isDeletingCard={removeCard.isPending}
           selectedCollections={selectedCollections}
           onSelectedCollectionsChange={setSelectedOverride}
         />
