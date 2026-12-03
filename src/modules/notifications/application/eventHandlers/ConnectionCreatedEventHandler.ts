@@ -106,15 +106,15 @@ export class ConnectionCreatedEventHandler implements IEventHandler<ConnectionCr
       // (the mention) rather than a second generic one.
       const contentOwnerDids = new Set<string>(mentionedDids);
 
-      // Parse URL endpoints to detect Bluesky posts or Semble collections
-      // (deduped — a CARD endpoint can anchor to the same URL as the other
-      // side)
+      // Every resolvable endpoint contributes a URL — a CARD endpoint's
+      // anchor URL drives the same owner and library fan-out as a direct
+      // URL endpoint (deduped — both sides can anchor to the same URL)
       const urlEndpoints = [
         ...new Set(
           endpoints
             .filter(
               (endpoint): endpoint is NonNullable<typeof endpoint> =>
-                endpoint !== null && endpoint.kind === 'URL',
+                endpoint !== null,
             )
             .map((endpoint) => endpoint.url),
         ),
