@@ -1,13 +1,9 @@
-/* The rule sits on the root rather than the text, so the fade below leaves
-   it solid. Column-reverse puts the control, which Mantine renders first,
-   under the text and inside the rule. */
+/* Column-reverse puts the control, which Mantine renders first, under the text */
 .root {
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-start;
   gap: 2px;
-  padding-left: 14px;
-  border-left: 3px solid var(--mantine-color-yellow-4);
 }
 
 /* Mantine reserves room below the passage for an absolute control */
@@ -17,6 +13,18 @@
 
 .content {
   align-self: stretch;
+}
+
+/* A pale wash behind each wrapped line, like a highlight */
+.mark {
+  background: light-dark(
+    var(--mantine-color-yellow-0),
+    rgb(255 224 102 / 0.12)
+  );
+  padding: 1px 3px;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* Fades the last visible line while the passage is clamped */

@@ -20,7 +20,9 @@ export default function AnnotationPassage(props: Props) {
         control: styles.control,
       }}
     >
-      <Text c="bright">{props.quote}</Text>
+      <Text c="bright">
+        <span className={styles.mark}>{props.quote}</span>
+      </Text>
     </Spoiler>
   );
 }
