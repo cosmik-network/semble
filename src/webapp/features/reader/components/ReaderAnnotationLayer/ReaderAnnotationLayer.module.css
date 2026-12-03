@@ -76,13 +76,6 @@
   box-shadow: 0 0 0 2px var(--mantine-color-body);
 }
 
-.swatch {
-  width: 20px;
-  height: 6px;
-  border-radius: 2px;
-  background: var(--stroke);
-}
-
 /* On the left, clear of the scrollbar */
 .rail {
   position: absolute;

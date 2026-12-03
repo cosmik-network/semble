@@ -21,18 +21,14 @@ import { annotationQuote } from '@/features/cards/lib/annotation';
 import { getRelativeTime } from '@/lib/utils/time';
 import type { AnnotationGroup } from '../../lib/annotationGroups';
 import { LoadedPassage } from './ReaderAnnotationCard';
+import { passageColor } from '../ReaderAnnotationLayer/ReaderAnnotationLayer';
 import styles from './MergedPassageFeed.module.css';
-
-// The stroke's colours, as in ReaderAnnotationLayer
-const MINE_COLOR =
-  'light-dark(var(--mantine-color-yellow-3), var(--mantine-color-yellow-4))';
 
 interface Props {
   group: AnnotationGroup;
   /** The article's normalized text, for quoting each passage */
   text: string;
   myId?: string;
-  onClose: () => void;
   /** Points the article at one passage of the merged stroke */
   onFocusPassage: (cid: string | null) => void;
   /** Controls the opened passage; the owner then draws the way back */
@@ -122,7 +118,7 @@ function People(props: Props & { onOpen: (cid: string) => void }) {
                     aria-hidden
                     w={3}
                     flex="none"
-                    bg={row.passage.myCardId ? MINE_COLOR : 'blue.3'}
+                    bg={passageColor(!!row.passage.myCardId)}
                     style={{ borderRadius: 2 }}
                   />
                   <Text size="xs" c="dimmed" lineClamp={1}>

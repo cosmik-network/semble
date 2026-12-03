@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  useCallback,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   ActionIcon,
   Box,
@@ -14,16 +8,28 @@ import {
   Drawer,
   Group,
   ScrollArea,
+  Stack,
   Text,
   Transition,
   type MantineTransition,
 } from '@mantine/core';
-import { useMediaQuery, useReducedMotion } from '@mantine/hooks';
+import { useMediaQuery, useWindowEvent } from '@mantine/hooks';
 import { LuArrowLeft } from 'react-icons/lu';
-import { SUBTLE_OVERLAY_PROPS } from '@/styles/overlays';
 import { useScrollFade } from '@/hooks/useScrollFade';
-import type { AnnotationGroup } from '../../lib/annotationGroups';
+import { getDomain } from '@/lib/utils/link';
+import type {
+  AnnotationGroup,
+  AnnotationVisibility,
+} from '../../lib/annotationGroups';
 import ReaderAnnotationCard from '../ReaderAnnotationCard/ReaderAnnotationCard';
+import {
+  READER_LAYER_ATTRIBUTE,
+  isEscapeTaken,
+  useHoldReaderEscape,
+  useReaderToolbarInset,
+} from '../ReaderShell/ReaderShell';
+import { SIDE_PANEL_TRANSITION } from '../ReaderToolbar/ReaderToolbar';
+import PageAnnotationList, { AnnotationFilter } from './PageAnnotationList';
 
 const SIDE_WIDTH = 360;
 const BORDER = '1px solid var(--mantine-color-default-border)';
@@ -36,20 +42,44 @@ const sideTransition: MantineTransition = {
   transitionProperty: 'width, opacity',
 };
 
+/** Where the annotations panel is: the page's list, or one stroke */
+export interface AnnotationPanelState {
+  opened: boolean;
+  /** The opened stroke's passages; null for every passage on the page.
+   * Kept while closing, so the content stays through the exit */
+  cids: string[] | null;
+  /** Counts moves, so each one starts the panel's content afresh */
+  seq: number;
+}
+
+export const CLOSED_ANNOTATION_PANEL: AnnotationPanelState = {
+  opened: false,
+  cids: null,
+  seq: 0,
+};
+
 interface Props {
   opened: boolean;
-  /** Resets the panel's state when it moves to another passage */
-  targetKey?: string;
-  /** Kept while closing, so the content stays through the exit */
+  /** Resets the panel's state when it moves */
+  targetKey: string;
+  /** The opened stroke's group; none for the page's list */
   group?: AnnotationGroup;
+  /** The shown strokes' groups, in reading order */
+  groups: AnnotationGroup[];
   text: string;
   myId?: string;
+  articleUrl: string;
+  visibility: AnnotationVisibility;
+  onVisibilityChange: (visibility: AnnotationVisibility) => void;
+  /** Opens a stroke from the page's list */
+  onSelect: (groupId: string) => void;
+  /** Up from a stroke to the page's list */
+  onBack: () => void;
   onClose: () => void;
   onFocusPassage: (cid: string | null) => void;
 }
 
-interface ContentProps extends Omit<Props, 'opened' | 'targetKey' | 'group'> {
-  group: AnnotationGroup;
+interface ContentProps extends Omit<Props, 'targetKey'> {
   isSide: boolean;
 }
 
@@ -58,6 +88,7 @@ function PanelContent(props: ContentProps) {
   const [openCid, setOpenCid] = useState<string | null>(null);
   // Only while that passage is still part of a merged stroke
   const isOpen =
+    !!props.group &&
     props.group.passages.length > 1 &&
     props.group.passages.some((p) => p.view.cid === openCid);
 
@@ -74,40 +105,69 @@ function PanelContent(props: ContentProps) {
     keepFocus();
   };
 
+  // Out of an opened passage, then up to the page's list
   const back = () => {
+    if (!isOpen) {
+      props.onBack();
+      return;
+    }
     changeOpen(null);
     props.onFocusPassage(null);
   };
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
-    // Only this panel, not the reader it sits in
-    e.stopPropagation();
-    if (isOpen) back();
+  // From anywhere in the reader, whose own Escape is held while this is open
+  useWindowEvent('keydown', (e) => {
+    if (e.key !== 'Escape' || !props.opened || isEscapeTaken(e)) return;
+    if (props.group) back();
     else props.onClose();
-  };
+  });
 
-  const title = (
-    <Group gap={6} wrap="nowrap" miw={0}>
-      {isOpen && (
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          radius="xl"
-          ml={-6}
-          aria-label="All annotations"
-          onClick={back}
-        >
-          <LuArrowLeft size={18} />
-        </ActionIcon>
-      )}
+  const heading = (text: string, subtitle: string) => (
+    <Stack gap={0} miw={0}>
       {props.isSide ? (
-        <Text fw={600}>Annotations</Text>
+        <Text fw={600}>{text}</Text>
       ) : (
-        <Drawer.Title fw={600}>Annotations</Drawer.Title>
+        <Drawer.Title fw={600}>{text}</Drawer.Title>
       )}
-    </Group>
+      <Text fw={500} size="xs" c="gray" truncate>
+        {subtitle}
+      </Text>
+    </Stack>
   );
+
+  const title = props.group ? (
+    <Group gap={6} wrap="nowrap" miw={0}>
+      <ActionIcon
+        variant="subtle"
+        color="gray"
+        radius="xl"
+        ml={-6}
+        aria-label={
+          isOpen ? 'All annotations on this passage' : 'All annotations'
+        }
+        onClick={back}
+      >
+        <LuArrowLeft size={18} />
+      </ActionIcon>
+      {heading('Annotations', 'This passage')}
+    </Group>
+  ) : (
+    heading('Annotations', getDomain(props.articleUrl))
+  );
+
+  // The filter sits beside the close button, on the page's list only
+  const headerEnd = (closeButton: ReactNode) =>
+    props.group ? (
+      closeButton
+    ) : (
+      <Group gap="xs" wrap="nowrap" ml="auto" style={{ flex: 'none' }}>
+        <AnnotationFilter
+          visibility={props.visibility}
+          onVisibilityChange={props.onVisibilityChange}
+        />
+        {closeButton}
+      </Group>
+    );
 
   const { setViewport, maskImage, updateFade } = useScrollFade();
   // Fades the edges with more to scroll to, as in the links drawer
@@ -127,25 +187,41 @@ function PanelContent(props: ContentProps) {
     </ScrollArea>
   );
 
-  const card = (
+  const card = props.group ? (
     <ReaderAnnotationCard
       group={props.group}
       text={props.text}
       myId={props.myId}
-      onClose={props.onClose}
       onFocusPassage={props.onFocusPassage}
       openCid={openCid}
       onOpenChange={changeOpen}
       showQuote
     />
+  ) : (
+    <PageAnnotationList
+      groups={props.groups}
+      text={props.text}
+      isFiltered={!props.visibility.mine || !props.visibility.others}
+      onSelect={props.onSelect}
+    />
   );
 
+  // Inside the drawer's content, which stays mounted so it animates
   if (!props.isSide) {
     return (
-      <Drawer.Content ref={setContainer} onKeyDown={onKeyDown}>
+      <Box
+        ref={setContainer}
+        tabIndex={-1}
+        flex={1}
+        mih={0}
+        display="flex"
+        style={{ flexDirection: 'column', outline: 'none' }}
+      >
         <Drawer.Header p="sm">
           {title}
-          <Drawer.CloseButton aria-label="Close annotations" />
+          {headerEnd(
+            <Drawer.CloseButton aria-label="Close annotations" ml={0} />,
+          )}
         </Drawer.Header>
         <Drawer.Body p={0}>
           {scroller(
@@ -157,7 +233,7 @@ function PanelContent(props: ContentProps) {
             </Box>,
           )}
         </Drawer.Body>
-      </Drawer.Content>
+      </Box>
     );
   }
 
@@ -169,7 +245,6 @@ function PanelContent(props: ContentProps) {
       h="100%"
       display="flex"
       style={{ flexDirection: 'column', outline: 'none' }}
-      onKeyDown={onKeyDown}
     >
       <Group
         justify="space-between"
@@ -180,7 +255,12 @@ function PanelContent(props: ContentProps) {
         style={{ flex: 'none' }}
       >
         {title}
-        <CloseButton aria-label="Close annotations" onClick={props.onClose} />
+        {headerEnd(
+          <CloseButton
+            aria-label="Close annotations"
+            onClick={props.onClose}
+          />,
+        )}
       </Group>
       {scroller(
         // Clears the reader's floating toolbar
@@ -193,19 +273,29 @@ function PanelContent(props: ContentProps) {
 }
 
 /**
- * A busy passage's annotations: beside the article on wide screens, pushing
- * it over, and a sheet from the bottom on phones
+ * Every annotation on the page, and one passage's at a time: beside the
+ * article on wide screens, pushing it over, and a sheet from the bottom on
+ * phones
  */
 export default function ReaderAnnotationPanel(props: Props) {
   const isDesktop = useMediaQuery('(min-width: 48em)', false);
-  const reduceMotion = useReducedMotion();
+  useHoldReaderEscape(props.opened);
+  // The panel's width and its border
+  useReaderToolbarInset(isDesktop && props.opened ? SIDE_WIDTH + 1 : 0);
 
-  const content = props.group && (
+  const content = (
     <PanelContent
       key={props.targetKey}
+      opened={props.opened}
       group={props.group}
+      groups={props.groups}
       text={props.text}
       myId={props.myId}
+      articleUrl={props.articleUrl}
+      visibility={props.visibility}
+      onVisibilityChange={props.onVisibilityChange}
+      onSelect={props.onSelect}
+      onBack={props.onBack}
       isSide={isDesktop}
       onClose={props.onClose}
       onFocusPassage={props.onFocusPassage}
@@ -217,8 +307,8 @@ export default function ReaderAnnotationPanel(props: Props) {
       <Transition
         mounted={props.opened}
         transition={sideTransition}
-        duration={reduceMotion ? 0 : 200}
-        timingFunction="cubic-bezier(0.23, 1, 0.32, 1)"
+        duration={SIDE_PANEL_TRANSITION.duration}
+        timingFunction={SIDE_PANEL_TRANSITION.timingFunction}
       >
         {(style) => (
           <Box
@@ -250,13 +340,24 @@ export default function ReaderAnnotationPanel(props: Props) {
       opened={props.opened}
       onClose={props.onClose}
       position="bottom"
-      size="60%"
-      // Escape steps back out of an opened passage first, so it is handled
-      // in the content
+      size="45%"
+      // Not modal: the passage stays readable above it, the article keeps
+      // scrolling, and tapping another passage switches the sheet to it
+      lockScroll={false}
+      trapFocus={false}
+      closeOnClickOutside={false}
+      // Escape steps back out of an opened passage first, so the content
+      // handles it
       closeOnEscape={false}
+      {...{ [READER_LAYER_ATTRIBUTE]: true }}
       // Header fixed, list scrolling below it, as in the links drawer
       styles={{
-        content: { display: 'flex', flexDirection: 'column' },
+        content: {
+          display: 'flex',
+          flexDirection: 'column',
+          // With no overlay, an edge and shadow set it apart from the article
+          boxShadow: `0 -1px 0 var(--mantine-color-default-border), 0 -8px 24px rgb(0 0 0 / 0.08)`,
+        },
         body: {
           flex: 1,
           display: 'flex',
@@ -265,8 +366,9 @@ export default function ReaderAnnotationPanel(props: Props) {
         },
       }}
     >
-      <Drawer.Overlay {...SUBTLE_OVERLAY_PROPS} />
-      {content}
+      {/* Mounted across opens: content mounting already open skips the
+          enter animation, and only the inner part is keyed per open */}
+      <Drawer.Content>{content}</Drawer.Content>
     </Drawer.Root>
   );
 }

@@ -27,7 +27,8 @@ interface PassageProps {
   myId?: string;
   /** Quote the passage above its people */
   showQuote?: boolean;
-  onRemoved: () => void;
+  /** A passage left with no annotations leaves its stroke by itself */
+  onRemoved?: () => void;
 }
 
 function PassageDetails(props: PassageProps) {
@@ -52,7 +53,7 @@ function PassageDetails(props: PassageProps) {
     if (!myCardId) return;
     removeAnnotation
       .mutateAsync(myCardId)
-      .then(props.onRemoved)
+      .then(() => props.onRemoved?.())
       .catch(() =>
         notifications.show({
           color: 'red',
@@ -131,7 +132,6 @@ interface Props {
   /** The article's normalized text, for quoting merged passages */
   text: string;
   myId?: string;
-  onClose: () => void;
   onFocusPassage: (cid: string | null) => void;
   /** See MergedPassageFeed */
   openCid?: string | null;
@@ -149,7 +149,6 @@ export default function ReaderAnnotationCard(props: Props) {
         passage={group.passages[0]}
         myId={props.myId}
         showQuote={props.showQuote}
-        onRemoved={props.onClose}
       />
     );
   }

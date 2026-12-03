@@ -7,7 +7,11 @@ import type { AnnotationVisibility } from '../../lib/annotationGroups';
 import useReaderAnnotations from '../../lib/queries/useReaderAnnotations';
 import useReaderContent from '../../lib/queries/useReaderContent';
 import useReaderLinks from '../../lib/useReaderLinks';
-import ReaderAnnotationsMenu from '../ReaderAnnotationsMenu/ReaderAnnotationsMenu';
+import ReaderAnnotationsButton from '../ReaderAnnotationsButton/ReaderAnnotationsButton';
+import {
+  CLOSED_ANNOTATION_PANEL,
+  type AnnotationPanelState,
+} from '../ReaderAnnotationPanel/ReaderAnnotationPanel';
 import ReaderArticle from '../ReaderArticle/ReaderArticle';
 import ReaderShell, { type ReaderBodyProps } from '../ReaderShell/ReaderShell';
 import { DEFAULT_READER_SETTINGS } from '../ReaderTextSettings/ReaderTextSettings';
@@ -31,6 +35,9 @@ function ArticleReader(props: ReaderBodyProps) {
       url: props.url,
       enabled: props.opened,
     });
+  const [annotationPanel, setAnnotationPanel] = useState<AnnotationPanelState>(
+    CLOSED_ANNOTATION_PANEL,
+  );
   const [visibility, setVisibility] = useState<AnnotationVisibility>({
     mine: true,
     others: true,
@@ -39,6 +46,16 @@ function ArticleReader(props: ReaderBodyProps) {
     (total, annotation) => total + annotation.libraryCount,
     0,
   );
+  // Closing the reader starts the panel afresh next time, and with nothing
+  // left to show, the panel goes with its button
+  if (annotationPanel.opened && (!props.opened || annotationCount === 0)) {
+    setAnnotationPanel({ ...annotationPanel, opened: false, cids: null });
+  }
+  // The filter lives only as long as the panel, so the article shows every
+  // annotation again once it closes
+  if (!annotationPanel.opened && !(visibility.mine && visibility.others)) {
+    setVisibility({ mine: true, others: true });
+  }
 
   return (
     <ReaderShell
@@ -46,10 +63,17 @@ function ArticleReader(props: ReaderBodyProps) {
       links={links}
       linkCount={reader.isPending ? undefined : links.length}
       toolbarControls={
-        <ReaderAnnotationsMenu
+        <ReaderAnnotationsButton
           count={annotationsPending ? undefined : (annotationCount ?? 0)}
-          visibility={visibility}
-          onVisibilityChange={setVisibility}
+          opened={annotationPanel.opened}
+          // Opens on the page's list, wherever it was last
+          onToggle={() =>
+            setAnnotationPanel((current) =>
+              current.opened
+                ? { ...current, opened: false }
+                : { opened: true, cids: null, seq: current.seq + 1 },
+            )
+          }
         />
       }
     >
@@ -59,6 +83,9 @@ function ArticleReader(props: ReaderBodyProps) {
         articleUrl={props.url}
         annotations={annotations}
         annotationVisibility={visibility}
+        onAnnotationVisibilityChange={setVisibility}
+        annotationPanel={annotationPanel}
+        onAnnotationPanelChange={setAnnotationPanel}
       />
     </ReaderShell>
   );

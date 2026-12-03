@@ -10,7 +10,6 @@ import {
   Stack,
   Text,
   Title,
-  useDelayedHover,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useMediaQuery, useMergedRef } from '@mantine/hooks';
@@ -22,6 +21,8 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type Dispatch,
+  type SetStateAction,
 } from 'react';
 import type { AnnotationView, TextQuoteSelector } from '@semble/types';
 import { BsExclamation } from 'react-icons/bs';
@@ -42,8 +43,9 @@ import { textQuoteSelectorFromSelection } from '../../lib/textQuoteSelectorFromS
 import { usePassageHighlight } from '../../lib/usePassageHighlight';
 import AnnotationNoteForm from '../AnnotationNoteForm/AnnotationNoteForm';
 import AnnotationSavedBar from '../AnnotationSavedBar/AnnotationSavedBar';
-import ReaderAnnotationCard from '../ReaderAnnotationCard/ReaderAnnotationCard';
-import ReaderAnnotationPanel from '../ReaderAnnotationPanel/ReaderAnnotationPanel';
+import ReaderAnnotationPanel, {
+  type AnnotationPanelState,
+} from '../ReaderAnnotationPanel/ReaderAnnotationPanel';
 import ReaderAnnotationLayer, {
   ReaderAnnotationRail,
   type RailTick,
@@ -85,22 +87,11 @@ const EMPTY_LAYOUT: AnnotationLayout = {
 
 const RAIL_WIDTH = 24;
 
-function boundingRect(rects: LineRect[]): LineRect {
-  const top = Math.min(...rects.map((r) => r.top));
-  const left = Math.min(...rects.map((r) => r.left));
-  const bottom = Math.max(...rects.map((r) => r.top + r.height));
-  const right = Math.max(...rects.map((r) => r.left + r.width));
-  return { top, left, width: right - left, height: bottom - top };
-}
-
-// Past one annotation, a passage opens in the side panel
-const PANEL_MIN_COUNT = 2;
-const isBusy = (group: AnnotationGroup) => group.count >= PANEL_MIN_COUNT;
 // Where the panel sits beside the article rather than over it
 const WIDE_SCREEN = '(min-width: 48em)';
 
-/** A card's stroke by its passages, which outlive re-measures and merges */
-interface CardTarget {
+/** A stroke by its passages, which outlive re-measures and merges */
+interface StrokeTarget {
   cids: string[];
 }
 
@@ -140,6 +131,10 @@ interface Props {
   articleUrl: string;
   annotations?: AnnotationView[];
   annotationVisibility: AnnotationVisibility;
+  onAnnotationVisibilityChange: (visibility: AnnotationVisibility) => void;
+  /** Shared with the toolbar's annotations button */
+  annotationPanel: AnnotationPanelState;
+  onAnnotationPanelChange: Dispatch<SetStateAction<AnnotationPanelState>>;
 }
 
 export default function ReaderArticle(props: Props) {
@@ -305,86 +300,44 @@ export default function ReaderArticle(props: Props) {
     return () => observer.disconnect();
   }, [hasArticle]);
 
-  // Closed cards keep their target, so modals opened from them stay mounted
-  const [card, setCard] = useState<{
-    target: CardTarget;
-    mode: 'closed' | 'hover' | 'pinned';
-  } | null>(null);
-  const cardOpen = card !== null && card.mode !== 'closed';
-  const isPinned = card?.mode === 'pinned';
-  const cardTarget = card?.target;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  // The passage a merged card is pointing at, painted solid in the article
+  // The passage the panel is pointing at in a merged stroke, painted solid
   const [focus, setFocus] = useState<{ card: string; cid: string | null }>();
-  // Hands the hovered stroke to the delayed open, which takes no arguments
-  const pendingCard = useRef<CardTarget | null>(null);
 
-  const closeCard = () =>
-    setCard((current) => current && { ...current, mode: 'closed' });
-  const pinCard = (target: CardTarget) => setCard({ target, mode: 'pinned' });
-
-  const { openDropdown, closeDropdown } = useDelayedHover({
-    open: () => {
-      const target = pendingCard.current;
-      if (!target) return;
-      setCard((current) =>
-        current?.mode === 'pinned' ? current : { target, mode: 'hover' },
-      );
-    },
-    close: () =>
-      setCard((current) =>
-        current?.mode === 'hover' ? { ...current, mode: 'closed' } : current,
-      ),
-    openDelay: 300,
-    closeDelay: 200,
-  });
-
-  // The card's stroke, looked up fresh so it follows reflows
-  const cardStroke = cardTarget
+  // The panel lists the page's passages or shows one stroke's. Its stroke
+  // outlives closing, so the panel keeps its content while it animates out
+  const panel = props.annotationPanel;
+  const setPanel = props.onAnnotationPanelChange;
+  const panelCids = panel.cids;
+  const shownPanelStroke = panelCids
     ? layout.strokes.find((stroke) =>
-        stroke.group.passages.some((p) => cardTarget.cids.includes(p.view.cid)),
+        stroke.group.passages.some((p) => panelCids.includes(p.view.cid)),
       )
     : undefined;
-  // The card sits beside the whole stroke, never over any of its lines
-  const cardRect = cardStroke?.rects.length
-    ? boundingRect(cardStroke.rects)
-    : undefined;
+  const panelStroke = panel.opened ? shownPanelStroke : undefined;
+  const panelTarget = panelStroke && panelCids ? { cids: panelCids } : null;
+  // A stroke that's gone leaves the panel on the page's list, forgotten so
+  // the panel can't jump back to it when the stroke returns
+  const isPanelStrokeGone = !!panelCids && !shownPanelStroke;
+  useEffect(() => {
+    if (isPanelStrokeGone) setPanel((current) => ({ ...current, cids: null }));
+  }, [isPanelStrokeGone, setPanel]);
 
-  // Busy passages open in a drawer. Its target outlives closing, so the
-  // drawer keeps its content while it animates out
-  const [panel, setPanel] = useState<{
-    target: CardTarget;
-    opened: boolean;
-    /** Counts opens, so each one starts the panel afresh */
-    seq: number;
-  } | null>(null);
-  const panelTarget = panel?.opened ? panel.target : null;
-  const shownPanelStroke = panel
-    ? layout.strokes.find((stroke) =>
-        stroke.group.passages.some((p) =>
-          panel.target.cids.includes(p.view.cid),
-        ),
-      )
-    : undefined;
-  const panelStroke = panelTarget ? shownPanelStroke : undefined;
-  // A panel whose stroke is gone is closed, not hidden, so it can't reopen
-  // by itself when the stroke comes back
-  if (panel?.opened && !shownPanelStroke) {
-    setPanel({ ...panel, opened: false });
-  }
-  const focusOwner = cardOpen && !active ? cardTarget : panelTarget;
-
-  const changePanel = (target: CardTarget | null) => {
+  const changePanel = (target: StrokeTarget | null) => {
     setPanel((current) =>
       target
-        ? { target, opened: true, seq: (current?.seq ?? 0) + 1 }
-        : current && { ...current, opened: false },
+        ? { opened: true, cids: target.cids, seq: current.seq + 1 }
+        : { ...current, opened: false },
     );
     setFocus(undefined);
   };
 
+  const showPageList = () => {
+    setPanel((current) => ({ ...current, cids: null, seq: current.seq + 1 }));
+    setFocus(undefined);
+  };
+
   const togglePanel = (id: string, cids: string[]) => {
-    closeCard();
     if (panelTarget?.cids[0] === cids[0]) {
       changePanel(null);
       return;
@@ -398,8 +351,7 @@ export default function ReaderArticle(props: Props) {
   const selectTick = (id: string) => {
     jumpToStroke(id);
     const stroke = layout.strokes.find((s) => s.group.id === id);
-    if (stroke && isBusy(stroke.group)) {
-      closeCard();
+    if (stroke) {
       changePanel({ cids: stroke.group.passages.map((p) => p.view.cid) });
     }
   };
@@ -407,7 +359,7 @@ export default function ReaderArticle(props: Props) {
   const strokeAt = (
     clientX: number,
     clientY: number,
-  ): (CardTarget & { id: string; isBusy: boolean }) | null => {
+  ): (StrokeTarget & { id: string }) | null => {
     const container = articleRef.current;
     if (!container) return null;
     const box = container.getBoundingClientRect();
@@ -425,7 +377,6 @@ export default function ReaderArticle(props: Props) {
         return {
           id: stroke.group.id,
           cids: stroke.group.passages.map((p) => p.view.cid),
-          isBusy: isBusy(stroke.group),
         };
       }
     }
@@ -443,59 +394,16 @@ export default function ReaderArticle(props: Props) {
     const id = hit?.id ?? null;
     if (id === hoveredId) return;
     setHoveredId(id);
-    if (isPinned) return;
-    if (hit && !hit.isBusy) {
-      pendingCard.current = hit;
-      openDropdown();
-    } else {
-      closeDropdown();
-    }
   };
 
-  const handleMouseLeave = () => {
-    setHoveredId(null);
-    closeDropdown();
-  };
+  const handleMouseLeave = () => setHoveredId(null);
 
   const handleClick = (e: React.MouseEvent) => {
     if (active || document.getSelection()?.isCollapsed === false) return;
     if (isOnLink(e.target)) return;
     const hit = strokeAt(e.clientX, e.clientY);
-    if (!hit) return;
-    if (hit.isBusy) {
-      togglePanel(hit.id, hit.cids);
-      return;
-    }
-    if (isPinned && cardOpen && cardStroke?.group.id === hit.id) {
-      closeCard();
-      return;
-    }
-    pinCard(hit);
+    if (hit) togglePanel(hit.id, hit.cids);
   };
-
-  // A pinned card closes on any press outside it; a press on a stroke is
-  // left to the click handler
-  const cardDropdownRef = useRef<HTMLDivElement>(null);
-  const handleOutsidePress = useEffectEvent((e: PointerEvent) => {
-    const target = e.target as Element;
-    if (!isOnLink(target) && strokeAt(e.clientX, e.clientY)) return;
-    if (cardDropdownRef.current?.contains(target)) return;
-    // Modals and menus opened from the card, but not the reader's own
-    // drawer, which is a portal too
-    const portal = target.closest('[data-portal]');
-    if (portal && !portal.contains(articleRef.current)) return;
-    closeCard();
-  });
-  useEffect(() => {
-    if (!isPinned) return;
-    const listener = (e: PointerEvent) => handleOutsidePress(e);
-    document.addEventListener('pointerdown', listener);
-    return () => document.removeEventListener('pointerdown', listener);
-  }, [isPinned]);
-
-  const cardHoverHandlers = isHoverDevice
-    ? { onMouseEnter: openDropdown, onMouseLeave: closeDropdown }
-    : undefined;
 
   // Font size and width changes reflow the text out from under the anchor
   useEffect(() => {
@@ -546,7 +454,6 @@ export default function ReaderArticle(props: Props) {
     }
 
     const range = selection.getRangeAt(0).cloneRange();
-    closeCard();
     passageCount.current += 1;
     setActive({
       stage: 'select',
@@ -682,20 +589,15 @@ export default function ReaderArticle(props: Props) {
                   onFreshEnd={() => setFreshCardId(null)}
                   flash={flash ?? undefined}
                   focusedCid={
-                    focusOwner && focus?.card === focusOwner.cids[0]
+                    panelTarget && focus?.card === panelTarget.cids[0]
                       ? focus.cid
                       : null
                   }
                   activeIds={[
                     ...(hoveredId ? [hoveredId] : []),
-                    ...(cardOpen && cardStroke ? [cardStroke.group.id] : []),
                     ...(panelStroke ? [panelStroke.group.id] : []),
                   ]}
-                  pinnedId={
-                    (isPinned && cardOpen && !active
-                      ? cardStroke?.group.id
-                      : undefined) ?? panelStroke?.group.id
-                  }
+                  pinnedId={panelStroke?.group.id}
                 />
                 <Box
                   component="article"
@@ -765,71 +667,26 @@ export default function ReaderArticle(props: Props) {
                     </Popover.Dropdown>
                   </Popover>
                 )}
-
-                {cardTarget && cardStroke && cardRect && (
-                  <Popover
-                    opened={cardOpen && !active}
-                    onClose={closeCard}
-                    closeOnClickOutside={false}
-                    position="bottom"
-                    width={340}
-                    withinPortal={false}
-                    returnFocus={false}
-                    radius="lg"
-                    shadow="md"
-                    // Hiding must not unmount the card's open modals
-                    keepMounted
-                    keepMountedMode="display-none"
-                    middlewares={{ flip: true, shift: true }}
-                    styles={{
-                      dropdown: {
-                        maxWidth: 'calc(100vw - 2 * var(--mantine-spacing-md))',
-                      },
-                    }}
-                  >
-                    <Popover.Target>
-                      <span className={styles.anchor} style={cardRect} />
-                    </Popover.Target>
-                    <Popover.Dropdown
-                      ref={cardDropdownRef}
-                      p="sm"
-                      // Working in the card, such as editing a note, keeps it
-                      // from closing on mouse-out
-                      onPointerDown={() =>
-                        setCard(
-                          (current) =>
-                            current && { ...current, mode: 'pinned' },
-                        )
-                      }
-                      {...cardHoverHandlers}
-                    >
-                      <ReaderAnnotationCard
-                        key={cardTarget.cids[0]}
-                        group={cardStroke.group}
-                        text={layout.text}
-                        myId={myId}
-                        onClose={closeCard}
-                        onFocusPassage={(cid) =>
-                          setFocus({ card: cardTarget.cids[0], cid })
-                        }
-                      />
-                    </Popover.Dropdown>
-                  </Popover>
-                )}
               </Box>
             </Stack>
           )}
         </Container>
       </ScrollArea>
       <ReaderAnnotationPanel
-        opened={!!panelStroke}
-        targetKey={panel ? `${panel.target.cids[0]}:${panel.seq}` : undefined}
+        opened={panel.opened}
+        targetKey={`${shownPanelStroke ? panelCids?.[0] : 'page'}:${panel.seq}`}
         group={shownPanelStroke?.group}
+        groups={layout.strokes.map((stroke) => stroke.group)}
         text={layout.text}
         myId={myId}
+        articleUrl={articleUrl}
+        visibility={props.annotationVisibility}
+        onVisibilityChange={props.onAnnotationVisibilityChange}
+        onSelect={selectTick}
+        onBack={showPageList}
         onClose={() => changePanel(null)}
         onFocusPassage={(cid) =>
-          panel && setFocus({ card: panel.target.cids[0], cid })
+          panelCids && setFocus({ card: panelCids[0], cid })
         }
       />
       <ReaderAnnotationRail

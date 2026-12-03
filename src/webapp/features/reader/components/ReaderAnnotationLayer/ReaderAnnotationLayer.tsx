@@ -25,17 +25,14 @@ export interface Stroke {
 
 const STAGGER_BUDGET_MS = 240;
 
+/** A passage's colour as a Mantine colour, for bars beside quoted text */
+export const passageColor = (isMine: boolean) =>
+  isMine
+    ? 'light-dark(var(--mantine-color-yellow-3), var(--mantine-color-yellow-4))'
+    : 'blue.3';
+
 export const strokeClass = (isMine: boolean) =>
   isMine ? styles.mine : styles.others;
-
-export function StrokeSwatch(props: { isMine: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={`${styles.swatch} ${strokeClass(props.isMine)}`}
-    />
-  );
-}
 
 export default function ReaderAnnotationLayer(props: {
   strokes: Stroke[];
