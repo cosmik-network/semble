@@ -946,10 +946,28 @@ export class UseCaseFactory {
         updateUrlCardAssociationsUseCase,
       );
 
+    const addAnnotationToLibraryUseCaseForFirehose =
+      new AddAnnotationToLibraryUseCase(
+        repositories.cardRepository,
+        services.cardLibraryService,
+        services.cardCollectionService,
+        services.eventPublisher,
+      );
+
+    const updateAnnotationAssociationsUseCaseForFirehose =
+      new UpdateAnnotationAssociationsUseCase(
+        repositories.cardRepository,
+        services.cardLibraryService,
+        services.cardCollectionService,
+        services.eventPublisher,
+      );
+
     const processMarginNoteFirehoseEventUseCase =
       new ProcessMarginNoteFirehoseEventUseCase(
         repositories.atUriResolutionService,
         addUrlToLibraryUseCase,
+        addAnnotationToLibraryUseCaseForFirehose,
+        updateAnnotationAssociationsUseCaseForFirehose,
         removeCardFromLibraryUseCase,
       );
 

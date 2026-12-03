@@ -14,6 +14,8 @@ import { ProcessConnectionFirehoseEventUseCase } from '../../application/useCase
 import { EnvironmentConfigService } from '../../../../shared/infrastructure/config/EnvironmentConfigService';
 import { InMemoryAtUriResolutionService } from '../../../cards/tests/utils/InMemoryAtUriResolutionService';
 import { AddUrlToLibraryUseCase } from '../../../cards/application/useCases/commands/AddUrlToLibraryUseCase';
+import { AddAnnotationToLibraryUseCase } from '../../../cards/application/useCases/commands/AddAnnotationToLibraryUseCase';
+import { UpdateAnnotationAssociationsUseCase } from '../../../cards/application/useCases/commands/UpdateAnnotationAssociationsUseCase';
 import { UpdateUrlCardAssociationsUseCase } from '../../../cards/application/useCases/commands/UpdateUrlCardAssociationsUseCase';
 import { RemoveCardFromLibraryUseCase } from '../../../cards/application/useCases/commands/RemoveCardFromLibraryUseCase';
 import { CreateCollectionUseCase } from '../../../cards/application/useCases/commands/CreateCollectionUseCase';
@@ -71,6 +73,8 @@ describe('ProcessFirehoseEventUseCase', () => {
   let cardLibraryService: CardLibraryService;
   let cardCollectionService: CardCollectionService;
   let addUrlToLibraryUseCase: AddUrlToLibraryUseCase;
+  let addAnnotationToLibraryUseCase: AddAnnotationToLibraryUseCase;
+  let updateAnnotationAssociationsUseCase: UpdateAnnotationAssociationsUseCase;
   let updateUrlCardAssociationsUseCase: UpdateUrlCardAssociationsUseCase;
   let removeCardFromLibraryUseCase: RemoveCardFromLibraryUseCase;
   let createCollectionUseCase: CreateCollectionUseCase;
@@ -130,6 +134,21 @@ describe('ProcessFirehoseEventUseCase', () => {
       cardCollectionService,
       eventPublisher,
     );
+
+    addAnnotationToLibraryUseCase = new AddAnnotationToLibraryUseCase(
+      cardRepository,
+      cardLibraryService,
+      cardCollectionService,
+      eventPublisher,
+    );
+
+    updateAnnotationAssociationsUseCase =
+      new UpdateAnnotationAssociationsUseCase(
+        cardRepository,
+        cardLibraryService,
+        cardCollectionService,
+        eventPublisher,
+      );
 
     updateUrlCardAssociationsUseCase = new UpdateUrlCardAssociationsUseCase(
       cardRepository,
@@ -209,6 +228,8 @@ describe('ProcessFirehoseEventUseCase', () => {
       new ProcessMarginNoteFirehoseEventUseCase(
         atUriResolutionService,
         addUrlToLibraryUseCase,
+        addAnnotationToLibraryUseCase,
+        updateAnnotationAssociationsUseCase,
         removeCardFromLibraryUseCase,
       );
     processCollectionLinkRemovalFirehoseEventUseCase =
@@ -381,6 +402,322 @@ describe('ProcessFirehoseEventUseCase', () => {
       expect(result.isOk()).toBe(true);
       // Collection link processing will gracefully handle missing referenced entities
       // so we just verify the request was processed without error
+    });
+
+    it('should create an annotation card for a highlighting motivation margin note', async () => {
+      const noteRecord = {
+        $type: 'at.margin.note',
+        motivation: 'highlighting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+            prefix: 'before the ',
+            suffix: ' after it',
+          },
+        },
+      };
+
+      const request = {
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-1',
+        cid: 'test-cid',
+        eventType: 'create' as const,
+        record: noteRecord,
+      };
+
+      const result = await useCase.execute(request);
+
+      expect(result.isOk()).toBe(true);
+
+      const savedCards = cardRepository.getAllCards();
+      expect(savedCards).toHaveLength(1);
+      expect(savedCards[0]?.content.type).toBe('ANNOTATION');
+      expect(savedCards[0]?.url?.value).toBe('https://example.com/article');
+      expect(
+        savedCards[0]?.content.annotationContent?.selectors[0]
+          ?.textQuoteSelector?.exact,
+      ).toBe('annotated passage');
+    });
+
+    it('should create an annotation card with a note for a commenting motivation margin note', async () => {
+      const noteRecord = {
+        $type: 'at.margin.note',
+        motivation: 'commenting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+          },
+        },
+        body: { value: 'a noted annotation', format: 'text/plain' },
+      };
+
+      const request = {
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-2',
+        cid: 'test-cid',
+        eventType: 'create' as const,
+        record: noteRecord,
+      };
+
+      const result = await useCase.execute(request);
+
+      expect(result.isOk()).toBe(true);
+
+      const savedCards = cardRepository.getAllCards();
+      expect(savedCards).toHaveLength(1);
+      expect(savedCards[0]?.content.type).toBe('ANNOTATION');
+      expect(savedCards[0]?.content.annotationContent?.note).toBe(
+        'a noted annotation',
+      );
+    });
+
+    it('should route env-suffixed annotation collection records to the same handler', async () => {
+      const collections = configService.getAtProtoCollections();
+      const noteRecord = {
+        $type: collections.annotation,
+        motivation: 'highlighting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+          },
+        },
+      };
+
+      const request = {
+        atUri: `at://did:plc:test/${collections.annotation}/note-rkey-3`,
+        cid: 'test-cid',
+        eventType: 'create' as const,
+        record: noteRecord,
+      };
+
+      const result = await useCase.execute(request);
+
+      expect(result.isOk()).toBe(true);
+
+      const savedCards = cardRepository.getAllCards();
+      expect(savedCards).toHaveLength(1);
+      expect(savedCards[0]?.content.type).toBe('ANNOTATION');
+    });
+
+    it('should skip margin notes without a TextQuoteSelector', async () => {
+      const noteRecord = {
+        $type: 'at.margin.note',
+        motivation: 'highlighting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextPositionSelector',
+            start: 10,
+            end: 25,
+          },
+        },
+      };
+
+      const request = {
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-4',
+        cid: 'test-cid',
+        eventType: 'create' as const,
+        record: noteRecord,
+      };
+
+      const result = await useCase.execute(request);
+
+      expect(result.isOk()).toBe(true);
+      expect(cardRepository.getAllCards()).toHaveLength(0);
+    });
+
+    it('should not duplicate when a card already exists for the AT URI (self-echo)', async () => {
+      const noteRecord = {
+        $type: 'at.margin.note',
+        motivation: 'highlighting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+          },
+        },
+      };
+
+      const first = await useCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-5',
+        cid: 'test-cid-1',
+        eventType: 'create',
+        record: noteRecord,
+      });
+      expect(first.isOk()).toBe(true);
+      expect(cardRepository.getAllCards()).toHaveLength(1);
+
+      // Same URI arriving again (e.g. our own app's write echoed back with a
+      // different cid) must not create a second annotation card
+      const second = await processMarginNoteFirehoseEventUseCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-5',
+        cid: 'test-cid-2',
+        eventType: 'create',
+        record: noteRecord,
+      });
+
+      expect(second.isOk()).toBe(true);
+      expect(cardRepository.getAllCards()).toHaveLength(1);
+    });
+
+    it('should still create a URL card for a bookmarking motivation margin note', async () => {
+      const noteRecord = {
+        $type: 'at.margin.note',
+        motivation: 'bookmarking',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/bookmarked',
+        },
+      };
+
+      const request = {
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-6',
+        cid: 'test-cid',
+        eventType: 'create' as const,
+        record: noteRecord,
+      };
+
+      const result = await useCase.execute(request);
+
+      expect(result.isOk()).toBe(true);
+
+      const savedCards = cardRepository.getAllCards();
+      expect(savedCards).toHaveLength(1);
+      expect(savedCards[0]?.content.type).toBe('URL');
+    });
+
+    it('should update the note when an annotation margin note is updated', async () => {
+      const baseRecord = {
+        $type: 'at.margin.note',
+        motivation: 'commenting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+          },
+        },
+        body: { value: 'original note', format: 'text/plain' },
+      };
+
+      const createResult = await useCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-7',
+        cid: 'test-cid-1',
+        eventType: 'create',
+        record: baseRecord,
+      });
+      expect(createResult.isOk()).toBe(true);
+      expect(cardRepository.getAllCards()).toHaveLength(1);
+      expect(
+        cardRepository.getAllCards()[0]?.content.annotationContent?.note,
+      ).toBe('original note');
+
+      const updateResult = await useCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-7',
+        cid: 'test-cid-2',
+        eventType: 'update',
+        record: {
+          ...baseRecord,
+          modifiedAt: new Date().toISOString(),
+          body: { value: 'edited note', format: 'text/plain' },
+        },
+      });
+
+      expect(updateResult.isOk()).toBe(true);
+      expect(cardRepository.getAllCards()).toHaveLength(1);
+      expect(
+        cardRepository.getAllCards()[0]?.content.annotationContent?.note,
+      ).toBe('edited note');
+    });
+
+    it('should clear the note when an updated annotation margin note has no body', async () => {
+      const baseRecord = {
+        $type: 'at.margin.note',
+        motivation: 'commenting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+          },
+        },
+        body: { value: 'original note', format: 'text/plain' },
+      };
+
+      const createResult = await useCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-8',
+        cid: 'test-cid-1',
+        eventType: 'create',
+        record: baseRecord,
+      });
+      expect(createResult.isOk()).toBe(true);
+
+      const updateResult = await useCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-8',
+        cid: 'test-cid-2',
+        eventType: 'update',
+        record: {
+          ...baseRecord,
+          // Clearing the note flips the record to 'highlighting' — body absent
+          motivation: 'highlighting',
+          body: undefined,
+          modifiedAt: new Date().toISOString(),
+        },
+      });
+
+      expect(updateResult.isOk()).toBe(true);
+      const savedCard = cardRepository.getAllCards()[0];
+      expect(savedCard?.content.annotationContent?.note).toBeUndefined();
+      // Selectors are carried over unchanged
+      expect(
+        savedCard?.content.annotationContent?.selectors[0]?.textQuoteSelector
+          ?.exact,
+      ).toBe('annotated passage');
+    });
+
+    it('should delete the annotation card when the note record is deleted', async () => {
+      const noteRecord = {
+        $type: 'at.margin.note',
+        motivation: 'highlighting',
+        createdAt: new Date().toISOString(),
+        target: {
+          source: 'https://example.com/article',
+          selector: {
+            type: 'TextQuoteSelector',
+            exact: 'annotated passage',
+          },
+        },
+      };
+
+      const createResult = await useCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-9',
+        cid: 'test-cid-1',
+        eventType: 'create',
+        record: noteRecord,
+      });
+      expect(createResult.isOk()).toBe(true);
+      expect(cardRepository.getAllCards()).toHaveLength(1);
+
+      const deleteResult = await useCase.execute({
+        atUri: 'at://did:plc:test/at.margin.note/note-rkey-9',
+        cid: null,
+        eventType: 'delete',
+      });
+
+      expect(deleteResult.isOk()).toBe(true);
+      expect(cardRepository.getAllCards()).toHaveLength(0);
     });
 
     it('should handle unknown collection types', async () => {
