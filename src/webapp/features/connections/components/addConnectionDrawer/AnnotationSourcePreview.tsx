@@ -88,7 +88,7 @@ export default function AnnotationSourcePreview(props: Props) {
               <Group gap={5} wrap="nowrap" miw={0}>
                 <LuHighlighter size={12} style={{ flexShrink: 0 }} />
                 <Text span inherit lineClamp={1}>
-                  Highlight on {getDomain(props.annotation.url)}
+                  Annotation on {getDomain(props.annotation.url)}
                 </Text>
               </Group>
             </Anchor>

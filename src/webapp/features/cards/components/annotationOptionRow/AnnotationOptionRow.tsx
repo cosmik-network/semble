@@ -61,7 +61,7 @@ export default function AnnotationOptionRow(props: Props) {
             style={{ flexShrink: 0 }}
           />
           <Text c={'gray'} lineClamp={1} size="xs">
-            Highlight on {getDomain(props.annotation.url)}
+            Annotation on {getDomain(props.annotation.url)}
           </Text>
         </Group>
       </Stack>

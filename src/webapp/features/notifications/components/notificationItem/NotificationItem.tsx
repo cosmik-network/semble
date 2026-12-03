@@ -174,6 +174,7 @@ export default function NotificationItem(props: Props) {
             collections={notification.item.collections}
             createdAt={notification.item.createdAt}
             type={notification.item.type}
+            isAnnotation={notification.item.card.type === 'ANNOTATION'}
           />
           <NotificationCardPreview
             card={notification.item.card}

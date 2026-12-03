@@ -109,7 +109,7 @@ export default function FeedActivityStatus(props: Props) {
                 />
               </>
             ) : (
-              <Text span>annotated a url</Text>
+              <Text span>annotated a link</Text>
             )}
           </Group>
           <Text fz={'sm'} fw={600} c={'gray'} span display={'block'}>

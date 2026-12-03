@@ -43,6 +43,7 @@ interface Props {
   note?: string;
   iconColor?: string;
   mentionSource?: 'NOTE' | 'CONNECTION' | 'COLLECTION' | 'ANNOTATION';
+  isAnnotation?: boolean;
 }
 
 export default function NotificationActivityStatus(props: Props) {
@@ -58,6 +59,7 @@ export default function NotificationActivityStatus(props: Props) {
       collections.length,
     );
     const remainingCount = collections.length - MAX_DISPLAYED;
+    const cardNoun = props.isAnnotation ? 'annotation' : 'card';
 
     const userName = (
       <Group
@@ -79,10 +81,14 @@ export default function NotificationActivityStatus(props: Props) {
           <Fragment>
             {userName}{' '}
             {collections.length === 0 ? (
-              <Text span>added your card to their library</Text>
+              <Text span>
+                {props.isAnnotation
+                  ? 'saved your annotation'
+                  : 'added your card to their library'}
+              </Text>
             ) : (
               <Fragment>
-                <Text span>added your card to </Text>
+                <Text span>added your {cardNoun} to </Text>
                 {renderCollections(
                   displayedCollections,
                   remainingCollections,
@@ -134,10 +140,16 @@ export default function NotificationActivityStatus(props: Props) {
           <Fragment>
             {userName}{' '}
             {collections.length === 0 ? (
-              <Text span>added to library</Text>
+              <Text span>
+                {props.isAnnotation
+                  ? 'saved an annotation'
+                  : 'added to library'}
+              </Text>
             ) : (
               <Fragment>
-                <Text span>added to </Text>
+                <Text span>
+                  {props.isAnnotation ? 'added an annotation to ' : 'added to '}
+                </Text>
                 {renderCollections(
                   displayedCollections,
                   remainingCollections,
@@ -152,10 +164,16 @@ export default function NotificationActivityStatus(props: Props) {
           <Fragment>
             {userName}{' '}
             {collections.length === 0 ? (
-              <Text span>added a card to your collection</Text>
+              <Text span>
+                added {props.isAnnotation ? 'an annotation' : 'a card'} to your
+                collection
+              </Text>
             ) : (
               <Fragment>
-                <Text span>added a card to </Text>
+                <Text span>
+                  added {props.isAnnotation ? 'an annotation' : 'a card'}{' '}
+                  to{' '}
+                </Text>
                 {renderCollections(
                   displayedCollections,
                   remainingCollections,
@@ -231,13 +249,13 @@ export default function NotificationActivityStatus(props: Props) {
       case NotificationType.USER_ANNOTATED_YOUR_URL:
         return (
           <Fragment>
-            {userName} <Text span>annotated a url in your library</Text>
+            {userName} <Text span>annotated a link in your library</Text>
           </Fragment>
         );
       case NotificationType.SUBSCRIBED_USER_ANNOTATED_URL:
         return (
           <Fragment>
-            {userName} <Text span>annotated a url</Text>
+            {userName} <Text span>annotated a link</Text>
           </Fragment>
         );
       case NotificationType.SUBSCRIBED_USER_MADE_CONNECTION:

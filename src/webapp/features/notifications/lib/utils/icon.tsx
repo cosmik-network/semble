@@ -4,7 +4,7 @@ import { FaUserPlus } from 'react-icons/fa6';
 import { FiPlus } from 'react-icons/fi';
 import { BiLink } from 'react-icons/bi';
 import { MdNotificationsActive, MdOutlineAlternateEmail } from 'react-icons/md';
-import { BsHighlighter } from 'react-icons/bs';
+import { LuHighlighter } from 'react-icons/lu';
 import { IconBaseProps, IconType } from 'react-icons/lib';
 
 export const getNotificationTypeIcon = (
@@ -38,7 +38,7 @@ export const getNotificationTypeIcon = (
       return BiLink;
     case NotificationType.USER_ANNOTATED_YOUR_URL:
     case NotificationType.SUBSCRIBED_USER_ANNOTATED_URL:
-      return BsHighlighter;
+      return LuHighlighter;
     case NotificationType.USER_MENTIONED_YOU:
       return MdOutlineAlternateEmail;
     default:
