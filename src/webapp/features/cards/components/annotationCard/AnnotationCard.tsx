@@ -66,7 +66,9 @@ export default function AnnotationCard(props: Props) {
         />
       )}
       <Stack justify="space-between" flex={1} gap={isList ? 'xs' : 'md'}>
-        <Stack gap="xs">
+        {/* No gap here: Collapse only leaves the layout after it closes, so a
+            Stack gap would snap shut at the end. The spacing lives inside it. */}
+        <Stack gap={0}>
           <AnnotationPassage quote={quote} />
           {notes.length > 0 && (
             <Collapse
@@ -74,7 +76,7 @@ export default function AnnotationCard(props: Props) {
               animateOpacity={false}
               transitionDuration={150}
             >
-              <Stack gap="xs" pt={4}>
+              <Stack gap="xs" pt="calc(var(--mantine-spacing-xs) + 4px)">
                 {notes.map((note) => (
                   <NoteCardInline
                     key={note.id}
