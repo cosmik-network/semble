@@ -17,7 +17,7 @@ import {
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { notifications } from '@mantine/notifications';
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import useCreateConnection from '../../lib/mutations/useCreateConnection';
 import {
   urlEndpoint,
@@ -109,7 +109,6 @@ export default function AddConnectionForm(props: Props) {
   const sourceAnnotation: AnnotationDisplay | null =
     props.sourceAnnotation ?? pickedSourceAnnotation;
   const targetAnnotation: AnnotationDisplay | null = pickedTargetAnnotation;
-  const hasAnnotationEnd = !!sourceAnnotation || !!targetAnnotation;
 
   // The viewer's own cards for these passages, when they have them — the CARD
   // endpoints of the connection to create
@@ -138,8 +137,7 @@ export default function AddConnectionForm(props: Props) {
   const rawSourceInput = useRef(props.sourceUrl ?? '');
   const rawTargetInput = useRef(props.targetUrl ?? '');
 
-  // Analytics only. Keyed by URL rather than by end, so a swap carries each
-  // link's pick along with it.
+  // Analytics only
   const initialLinkPicks = () => {
     const picks = new Map<string, LinkPick>();
     if (props.sourceUrl) {
@@ -151,9 +149,10 @@ export default function AddConnectionForm(props: Props) {
     if (props.targetUrl) picks.set(props.targetUrl, { method: 'prefilled' });
     return picks;
   };
-  const initialAnnotationSourceInLibrary = props.sourceInLibrary;
   const linkPicks = useRef(initialLinkPicks());
   const swapClicks = useRef(0);
+  // Slots keep their contents and trade places; the endpoints follow on submit
+  const [swapped, setSwapped] = useState(false);
   const searchedLinks = useRef(false);
 
   const handleUrlSelect = (
@@ -211,7 +210,7 @@ export default function AddConnectionForm(props: Props) {
           return null;
         }
         if (!value || value.trim() === '') {
-          return 'Source URL is required';
+          return 'Please enter a URL';
         }
         try {
           new URL(value);
@@ -238,12 +237,9 @@ export default function AddConnectionForm(props: Props) {
 
   const MAX_NOTE_LENGTH = 500;
 
-  const handleSwapUrls = () => {
+  const handleSwap = () => {
     swapClicks.current += 1;
-    const currentSource = form.values.sourceUrl;
-    const currentTarget = form.values.targetUrl;
-    form.setFieldValue('sourceUrl', currentTarget);
-    form.setFieldValue('targetUrl', currentSource);
+    setSwapped((current) => !current);
   };
 
   /**
@@ -251,14 +247,12 @@ export default function AddConnectionForm(props: Props) {
    * saving the passage first when they don't have one. Returns null (already
    * surfaced to the user) when the save fails.
    */
-  const resolveAnnotationCardId = async (
+  const resolveAnnotationEndpoint = async (
     annotation: AnnotationDisplay,
     status: typeof fixedSourceAnnotationStatus,
-    initialInLibrary?: boolean,
-  ): Promise<string | null> => {
+  ): Promise<ConnectionEndpoint | null> => {
     const existing = status.data?.card?.id;
-    if (existing) return existing;
-    void initialInLibrary; // callers read it directly for analytics picks
+    if (existing) return cardEndpoint(existing);
 
     const notificationId = `save-annotation-${Date.now()}`;
     notifications.show({
@@ -278,7 +272,7 @@ export default function AddConnectionForm(props: Props) {
       });
       // The connection create below shows its own toast; just clear the loader
       notifications.hide(notificationId);
-      return result.annotationCardId;
+      return cardEndpoint(result.annotationCardId);
     } catch {
       notifications.update({
         id: notificationId,
@@ -344,59 +338,44 @@ export default function AddConnectionForm(props: Props) {
       }
     }
 
-    // ---- Resolve the source endpoint ----
-    let source: ConnectionEndpoint;
-    let sourcePick: LinkPick | undefined;
+    const isFixedAnnotation = !!props.sourceAnnotation;
+    const sourcePick: LinkPick | undefined = isFixedAnnotation
+      ? {
+          method: 'fixed',
+          inLibrary: fixedSourceAnnotationStatus.data
+            ? !!fixedSourceAnnotationStatus.data.card
+            : props.sourceInLibrary,
+        }
+      : linkPicks.current.get(sourceAnnotation?.url ?? values.sourceUrl);
+    const targetPick = linkPicks.current.get(
+      targetAnnotation?.url ?? values.targetUrl,
+    );
 
-    if (sourceAnnotation) {
-      const isFixed = !!props.sourceAnnotation;
-      sourcePick = isFixed
-        ? {
-            method: 'fixed',
-            inLibrary: fixedSourceAnnotationStatus.data
-              ? !!fixedSourceAnnotationStatus.data.card
-              : initialAnnotationSourceInLibrary,
-          }
-        : linkPicks.current.get(sourceAnnotation.url);
+    const sourceEnd = sourceAnnotation
+      ? await resolveAnnotationEndpoint(
+          sourceAnnotation,
+          isFixedAnnotation
+            ? fixedSourceAnnotationStatus
+            : pickedSourceAnnotationStatus,
+        )
+      : urlEndpoint(values.sourceUrl);
+    if (!sourceEnd) return;
 
-      // The viewer's own card for the passage — saved first if missing, so
-      // the connection can reference their card
-      const sourceCardId = await resolveAnnotationCardId(
-        sourceAnnotation,
-        isFixed ? fixedSourceAnnotationStatus : pickedSourceAnnotationStatus,
-        initialAnnotationSourceInLibrary,
-      );
-      if (!sourceCardId) {
-        return;
-      }
+    const targetEnd = targetAnnotation
+      ? await resolveAnnotationEndpoint(
+          targetAnnotation,
+          targetAnnotationStatus,
+        )
+      : urlEndpoint(values.targetUrl);
+    if (!targetEnd) return;
 
-      source = cardEndpoint(sourceCardId);
-    } else {
-      source = urlEndpoint(values.sourceUrl);
-      sourcePick = linkPicks.current.get(values.sourceUrl);
-    }
-
-    // ---- Resolve the target endpoint ----
-    let target: ConnectionEndpoint;
-
-    if (targetAnnotation) {
-      const targetCardId = await resolveAnnotationCardId(
-        targetAnnotation,
-        targetAnnotationStatus,
-      );
-      if (!targetCardId) {
-        return;
-      }
-
-      target = cardEndpoint(targetCardId);
-    } else {
-      target = urlEndpoint(values.targetUrl);
-    }
-
+    const [source, target] = swapped
+      ? [targetEnd, sourceEnd]
+      : [sourceEnd, targetEnd];
+    const [fromPick, toPick] = swapped
+      ? [targetPick, sourcePick]
+      : [sourcePick, targetPick];
     const defaultConnectionType = props.defaultConnectionType ?? 'RELATED';
-    const targetPick = targetAnnotation
-      ? linkPicks.current.get(targetAnnotation.url)
-      : linkPicks.current.get(values.targetUrl);
 
     createConnection.mutate(
       {
@@ -416,14 +395,14 @@ export default function AddConnectionForm(props: Props) {
           default_connection_type: defaultConnectionType,
           connection_type_changed:
             values.connectionType !== defaultConnectionType,
-          swapped: swapClicks.current % 2 === 1,
+          swapped,
           swap_clicks: swapClicks.current,
           has_note: !!values.note.trim(),
-          source_input_method: sourcePick?.method,
-          target_input_method: targetPick?.method,
+          source_input_method: fromPick?.method,
+          target_input_method: toPick?.method,
           searched_links: searchedLinks.current,
-          source_in_library: sourcePick?.inLibrary,
-          target_in_library: targetPick?.inLibrary,
+          source_in_library: fromPick?.inLibrary,
+          target_in_library: toPick?.inLibrary,
           page_path:
             props.analyticsContext?.pagePath ?? window.location.pathname,
         },
@@ -468,18 +447,29 @@ export default function AddConnectionForm(props: Props) {
           setPickedTargetAnnotation(null);
           linkPicks.current = initialLinkPicks();
           swapClicks.current = 0;
+          setSwapped(false);
           searchedLinks.current = false;
         },
       },
     );
   };
 
+  const sourceLabel = swapped ? 'To' : 'From';
+  const targetLabel = swapped ? 'From' : 'To';
+  const sourceFilled = !!sourceAnnotation || !!form.values.sourceUrl;
+  const targetFilled = !!targetAnnotation || !!form.values.targetUrl;
+  const canSwap = sourceFilled || targetFilled;
+  const isSubmitting = createConnection.isPending || addAnnotation.isPending;
+  const swapLabel = canSwap
+    ? 'Swap'
+    : 'Add a link or annotation before swapping';
+
   // ---- Source slot ----
   const sourceSlot = props.sourceAnnotation ? (
     <Stack gap={0}>
       <AnnotationSourcePreview annotation={props.sourceAnnotation} />
       <VisuallyHidden>
-        <Input.Label htmlFor="sourceUrl">From</Input.Label>
+        <Input.Label htmlFor="sourceUrl">{sourceLabel}</Input.Label>
       </VisuallyHidden>
     </Stack>
   ) : pickedSourceAnnotation ? (
@@ -489,21 +479,21 @@ export default function AddConnectionForm(props: Props) {
         onRemove={() => setPickedSourceAnnotation(null)}
       />
       <VisuallyHidden>
-        <Input.Label htmlFor="sourceUrl">From</Input.Label>
+        <Input.Label htmlFor="sourceUrl">{sourceLabel}</Input.Label>
       </VisuallyHidden>
     </Stack>
   ) : hasFixedSource ? (
     <Stack gap={0}>
       <SourceCardPreview sourceUrl={form.values.sourceUrl} />
       <VisuallyHidden>
-        <Input.Label htmlFor="sourceUrl">From</Input.Label>
+        <Input.Label htmlFor="sourceUrl">{sourceLabel}</Input.Label>
       </VisuallyHidden>
     </Stack>
   ) : (
     <Stack gap={0}>
       <UrlSearchInput
         id="sourceUrl"
-        label="From"
+        label={sourceLabel}
         placeholder="Search or paste a link"
         value={form.values.sourceUrl}
         error={form.errors.sourceUrl}
@@ -532,14 +522,14 @@ export default function AddConnectionForm(props: Props) {
         onRemove={() => setPickedTargetAnnotation(null)}
       />
       <VisuallyHidden>
-        <Input.Label htmlFor="targetUrl">To</Input.Label>
+        <Input.Label htmlFor="targetUrl">{targetLabel}</Input.Label>
       </VisuallyHidden>
     </Stack>
   ) : (
     <Stack gap={0}>
       <UrlSearchInput
         id="targetUrl"
-        label="To"
+        label={targetLabel}
         placeholder="Search or paste a link"
         value={form.values.targetUrl}
         error={form.errors.targetUrl}
@@ -645,33 +635,21 @@ export default function AddConnectionForm(props: Props) {
           </Combobox.Dropdown>
         </Combobox>
 
-        <Tooltip
-          label={
-            hasAnnotationEnd
-              ? 'Swap the annotations in the connection form instead'
-              : form.values.targetUrl
-                ? 'Swap'
-                : 'You need to add a link before swapping'
-          }
-          position="top"
-        >
-          <ActionIcon
-            variant="light"
-            size={'lg'}
-            color={'blue'}
-            radius={'xl'}
-            onClick={handleSwapUrls}
-            disabled={!form.values.targetUrl || hasAnnotationEnd}
-            title={
-              hasAnnotationEnd
-                ? 'Swap the annotations in the connection form instead'
-                : form.values.targetUrl
-                  ? 'Swap'
-                  : 'You need to add a link before swapping'
-            }
-          >
-            <LuArrowUpDown size={16} />
-          </ActionIcon>
+        <Tooltip label={swapLabel} position="top">
+          {/* A disabled button gets no pointer events, so the tooltip hangs on this */}
+          <span>
+            <ActionIcon
+              variant="light"
+              size={'lg'}
+              color={'blue'}
+              radius={'xl'}
+              onClick={handleSwap}
+              disabled={!canSwap || isSubmitting}
+              aria-label={swapLabel}
+            >
+              <LuArrowUpDown size={16} />
+            </ActionIcon>
+          </span>
         </Tooltip>
       </Group>
     </Card>
@@ -685,11 +663,16 @@ export default function AddConnectionForm(props: Props) {
       <Stack gap={'lg'} style={{ flex: 1 }}>
         {/* Source → Type selector → Target (single layout for both modes) */}
         <Stack gap={0}>
-          {sourceSlot}
+          {/* Keys keep each slot's input state across a swap */}
+          <Fragment key={swapped ? 'target' : 'source'}>
+            {swapped ? targetSlot : sourceSlot}
+          </Fragment>
 
           <ConnectionFlow>{connectionTypeSelector}</ConnectionFlow>
 
-          {targetSlot}
+          <Fragment key={swapped ? 'source' : 'target'}>
+            {swapped ? sourceSlot : targetSlot}
+          </Fragment>
         </Stack>
 
         <NoteTextarea
