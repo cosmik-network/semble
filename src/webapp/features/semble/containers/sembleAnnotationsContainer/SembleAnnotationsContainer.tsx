@@ -1,11 +1,12 @@
 'use client';
 
+import { LuHighlighter } from 'react-icons/lu';
 import useAnnotationsForUrl from '@/features/cards/lib/queries/useAnnotationsForUrl';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
 import { Grid } from '@mantine/core';
 import ErrorState from '@/components/contentDisplay/errorState/ErrorState';
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
-import { BsHighlighter } from 'react-icons/bs';
+
 import { useNavbarContext } from '@/providers/navbar';
 import { useSettings } from '@/providers/settings';
 import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
@@ -35,7 +36,7 @@ export default function SembleAnnotationsContainer(props: Props) {
   }
 
   if (allAnnotations.length === 0) {
-    return <EmptyState message="No annotations" icon={BsHighlighter} />;
+    return <EmptyState message="No annotations" icon={LuHighlighter} />;
   }
 
   return (

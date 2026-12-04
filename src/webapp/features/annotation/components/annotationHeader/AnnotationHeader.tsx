@@ -1,5 +1,6 @@
 'use client';
 
+import { LuHighlighter } from 'react-icons/lu';
 import {
   Anchor,
   Badge,
@@ -13,7 +14,7 @@ import {
   Title,
   Tooltip,
 } from '@mantine/core';
-import { BsExclamation, BsHighlighter } from 'react-icons/bs';
+import { BsExclamation } from 'react-icons/bs';
 import { RiArrowRightUpLine } from 'react-icons/ri';
 import Link from 'next/link';
 import { getDomain, getSembleHref } from '@/lib/utils/link';
@@ -65,7 +66,7 @@ export default function AnnotationHeader(props: Props) {
     return (
       <EmptyState
         message="No annotation found for this passage"
-        icon={BsHighlighter}
+        icon={LuHighlighter}
       />
     );
   }
@@ -77,7 +78,7 @@ export default function AnnotationHeader(props: Props) {
           <Stack>
             <Stack gap={'xs'} align="start">
               <Group gap={'xs'}>
-                <Badge size="xs" color="lime" leftSection={<BsHighlighter />}>
+                <Badge size="xs" color="lime" leftSection={<LuHighlighter />}>
                   Annotation
                 </Badge>
                 <Tooltip label={props.url}>
