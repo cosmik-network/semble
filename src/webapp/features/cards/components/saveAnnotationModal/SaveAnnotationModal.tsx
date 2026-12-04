@@ -225,7 +225,7 @@ export default function SaveAnnotationModal(props: Props) {
       <Stack gap={'md'}>
         <Card withBorder component="article" p={'xs'} radius={'lg'}>
           <Stack gap={'xs'}>
-            {quote && <AnnotationPassage quote={quote} lineClamp={3} />}
+            {quote && <AnnotationPassage quote={quote} lineClamp={2} />}
             <Group gap={'sm'} wrap="nowrap" justify="space-between">
               <ErrorBoundary
                 fallback={
