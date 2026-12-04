@@ -174,7 +174,7 @@ function UserFilter(props: {
       radius="lg"
       shadow="sm"
       onOptionSubmit={(val) => {
-        props.onChange(val || null);
+        props.onChange(val);
         combobox.closeDropdown();
       }}
     >
@@ -242,42 +242,55 @@ function UserFilter(props: {
               <ScrollArea.Autosize type="scroll" mah={280}>
                 {!typed &&
                   (props.value ? (
-                    <>
-                      <Combobox.Option value={props.value} active>
-                        <Group gap="xs" wrap="nowrap" justify="space-between">
-                          <Text fz="sm" fw={500} lineClamp={1}>
-                            @{props.value}
-                          </Text>
-                          <IoCheckmark size={16} />
-                        </Group>
-                      </Combobox.Option>
-                      <Combobox.Option value="">
-                        <Text fz="sm" fw={500}>
-                          Any profile
+                    <Group gap="sm" wrap="nowrap" px={10} py={6}>
+                      <Avatar
+                        size={32}
+                        src={selected?.avatar?.replace(
+                          'avatar',
+                          'avatar_thumbnail',
+                        )}
+                        alt=""
+                      />
+                      <Stack gap={0} miw={0} flex={1}>
+                        <Text fz="sm" fw={600} lineClamp={1}>
+                          {selected?.displayName || props.value}
                         </Text>
-                      </Combobox.Option>
-                    </>
+                        <Text fz="xs" fw={500} c="dimmed" lineClamp={1}>
+                          @{props.value}
+                        </Text>
+                      </Stack>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="red"
+                        aria-label={`Remove @${props.value} filter`}
+                        onClick={() => {
+                          props.onChange(null);
+                          combobox.closeDropdown();
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </Group>
                   ) : (
                     <FilterHint
                       icon={<MdOutlinePeopleAlt size={20} />}
-                      title={'Filter by profile'}
-                      description={
-                        'Search by name or handle to show results from one profile.'
-                      }
+                      title="Filter by profile"
+                      description="Search by name or handle to show results from one profile."
                     />
                   ))}
                 {typed && error && (
                   <FilterHint
                     icon={<MdErrorOutline size={20} />}
-                    title={'Unable to search profiles'}
-                    description={'Check your connection and try again.'}
+                    title="Unable to search profiles"
+                    description="Check your connection and try again."
                   />
                 )}
                 {typed && !isFetching && !error && actors.length === 0 && (
                   <FilterHint
                     icon={<IoSearch size={20} />}
                     title={`No profiles match “${query}”`}
-                    description={'Check the spelling or try their full handle.'}
+                    description="Check the spelling or try their full handle."
                   />
                 )}
                 {typed &&
