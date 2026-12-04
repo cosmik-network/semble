@@ -22,6 +22,8 @@ import RemoveCardFromLibraryModal from '../removeCardFromLibraryModal/RemoveCard
 
 interface Props {
   annotation: AnnotationDisplay;
+  /** The card the viewer arrived through (page-level via param) */
+  viaCardId?: string;
   analyticsContext?: CardSaveAnalyticsContext;
   modalZIndex?: number;
   menuWithinPortal?: boolean;
@@ -163,6 +165,7 @@ export default function AnnotationCardActions(props: Props) {
             isOpen={showSaveModal}
             onClose={() => setShowSaveModal(false)}
             annotation={props.annotation}
+            viaCardId={props.viaCardId}
             zIndex={props.modalZIndex}
           />
 

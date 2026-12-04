@@ -19,6 +19,8 @@ interface Props {
   exact: string;
   /** The passage's stable content ID */
   cid: string;
+  /** The card the viewer arrived through — credited on save */
+  viaCardId?: string;
 }
 
 /**
@@ -98,6 +100,7 @@ export default function AnnotationHeader(props: Props) {
 
             <AnnotationCardActions
               annotation={annotation}
+              viaCardId={props.viaCardId}
               analyticsContext={{
                 saveSource: CardSaveSource.SEMBLE_PAGE,
                 pagePath: '/annotation',

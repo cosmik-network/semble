@@ -56,6 +56,7 @@ export async function generateMetadata({
 
 export default async function Page(props: Props) {
   const { cid } = await props.params;
+  const { viaCardId } = await props.searchParams;
 
   const passage = await loadPassage(cid);
   if (!passage) {
@@ -69,6 +70,7 @@ export default async function Page(props: Props) {
           url={passage.url}
           exact={passage.exact}
           cid={cid}
+          viaCardId={viaCardId}
         />
       </Stack>
     </Container>

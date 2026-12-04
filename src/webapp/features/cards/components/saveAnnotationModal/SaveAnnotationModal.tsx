@@ -27,6 +27,8 @@ interface Props {
   onClose: () => void;
   /** A full annotation card, or a passage-level view (no note/author) */
   annotation: AnnotationDisplay;
+  /** The card the viewer arrived through (page-level via param) */
+  viaCardId?: string;
   zIndex?: number;
 }
 
@@ -132,8 +134,10 @@ export default function SaveAnnotationModal(props: Props) {
           note: trimmedNote,
           collectionIds: selectedCollections.map((c) => c.id),
           // Collecting someone else's annotation — record the source card so
-          // the author gets USER_ADDED_YOUR_CARD (mirrors URL card collects)
-          viaCardId: props.annotation.id,
+          // the author gets USER_ADDED_YOUR_CARD (mirrors URL card collects).
+          // The page-level via param wins when the viewer arrived through a
+          // specific card; otherwise credit the displayed card.
+          viaCardId: props.viaCardId ?? props.annotation.id,
         },
         {
           onSuccess: () => {
