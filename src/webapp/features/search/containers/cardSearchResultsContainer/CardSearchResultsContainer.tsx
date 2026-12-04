@@ -5,25 +5,27 @@ import { BiSearch } from 'react-icons/bi';
 import useSemanticSearch from '../../lib/queries/useSemanticSearch';
 import { UrlType } from '@semble/types';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
-import { Center, Grid, Group, Stack } from '@mantine/core';
+import { Button, Center, Grid, Stack } from '@mantine/core';
 import SimilarUrlCard from '@/features/semble/components/similarUrlCard/SimilarUrlCard';
 import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import ErrorState from '@/components/contentDisplay/errorState/ErrorState';
 import SearchQueryAlert from '../../components/searchQueryAlert/SearchQueryAlert';
-import { SearchFilters } from '../../components/searchFilters/SearchFilters';
+import useSearchFilterParams, {
+  type CardTypeFilter,
+} from '../../lib/useSearchFilterParams';
 import { CardSaveSource } from '@/features/analytics/types';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 interface Props {
   query: string;
   handle?: string;
   urlType?: UrlType;
+  cardType?: CardTypeFilter;
 }
 
 export default function CardSearchResultsContainer(props: Props) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const cardType = searchParams.get('cardType') as 'URL' | 'ANNOTATION' | null;
+  const filters = useSearchFilterParams();
 
   const {
     data,
@@ -36,26 +38,14 @@ export default function CardSearchResultsContainer(props: Props) {
     query: props.query,
     userId: props.handle,
     urlType: props.urlType,
-    cardType: cardType ?? undefined,
+    cardType: props.cardType,
   });
 
   const allResults = data?.pages.flatMap((page) => page.results ?? []) ?? [];
 
   return (
     <Stack gap="md">
-      <Group gap={'xs'} justify="space-between" wrap="nowrap">
-        <SearchQueryAlert
-          query={props.query}
-          handle={props.handle}
-          count={allResults.length}
-        />
-        <SearchFilters.Root>
-          <SearchFilters.ProfileFilter />
-          <SearchFilters.UrlTypeFilter />
-          <SearchFilters.CardTypeFilter />
-          <SearchFilters.Actions />
-        </SearchFilters.Root>
-      </Group>
+      {!props.query && <SearchQueryAlert query={props.query} />}
 
       {error ? (
         <ErrorState message="Could not load search results" />
@@ -63,8 +53,23 @@ export default function CardSearchResultsContainer(props: Props) {
         <Center py="xl">
           <EmptyState
             icon={BiSearch}
-            message="No cards found"
-            description="Try a different search term"
+            message={`No cards match “${props.query}”`}
+            description={
+              filters.hasFilters
+                ? 'Try removing a filter.'
+                : 'Check the spelling or try different words.'
+            }
+            button={
+              filters.hasFilters ? (
+                <Button
+                  variant="light"
+                  color="red"
+                  onClick={filters.clearFilters}
+                >
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
           />
         </Center>
       ) : (
