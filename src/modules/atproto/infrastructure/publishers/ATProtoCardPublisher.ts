@@ -10,6 +10,7 @@ import { DID } from '../../domain/DID';
 import { PublishedRecordId } from 'src/modules/cards/domain/value-objects/PublishedRecordId';
 import { AuthenticationError } from 'src/shared/core/AuthenticationError';
 import { NamespaceDetector } from '../../domain/NamespaceDetector';
+import { toPdsScopeMissingError } from '../services/pdsAuthFailure';
 export class ATProtoCardPublisher implements ICardPublisher {
   constructor(
     private readonly agentService: IAgentService,
@@ -125,6 +126,10 @@ export class ATProtoCardPublisher implements ICardPublisher {
         return ok(publishedRecordId);
       }
     } catch (error) {
+      // A scope rejection means the session predates the scope (e.g. the
+      // annotation collection): map it to 403 + re-auth prompt, not a 500
+      const scopeMissing = toPdsScopeMissingError(error);
+      if (scopeMissing) return err(scopeMissing);
       return err(
         new Error(error instanceof Error ? error.message : String(error)),
       );
@@ -190,6 +195,8 @@ export class ATProtoCardPublisher implements ICardPublisher {
 
       return ok(undefined);
     } catch (error) {
+      const scopeMissing = toPdsScopeMissingError(error);
+      if (scopeMissing) return err(scopeMissing);
       return err(
         new Error(error instanceof Error ? error.message : String(error)),
       );
