@@ -1,6 +1,8 @@
 import type { Editor, JsonObject, TLShapeId } from 'tldraw';
 import { getDomain } from '@/lib/utils/link';
-import { LINK_CARD_TYPE, linkKey } from '../model/linkCards';
+import { excerpt } from '@/lib/utils/text';
+import { annotationQuote } from '@/features/cards/lib/annotation';
+import { LINK_CARD_TYPE, LINK_CARD_WIDTH, linkKey } from '../model/linkCards';
 import {
   connectedUrls,
   nextRing,
@@ -51,6 +53,9 @@ const RINGS_META_KEY = 'connectedRings';
 const SEED_META_KEY = 'linkSeed';
 
 type RingsByCard = Record<string, CardRings>;
+
+// Space left between a board's content and a link added beside it
+const ADDED_LINK_MARGIN = 160;
 
 interface PlannedRing {
   urls: string[];
@@ -207,10 +212,62 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     // Its popup offers the rest
     if (cardId && unplaced(cardId).length > 0) editor.select(cardId);
     // The links are placed, so failing this isn't a failed seed
-    await deps
-      .rename(link.metadata.title?.trim() || getDomain(url))
-      .catch(console.warn);
+    const quote = link.annotation && annotationQuote(link.annotation).trim();
+    const name = quote
+      ? excerpt(quote)
+      : link.metadata.title?.trim() ||
+        getDomain(link.annotation ? link.metadata.url : url);
+    await deps.rename(name).catch(console.warn);
   }
+
+  // Adds a link's Semble page to a board that already has content: beside it,
+  // as one step of undo. A link already on the board is shown instead.
+  async function add(seedUrl: string) {
+    const url = linkKey(seedUrl);
+    if (!url || !deps.canPlace()) return;
+    const onBoard = editor
+      .getCurrentPageShapes()
+      .find(
+        (shape): shape is LinkCardShape =>
+          editor.isShapeOfType<LinkCardShape>(shape, LINK_CARD_TYPE) &&
+          shape.props.url === url,
+      );
+    if (onBoard) {
+      show(onBoard.id);
+      return;
+    }
+    deps.onProgress({ step: 'link', url });
+    try {
+      await deps.fetchLinks([url]);
+      // fetchLinks reports failures rather than throwing
+      if (!deps.linkOf(url)) throw new Error(`Couldn't load ${url}`);
+      if (!deps.canPlace()) return;
+      const content = editor.getCurrentPageBounds();
+      const h = deps.cardHeight(url);
+      const at = content
+        ? {
+            x: content.maxX + ADDED_LINK_MARGIN + LINK_CARD_WIDTH / 2,
+            y: content.minY + h / 2,
+          }
+        : editor.getViewportPageBounds().center;
+      editor.markHistoryStoppingPoint('place link');
+      let cardId: TLShapeId | undefined;
+      editor.run(() => {
+        [cardId] = deps.placeLinks([{ url, at }]);
+      });
+      if (!cardId) return;
+      show(cardId);
+      // Its popup offers the connected links
+      editor.select(cardId);
+    } finally {
+      deps.onProgress(null);
+    }
+  }
+
+  const show = (id: TLShapeId) => {
+    const bounds = editor.getShapePageBounds(id);
+    if (bounds) editor.zoomToBounds(bounds, { targetZoom: 1, immediate: true });
+  };
 
   // The next ring out from the card's outermost, however much room the rings
   // inside it have, round the card where it is now. One step of undo.
@@ -234,7 +291,7 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     });
   }
 
-  return { ringsOf, unplaced, seed, placeMore };
+  return { ringsOf, unplaced, seed, add, placeMore };
 }
 
 export type LinkSeed = ReturnType<typeof attachLinkSeed>;

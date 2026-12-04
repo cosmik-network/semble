@@ -8,19 +8,21 @@ import { RevokeApiKeyUseCase } from '../../../../modules/user/application/use-ca
 import { GetOnboardingStateUseCase } from '../../../../modules/user/application/use-cases/GetOnboardingStateUseCase';
 import { UpdateOnboardingStateUseCase } from '../../../../modules/user/application/use-cases/UpdateOnboardingStateUseCase';
 import { AddUrlToLibraryUseCase } from '../../../../modules/cards/application/useCases/commands/AddUrlToLibraryUseCase';
+import { AddAnnotationToLibraryUseCase } from '../../../../modules/cards/application/useCases/commands/AddAnnotationToLibraryUseCase';
 import { UpdateUrlCardMetadataUseCase } from '../../../../modules/cards/application/useCases/commands/UpdateUrlCardMetadataUseCase';
 import { UpdateConnectionUrlMetadataUseCase } from '../../../../modules/cards/application/useCases/commands/UpdateConnectionUrlMetadataUseCase';
 import { AddCardToLibraryUseCase } from '../../../../modules/cards/application/useCases/commands/AddCardToLibraryUseCase';
 import { AddCardToCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/AddCardToCollectionUseCase';
 import { UpdateNoteCardUseCase } from '../../../../modules/cards/application/useCases/commands/UpdateNoteCardUseCase';
 import { UpdateUrlCardAssociationsUseCase } from '../../../../modules/cards/application/useCases/commands/UpdateUrlCardAssociationsUseCase';
+import { UpdateAnnotationAssociationsUseCase } from '../../../../modules/cards/application/useCases/commands/UpdateAnnotationAssociationsUseCase';
 import { RemoveCardFromLibraryUseCase } from '../../../../modules/cards/application/useCases/commands/RemoveCardFromLibraryUseCase';
 import { RemoveCardFromCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/RemoveCardFromCollectionUseCase';
 import { GetUrlMetadataUseCase } from '../../../../modules/cards/application/useCases/queries/GetUrlMetadataUseCase';
 import { GetBatchUrlStatsUseCase } from '../../../../modules/cards/application/useCases/queries/GetBatchUrlStatsUseCase';
 import { GetUrlCardViewUseCase } from '../../../../modules/cards/application/useCases/queries/GetUrlCardViewUseCase';
 import { GetLibrariesForCardUseCase } from '../../../../modules/cards/application/useCases/queries/GetLibrariesForCardUseCase';
-import { GetUrlCardsUseCase } from '../../../../modules/cards/application/useCases/queries/GetUrlCardsUseCase';
+import { GetUrlCardsUseCase } from '../../../../modules/cards/application/useCases/queries/GetCardsUseCase';
 import { CreateCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/CreateCollectionUseCase';
 import { UpdateCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/UpdateCollectionUseCase';
 import { DeleteCollectionUseCase } from '../../../../modules/cards/application/useCases/commands/DeleteCollectionUseCase';
@@ -43,14 +45,21 @@ import { GetTaggedItemsUseCase } from 'src/modules/cards/application/useCases/qu
 import { GetOpenCollectionsWithContributorUseCase } from 'src/modules/cards/application/useCases/queries/GetOpenCollectionsWithContributorUseCase';
 import { GetCollectionPageByAtUriUseCase } from 'src/modules/cards/application/useCases/queries/GetCollectionPageByAtUriUseCase';
 import { GetUrlStatusForMyLibraryUseCase } from '../../../../modules/cards/application/useCases/queries/GetUrlStatusForMyLibraryUseCase';
+import { GetAnnotationStatusForMyLibraryUseCase } from '../../../../modules/cards/application/useCases/queries/GetAnnotationStatusForMyLibraryUseCase';
 import { GetLibrariesForUrlUseCase } from '../../../../modules/cards/application/useCases/queries/GetLibrariesForUrlUseCase';
 import { GetCollectionsForUrlUseCase } from '../../../../modules/cards/application/useCases/queries/GetCollectionsForUrlUseCase';
 import { GetRecommendedCollectionsForUrlUseCase } from '../../../../modules/cards/application/useCases/queries/GetRecommendedCollectionsForUrlUseCase';
 import { GetNoteCardsForUrlUseCase } from '../../../../modules/cards/application/useCases/queries/GetNoteCardsForUrlUseCase';
 import { GetConnectionsForUrlUseCase } from '../../../../modules/cards/application/useCases/queries/GetConnectionsForUrlUseCase';
+import { GetAnnotationsForUrlUseCase } from '../../../../modules/cards/application/useCases/queries/GetAnnotationsForUrlUseCase';
+import { GetAnnotationUseCase } from '../../../../modules/cards/application/useCases/queries/GetAnnotationUseCase';
+import { GetNotesForAnnotationUseCase } from '../../../../modules/cards/application/useCases/queries/GetNotesForAnnotationUseCase';
+import { GetLibrariesForAnnotationUseCase } from '../../../../modules/cards/application/useCases/queries/GetLibrariesForAnnotationUseCase';
+import { GetCollectionsForAnnotationUseCase } from '../../../../modules/cards/application/useCases/queries/GetCollectionsForAnnotationUseCase';
+import { GetConnectionsForAnnotationUseCase } from '../../../../modules/cards/application/useCases/queries/GetConnectionsForAnnotationUseCase';
 import { GetConnectionsUseCase } from '../../../../modules/cards/application/useCases/queries/GetConnectionsUseCase';
 import { IndexUrlForSearchUseCase } from '../../../../modules/search/application/useCases/commands/IndexUrlForSearchUseCase';
-import { GetSimilarUrlsForUrlUseCase } from '../../../../modules/search/application/useCases/queries/GetSimilarUrlsForUrlUseCase';
+import { GetSimilarCardsForUrlUseCase } from '../../../../modules/search/application/useCases/queries/GetSimilarCardsForUrlUseCase';
 import { SemanticSearchUrlsUseCase } from '../../../../modules/search/application/useCases/queries/SemanticSearchUrlsUseCase';
 import { RecommendedCardsUseCase } from '../../../../modules/search/application/useCases/queries/RecommendedCardsUseCase';
 import { RedisFactory } from '../../redis/RedisFactory';
@@ -100,12 +109,16 @@ import { GetCollectionFollowersCountUseCase } from '../../../../modules/user/app
 import { GetUserStatsUseCase } from '../../../../modules/user/application/useCases/queries/GetUserStatsUseCase';
 import { GetCollectionContributorsUseCase } from '../../../../modules/cards/application/useCases/queries/GetCollectionContributorsUseCase';
 import { SearchUrlsUseCase } from '../../../../modules/cards/application/useCases/queries/SearchUrlsUseCase';
+import { IndexAnnotationForSearchUseCase } from '../../../../modules/search/application/useCases/commands/IndexAnnotationForSearchUseCase';
+import { DeleteAnnotationFromSearchUseCase } from '../../../../modules/search/application/useCases/commands/DeleteAnnotationFromSearchUseCase';
 import { GetGraphDataUseCase } from '../../../../modules/cards/application/useCases/queries/GetGraphDataUseCase';
 import { GetUrlSubGraphUseCase } from '../../../../modules/cards/application/useCases/queries/GetUrlSubGraphUseCase';
 
 export interface WorkerUseCases {
   addActivityToFeedUseCase: AddActivityToFeedUseCase;
   indexUrlForSearchUseCase: IndexUrlForSearchUseCase;
+  indexAnnotationForSearchUseCase: IndexAnnotationForSearchUseCase;
+  deleteAnnotationFromSearchUseCase: DeleteAnnotationFromSearchUseCase;
   createNotificationUseCase: CreateNotificationUseCase;
   syncAccountDataUseCase: SyncAccountDataUseCase;
   // Firehose-specific use cases
@@ -164,10 +177,12 @@ export interface UseCases {
   getUserStatsUseCase: GetUserStatsUseCase;
   // Card use cases
   addUrlToLibraryUseCase: AddUrlToLibraryUseCase;
+  addAnnotationToLibraryUseCase: AddAnnotationToLibraryUseCase;
   addCardToLibraryUseCase: AddCardToLibraryUseCase;
   addCardToCollectionUseCase: AddCardToCollectionUseCase;
   updateNoteCardUseCase: UpdateNoteCardUseCase;
   updateUrlCardAssociationsUseCase: UpdateUrlCardAssociationsUseCase;
+  updateAnnotationAssociationsUseCase: UpdateAnnotationAssociationsUseCase;
   removeCardFromLibraryUseCase: RemoveCardFromLibraryUseCase;
   removeCardFromCollectionUseCase: RemoveCardFromCollectionUseCase;
   getUrlMetadataUseCase: GetUrlMetadataUseCase;
@@ -186,11 +201,18 @@ export interface UseCases {
   getTaggedItemsUseCase: GetTaggedItemsUseCase;
   getOpenCollectionsWithContributorUseCase: GetOpenCollectionsWithContributorUseCase;
   getUrlStatusForMyLibraryUseCase: GetUrlStatusForMyLibraryUseCase;
+  getAnnotationStatusForMyLibraryUseCase: GetAnnotationStatusForMyLibraryUseCase;
   getLibrariesForUrlUseCase: GetLibrariesForUrlUseCase;
   getCollectionsForUrlUseCase: GetCollectionsForUrlUseCase;
   getRecommendedCollectionsForUrlUseCase: GetRecommendedCollectionsForUrlUseCase;
   getNoteCardsForUrlUseCase: GetNoteCardsForUrlUseCase;
   getConnectionsForUrlUseCase: GetConnectionsForUrlUseCase;
+  getAnnotationsForUrlUseCase: GetAnnotationsForUrlUseCase;
+  getAnnotationUseCase: GetAnnotationUseCase;
+  getNotesForAnnotationUseCase: GetNotesForAnnotationUseCase;
+  getLibrariesForAnnotationUseCase: GetLibrariesForAnnotationUseCase;
+  getCollectionsForAnnotationUseCase: GetCollectionsForAnnotationUseCase;
+  getConnectionsForAnnotationUseCase: GetConnectionsForAnnotationUseCase;
   // Connection use cases
   getConnectionsUseCase: GetConnectionsUseCase;
   createConnectionUseCase: CreateConnectionUseCase;
@@ -208,7 +230,7 @@ export interface UseCases {
   getBskyFollowingFeedUseCase: GetBskyFollowingFeedUseCase;
   addActivityToFeedUseCase: AddActivityToFeedUseCase;
   // Search use cases
-  getSimilarUrlsForUrlUseCase: GetSimilarUrlsForUrlUseCase;
+  getSimilarCardsForUrlUseCase: GetSimilarCardsForUrlUseCase;
   semanticSearchUrlsUseCase: SemanticSearchUrlsUseCase;
   recommendedCardsUseCase: RecommendedCardsUseCase;
   recommendedUsersUseCase: RecommendedUsersUseCase;
@@ -258,6 +280,7 @@ export class UseCaseFactory {
 
     const searchUrlsUseCase = new SearchUrlsUseCase(
       repositories.cardQueryRepository,
+      services.profileService,
     );
 
     const searchCollectionsUseCase = new SearchCollectionsUseCase(
@@ -431,6 +454,12 @@ export class UseCaseFactory {
         services.cardCollectionService,
         services.eventPublisher,
       ),
+      addAnnotationToLibraryUseCase: new AddAnnotationToLibraryUseCase(
+        repositories.cardRepository,
+        services.cardLibraryService,
+        services.cardCollectionService,
+        services.eventPublisher,
+      ),
       addCardToLibraryUseCase: new AddCardToLibraryUseCase(
         repositories.cardRepository,
         services.cardLibraryService,
@@ -452,6 +481,13 @@ export class UseCaseFactory {
         services.cardCollectionService,
         services.eventPublisher,
       ),
+      updateAnnotationAssociationsUseCase:
+        new UpdateAnnotationAssociationsUseCase(
+          repositories.cardRepository,
+          services.cardLibraryService,
+          services.cardCollectionService,
+          services.eventPublisher,
+        ),
       removeCardFromLibraryUseCase: new RemoveCardFromLibraryUseCase(
         repositories.cardRepository,
         services.cardLibraryService,
@@ -529,6 +565,16 @@ export class UseCaseFactory {
         repositories.followsRepository,
         services.eventPublisher,
       ),
+      getAnnotationStatusForMyLibraryUseCase:
+        new GetAnnotationStatusForMyLibraryUseCase(
+          repositories.cardRepository,
+          repositories.cardQueryRepository,
+          repositories.collectionQueryRepository,
+          repositories.connectionQueryRepository,
+          services.profileService,
+          repositories.followsRepository,
+          services.eventPublisher,
+        ),
       getLibrariesForUrlUseCase: new GetLibrariesForUrlUseCase(
         repositories.cardQueryRepository,
         services.profileService,
@@ -553,6 +599,36 @@ export class UseCaseFactory {
         repositories.cardQueryRepository,
         services.profileService,
       ),
+      getAnnotationsForUrlUseCase: new GetAnnotationsForUrlUseCase(
+        repositories.cardQueryRepository,
+      ),
+      getAnnotationUseCase: new GetAnnotationUseCase(
+        repositories.cardQueryRepository,
+        repositories.collectionQueryRepository,
+        services.profileService,
+      ),
+      getNotesForAnnotationUseCase: new GetNotesForAnnotationUseCase(
+        repositories.cardQueryRepository,
+        services.profileService,
+      ),
+      getLibrariesForAnnotationUseCase: new GetLibrariesForAnnotationUseCase(
+        repositories.cardQueryRepository,
+        services.profileService,
+      ),
+      getCollectionsForAnnotationUseCase:
+        new GetCollectionsForAnnotationUseCase(
+          repositories.collectionQueryRepository,
+          repositories.cardQueryRepository,
+          services.profileService,
+          repositories.followsRepository,
+        ),
+      getConnectionsForAnnotationUseCase:
+        new GetConnectionsForAnnotationUseCase(
+          repositories.connectionQueryRepository,
+          repositories.cardQueryRepository,
+          services.profileService,
+          services.metadataService,
+        ),
 
       // Connection use cases
       getConnectionsUseCase: new GetConnectionsUseCase(
@@ -560,9 +636,11 @@ export class UseCaseFactory {
         repositories.cardQueryRepository,
         services.identityResolutionService,
         services.metadataService,
+        services.profileService,
       ),
       createConnectionUseCase: new CreateConnectionUseCase(
         repositories.connectionRepository,
+        repositories.cardRepository,
         services.connectionPublisher,
         services.metadataService,
         services.eventPublisher,
@@ -631,12 +709,14 @@ export class UseCaseFactory {
         repositories.feedRepository,
       ),
       // Search use cases
-      getSimilarUrlsForUrlUseCase: new GetSimilarUrlsForUrlUseCase(
+      getSimilarCardsForUrlUseCase: new GetSimilarCardsForUrlUseCase(
         services.searchService,
+        services.profileService,
       ),
       semanticSearchUrlsUseCase: new SemanticSearchUrlsUseCase(
         services.searchService,
         services.identityResolutionService,
+        services.profileService,
       ),
       recommendedCardsUseCase: new RecommendedCardsUseCase(
         services.vectorDatabase,
@@ -710,6 +790,14 @@ export class UseCaseFactory {
     const indexUrlForSearchUseCase = new IndexUrlForSearchUseCase(
       services.searchService,
     );
+    const indexAnnotationForSearchUseCase = new IndexAnnotationForSearchUseCase(
+      services.searchService,
+    );
+    const deleteAnnotationFromSearchUseCase =
+      new DeleteAnnotationFromSearchUseCase(
+        services.searchService,
+        repositories.cardQueryRepository,
+      );
 
     // Notification use cases
     const createNotificationUseCase = new CreateNotificationUseCase(
@@ -769,6 +857,7 @@ export class UseCaseFactory {
     // Connection use cases
     const createConnectionUseCase = new CreateConnectionUseCase(
       repositories.connectionRepository,
+      repositories.cardRepository,
       services.connectionPublisher,
       services.metadataService,
       services.eventPublisher,
@@ -903,6 +992,8 @@ export class UseCaseFactory {
       // Level 1
       addActivityToFeedUseCase,
       indexUrlForSearchUseCase,
+      indexAnnotationForSearchUseCase,
+      deleteAnnotationFromSearchUseCase,
       createNotificationUseCase,
       addUrlToLibraryUseCase,
       updateUrlCardMetadataUseCase,

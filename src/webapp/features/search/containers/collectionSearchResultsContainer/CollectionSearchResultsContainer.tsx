@@ -3,13 +3,13 @@
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
 import { BiSearch } from 'react-icons/bi';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
-import { Center, Grid, Group, Stack } from '@mantine/core';
+import { Button, Center, Grid, Stack } from '@mantine/core';
 import ErrorState from '@/components/contentDisplay/errorState/ErrorState';
 import useSearchCollections from '@/features/collections/lib/queries/useSearchCollections';
 import CollectionCard from '@/features/collections/components/collectionCard/CollectionCard';
 import { FollowSource } from '@/features/analytics/types';
 import SearchQueryAlert from '../../components/searchQueryAlert/SearchQueryAlert';
-import { SearchFilters } from '../../components/searchFilters/SearchFilters';
+import useSearchFilterParams from '../../lib/useSearchFilterParams';
 import { CollectionAccessType } from '@semble/types';
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
 }
 
 export default function CollectionSearchResultsContainer(props: Props) {
+  const filters = useSearchFilterParams();
   const {
     data,
     error,
@@ -37,18 +38,7 @@ export default function CollectionSearchResultsContainer(props: Props) {
 
   return (
     <Stack gap="md">
-      <Group gap={'xs'} justify="space-between" wrap="nowrap">
-        <SearchQueryAlert
-          query={props.query}
-          handle={props.handle}
-          count={allCollections.length}
-        />
-        <SearchFilters.Root>
-          <SearchFilters.ProfileFilter />
-          <SearchFilters.AccessTypeFilter />
-          <SearchFilters.Actions />
-        </SearchFilters.Root>
-      </Group>
+      {!props.query && <SearchQueryAlert query={props.query} />}
 
       {error ? (
         <ErrorState message="Could not load search results" />
@@ -56,8 +46,23 @@ export default function CollectionSearchResultsContainer(props: Props) {
         <Center py="xl">
           <EmptyState
             icon={BiSearch}
-            message="No collections found"
-            description="Try a different search term"
+            message={`No collections match “${props.query}”`}
+            description={
+              filters.hasFilters
+                ? 'Try removing a filter.'
+                : 'Check the spelling or try different words.'
+            }
+            button={
+              filters.hasFilters ? (
+                <Button
+                  variant="light"
+                  color="red"
+                  onClick={filters.clearFilters}
+                >
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
           />
         </Center>
       ) : (

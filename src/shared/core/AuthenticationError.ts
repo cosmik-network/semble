@@ -20,3 +20,25 @@ export class PdsUnavailableError extends AuthenticationError {
     this.name = 'PdsUnavailableError';
   }
 }
+
+/**
+ * The PDS rejected a write because the user's session lacks the OAuth scope
+ * for it (granted scopes are fixed at sign-in, so a scope added after the
+ * user authenticated is missing until they re-authenticate). The session
+ * itself is alive: this maps to a 403 with code PDS_SCOPE_MISSING so the
+ * frontend can prompt a re-connect, not a logout-inducing 401.
+ *
+ * Extends AuthenticationError so it propagates through every layer that
+ * already forwards PDS auth failures to the controller. Checked before the
+ * AuthenticationError branch in Controller.handleError.
+ */
+export class PdsScopeMissingError extends AuthenticationError {
+  constructor(
+    message: string,
+    /** The scope the PDS demanded, e.g. repo:network.cosmik.card?action=create */
+    public readonly scope?: string,
+  ) {
+    super(message);
+    this.name = 'PdsScopeMissingError';
+  }
+}

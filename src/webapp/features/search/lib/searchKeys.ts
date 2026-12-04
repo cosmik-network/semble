@@ -8,6 +8,7 @@ export const searchKeys = {
     threshold?: number,
     urlType?: string,
     userId?: string,
+    cardType?: string,
   ) =>
     [
       ...searchKeys.semanticSearch(query),
@@ -16,6 +17,7 @@ export const searchKeys = {
       threshold,
       urlType,
       userId,
+      cardType,
     ] as const,
   semanticSearchPreview: (query: string, limit: number, urlType?: string) =>
     [...searchKeys.semanticSearch(query), 'preview', limit, urlType] as const,

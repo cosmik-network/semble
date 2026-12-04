@@ -6,10 +6,11 @@ export const cardKeys = {
   all: () => ['cards'] as const,
   card: (id: string) => [...cardKeys.all(), id] as const,
   byUrl: (url: string) => [...cardKeys.all(), url] as const,
-  mine: (limit?: number) => [...cardKeys.all(), 'mine', limit] as const,
+  mine: (limit?: number, cardTypes?: ('URL' | 'ANNOTATION')[]) =>
+    [...cardKeys.all(), 'mine', limit, cardTypes] as const,
   search: (query: string) => [...cardKeys.all(), 'search', query],
-  linkSearch: (scope: SearchScope, query: string) =>
-    [...cardKeys.all(), 'link search', scope, query] as const,
+  linkSearch: (scope: SearchScope, query: string, allowAnnotations = false) =>
+    [...cardKeys.all(), 'link search', scope, query, allowAnnotations] as const,
   bySembleUrl: (url: string) => [...cardKeys.all(), url],
   libraries: (id: string) => [...cardKeys.all(), 'libraries', id],
   infinite: (
@@ -20,6 +21,7 @@ export const cardKeys = {
     urlType?: UrlType,
     uncollected?: boolean,
     searchText?: string,
+    cardTypes?: ('URL' | 'ANNOTATION')[],
   ) => [
     ...cardKeys.all(),
     'infinite',
@@ -30,9 +32,66 @@ export const cardKeys = {
     urlType,
     uncollected,
     searchText,
+    cardTypes,
   ],
   urlMetadata: (url: string, options?: { includeStats?: boolean }) =>
     [...cardKeys.all(), 'metadata', url, options] as const,
+  // The single-annotation view for a passage (by its content ID)
+  annotation: (cid: string) => [...cardKeys.all(), 'annotation', cid] as const,
+  annotationsForUrlAll: (url: string) =>
+    [...cardKeys.all(), 'annotationsForUrl', url, 'all'] as const,
+  annotationsForUrlInfinite: (
+    url: string,
+    limit?: number,
+    sortBy?: CardSortField,
+    sortOrder?: SortOrder,
+  ) =>
+    [
+      ...cardKeys.all(),
+      'annotationsForUrl',
+      url,
+      'infinite',
+      limit,
+      sortBy,
+      sortOrder,
+    ] as const,
+  annotationNotesInfinite: (
+    url: string,
+    exact: string,
+    limit?: number,
+    sortBy?: CardSortField,
+    sortOrder?: SortOrder,
+  ) =>
+    [
+      ...cardKeys.all(),
+      'annotationNotes',
+      url,
+      exact,
+      'infinite',
+      limit,
+      sortBy,
+      sortOrder,
+    ] as const,
+  /** The first page of a passage's libraries, for a quick preview */
+  annotationLibrariesPreview: (url: string, exact: string) =>
+    [...cardKeys.all(), 'annotationLibraries', url, exact, 'preview'] as const,
+  annotationLibrariesInfinite: (
+    url: string,
+    exact: string,
+    limit?: number,
+    sortBy?: CardSortField,
+    sortOrder?: SortOrder,
+  ) =>
+    [
+      ...cardKeys.all(),
+      'annotationLibraries',
+      url,
+      exact,
+      'infinite',
+      limit,
+      sortBy,
+      sortOrder,
+    ] as const,
   // The subset of a URL's stats a card in a list can show: save/connect counts
   // and the reader's own status. Deliberately separate from urlMetadata, which
   // holds the authoritative full stats the semble and collection tabs read — a
@@ -40,6 +99,11 @@ export const cardKeys = {
   // padding the rest with zeros the tabs would then display.
   urlStatuses: () => [...cardKeys.all(), 'url-status'] as const,
   urlStatus: (url: string) => [...cardKeys.urlStatuses(), url] as const,
+  // Whether the reader has saved this passage (url + exact text) and which of
+  // their collections hold it — mirrors urlStatus for annotations
+  annotationStatuses: () => [...cardKeys.all(), 'annotation-status'] as const,
+  annotationStatus: (url: string, exact: string) =>
+    [...cardKeys.annotationStatuses(), url, exact] as const,
   // Deliberately NOT under cardKeys.all(): saving or connecting invalidates
   // that whole prefix, which would refetch the recommendations and reshuffle
   // the list under the user. Individual cards refresh their own state via

@@ -9,7 +9,7 @@ import {
 } from './boardSession';
 import { ApiError } from '@/api-client/errors';
 import type { CanvasClient } from '@/api-client/clients/CanvasClient';
-import { countLinks } from '../model/linkCards';
+import { countCards } from '../model/linkCards';
 import type {
   BoardEvents,
   BoardOptions,
@@ -335,7 +335,7 @@ export class SyncedCanvasStorage implements CanvasStorage {
       canvasId: id,
       baseRevision: this.revisions.get(id) ?? 0,
       document,
-      linkCount: countLinks(document.store),
+      linkCount: countCards(document.store),
       tldrawVersion: this.options.tldrawVersion,
     });
     if ('conflict' in result) {

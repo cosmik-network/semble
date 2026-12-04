@@ -1,29 +1,12 @@
 'use client';
 
-import {
-  Avatar,
-  Box,
-  Button,
-  CloseButton,
-  Loader,
-  Menu,
-  ScrollArea,
-  Stack,
-  Text,
-  TextInput,
-} from '@mantine/core';
-import { useDebouncedValue } from '@mantine/hooks';
-import { useQuery } from '@tanstack/react-query';
+import { Group, SegmentedControl } from '@mantine/core';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   createContext,
   use,
   useCallback,
-  useRef,
-  useState,
   ReactNode,
-  Fragment,
-  KeyboardEvent,
   useOptimistic,
   useTransition,
 } from 'react';
@@ -32,13 +15,17 @@ import {
   CollectionSortField,
   SortOrder,
 } from '@semble/types';
-import { MdFilterList, MdOutlineAlternateEmail } from 'react-icons/md';
+import { MdSort } from 'react-icons/md';
 import { BsGrid } from 'react-icons/bs';
 import { CiGrid2H } from 'react-icons/ci';
-import { IoClose } from 'react-icons/io5';
+import { FaSeedling } from 'react-icons/fa6';
 import { useSettings } from '@/providers/settings';
-import { IoMdCheckmark } from 'react-icons/io';
-import { searchBlueskyUsers } from '@/features/platforms/bluesky/lib/dal';
+import {
+  FilterBar,
+  FilterOption,
+  FilterSelect,
+} from '@/components/filterBar/FilterBar';
+import ProfileFilter from '@/features/search/components/profileFilter/ProfileFilter';
 import { getCollectionsSortParams } from '../../lib/utils';
 
 /** Every filter these controls can express. All fields optional = "no filter". */
@@ -101,23 +88,23 @@ function resolveSortField(
 // root
 interface RootProps {
   children: ReactNode;
-  /** Dropdown width; widen it when the author picker is rendered. */
-  width?: number | string;
   /** Pass both to drive the filters from local state instead of the URL. */
   value?: CollectionFilterState;
   onChange?: (next: CollectionFilterState) => void;
 }
 
-function FiltersShell(props: { width?: number | string; children: ReactNode }) {
+function FiltersShell(props: { children: ReactNode }) {
+  const ctx = useFilterContext();
+
   return (
-    <Menu shadow="sm">
-      <Menu.Target>
-        <Button variant="light" color="gray" leftSection={<MdFilterList />}>
-          Filters
-        </Button>
-      </Menu.Target>
-      <Menu.Dropdown w={props.width ?? 200}>{props.children}</Menu.Dropdown>
-    </Menu>
+    <FilterBar
+      hasFilters={!!(ctx.value.accessType || ctx.value.author)}
+      onClearFilters={() =>
+        ctx.setValue({ accessType: undefined, author: undefined })
+      }
+    >
+      {props.children}
+    </FilterBar>
   );
 }
 
@@ -140,7 +127,7 @@ function ControlledRoot(
 
   return (
     <FilterContext value={{ value, setValue }}>
-      <FiltersShell width={props.width}>{props.children}</FiltersShell>
+      <FiltersShell>{props.children}</FiltersShell>
     </FilterContext>
   );
 }
@@ -182,7 +169,7 @@ function UrlRoot(props: RootProps) {
 
   return (
     <FilterContext value={{ value, setValue }}>
-      <FiltersShell width={props.width}>{props.children}</FiltersShell>
+      <FiltersShell>{props.children}</FiltersShell>
     </FilterContext>
   );
 }
@@ -207,31 +194,34 @@ export function CollectionFiltersRoot(props: RootProps) {
 // sort select
 export function CollectionFiltersSortSelect(props?: SortOptions) {
   const ctx = useFilterContext();
-  const active = resolveSortField(ctx.value, props);
 
-  const item = (field: CollectionSortField, label: string) => (
-    <Menu.Item
-      onClick={() => ctx.setValue({ sort: field })}
-      rightSection={active === field && <IoMdCheckmark />}
-      closeMenuOnClick={false}
-    >
-      {label}
-    </Menu.Item>
-  );
+  const options: FilterOption<CollectionSortField>[] = [
+    ...(props?.showAddedAt
+      ? [{ value: CollectionSortField.ADDED_AT, label: 'Date added' }]
+      : []),
+    { value: CollectionSortField.CREATED_AT, label: 'Date created' },
+    { value: CollectionSortField.UPDATED_AT, label: 'Last updated' },
+    { value: CollectionSortField.CARD_COUNT, label: 'Card count' },
+    { value: CollectionSortField.NAME, label: 'Name' },
+  ];
 
   return (
-    <Fragment>
-      <Menu.Label>Sort</Menu.Label>
-      {props?.showAddedAt && item(CollectionSortField.ADDED_AT, 'Date Added')}
-      {item(CollectionSortField.CREATED_AT, 'Date Created')}
-      {item(CollectionSortField.UPDATED_AT, 'Last Updated')}
-      {item(CollectionSortField.CARD_COUNT, 'Card Count')}
-      {item(CollectionSortField.NAME, 'Name')}
-    </Fragment>
+    <FilterSelect
+      label="Sort by"
+      icon={<MdSort size={16} />}
+      value={resolveSortField(ctx.value, props)}
+      options={options}
+      onChange={(sort) => ctx.setValue({ sort })}
+    />
   );
 }
 
 // sort order select
+const ORDER_OPTIONS: FilterOption<SortOrder>[] = [
+  { value: SortOrder.DESC, label: 'Descending' },
+  { value: SortOrder.ASC, label: 'Ascending' },
+];
+
 export function CollectionFiltersSortOrderSelect(props?: SortOptions) {
   const ctx = useFilterContext();
 
@@ -241,214 +231,77 @@ export function CollectionFiltersSortOrderSelect(props?: SortOptions) {
     ctx.value.sortOrder ??
     getCollectionsSortParams(resolveSortField(ctx.value, props)).sortOrder;
 
-  const item = (order: SortOrder, label: string) => (
-    <Menu.Item
-      onClick={() => ctx.setValue({ sortOrder: order })}
-      rightSection={active === order && <IoMdCheckmark />}
-      closeMenuOnClick={false}
-    >
-      {label}
-    </Menu.Item>
-  );
-
   return (
-    <Fragment>
-      <Menu.Label>Order</Menu.Label>
-      <Menu.Sub>
-        <Menu.Sub.Target>
-          <Menu.Sub.Item>
-            {active === SortOrder.ASC ? 'Ascending' : 'Descending'}
-          </Menu.Sub.Item>
-        </Menu.Sub.Target>
-        <Menu.Sub.Dropdown>
-          {item(SortOrder.DESC, 'Descending')}
-          {item(SortOrder.ASC, 'Ascending')}
-        </Menu.Sub.Dropdown>
-      </Menu.Sub>
-    </Fragment>
+    <FilterSelect
+      label="Order"
+      value={active}
+      options={ORDER_OPTIONS}
+      onChange={(sortOrder) => ctx.setValue({ sortOrder })}
+    />
   );
 }
 
 // access type select
-const ACCESS_TYPE_LABELS: Record<CollectionAccessType, string> = {
-  [CollectionAccessType.OPEN]: 'Open',
-  [CollectionAccessType.CLOSED]: 'Personal',
-};
-
 export function CollectionFiltersAccessTypeSelect() {
   const ctx = useFilterContext();
-  const active = ctx.value.accessType;
-
-  const item = (
-    accessType: CollectionAccessType | undefined,
-    label: string,
-  ) => (
-    <Menu.Item
-      onClick={() => ctx.setValue({ accessType })}
-      rightSection={active === accessType && <IoMdCheckmark />}
-      closeMenuOnClick={false}
-    >
-      {label}
-    </Menu.Item>
-  );
 
   return (
-    <Fragment>
-      <Menu.Label>Access</Menu.Label>
-      <Menu.Sub>
-        <Menu.Sub.Target>
-          <Menu.Sub.Item>
-            {active ? ACCESS_TYPE_LABELS[active] : 'All'}
-          </Menu.Sub.Item>
-        </Menu.Sub.Target>
-        <Menu.Sub.Dropdown>
-          {item(undefined, 'All')}
-          {item(CollectionAccessType.OPEN, ACCESS_TYPE_LABELS.OPEN)}
-          {item(CollectionAccessType.CLOSED, ACCESS_TYPE_LABELS.CLOSED)}
-        </Menu.Sub.Dropdown>
-      </Menu.Sub>
-    </Fragment>
+    <SegmentedControl
+      aria-label="Collection access"
+      radius="xl"
+      style={{ flexShrink: 0 }}
+      value={ctx.value.accessType ?? 'ALL'}
+      onChange={(value) =>
+        ctx.setValue({
+          accessType:
+            value === 'ALL' ? undefined : (value as CollectionAccessType),
+        })
+      }
+      data={[
+        { value: 'ALL', label: 'All' },
+        {
+          value: CollectionAccessType.OPEN,
+          label: (
+            <Group gap={6} wrap="nowrap" justify="center">
+              <FaSeedling size={12} color="var(--mantine-color-green-6)" />
+              Open
+            </Group>
+          ),
+        },
+        { value: CollectionAccessType.CLOSED, label: 'Personal' },
+      ]}
+    />
   );
 }
 
 // author select
 export function CollectionFiltersAuthorSelect() {
   const ctx = useFilterContext();
-  const [query, setQuery] = useState('');
-  const [debounced] = useDebouncedValue(query, 200);
-  const firstResultRef = useRef<HTMLButtonElement>(null);
-
-  const {
-    data: actors = [],
-    isFetching,
-    error,
-  } = useQuery({
-    queryKey: ['bluesky user search', debounced],
-    queryFn: () => searchBlueskyUsers(debounced),
-    enabled: debounced.trim().length > 0,
-  });
-
-  const selected = ctx.value.author;
-
-  // Menu.Dropdown hijacks Arrow keys to focus its own first item, which would
-  // otherwise pull focus out of this input and onto a Sort item.
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    event.stopPropagation();
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      firstResultRef.current?.focus();
-    }
-  };
-
-  if (selected) {
-    return (
-      <Fragment>
-        <Menu.Label>Author</Menu.Label>
-        <Menu.Item
-          onClick={() => {
-            setQuery('');
-            ctx.setValue({ author: undefined });
-          }}
-          rightSection={<IoClose />}
-          closeMenuOnClick={false}
-        >
-          @{selected}
-        </Menu.Item>
-      </Fragment>
-    );
-  }
 
   return (
-    <Fragment>
-      <Menu.Label>Author</Menu.Label>
-      <Box px="xs" pb={4}>
-        <TextInput
-          variant="filled"
-          size="xs"
-          radius="xl"
-          placeholder="Search handle"
-          leftSection={<MdOutlineAlternateEmail size={14} />}
-          rightSection={
-            isFetching ? (
-              <Loader size={12} />
-            ) : (
-              query && <CloseButton size="xs" onClick={() => setQuery('')} />
-            )
-          }
-          value={query}
-          onChange={(e) => setQuery(e.currentTarget.value)}
-          onKeyDown={onKeyDown}
-        />
-      </Box>
-
-      {debounced.trim().length > 0 && (
-        <ScrollArea.Autosize type="scroll" mah={200}>
-          {error && (
-            <Text px="xs" py={4} size="sm" c="dimmed">
-              Could not search profiles
-            </Text>
-          )}
-          {!error && !isFetching && actors.length === 0 && (
-            <Text px="xs" py={4} size="sm" c="dimmed">
-              No profiles found
-            </Text>
-          )}
-          {actors.map((actor, index) => (
-            <Menu.Item
-              key={actor.did}
-              ref={index === 0 ? firstResultRef : undefined}
-              onClick={() => ctx.setValue({ author: actor.handle })}
-              closeMenuOnClick={false}
-              leftSection={
-                <Avatar
-                  size={22}
-                  src={actor.avatar?.replace('avatar', 'avatar_thumbnail')}
-                  alt={actor.handle}
-                />
-              }
-            >
-              <Stack gap={0}>
-                <Text fw={500} size="sm" lineClamp={1}>
-                  {actor.displayName || actor.handle}
-                </Text>
-                <Text size="xs" c="dimmed" lineClamp={1}>
-                  @{actor.handle}
-                </Text>
-              </Stack>
-            </Menu.Item>
-          ))}
-        </ScrollArea.Autosize>
-      )}
-    </Fragment>
+    <ProfileFilter
+      value={ctx.value.author ?? null}
+      onChange={(handle) => ctx.setValue({ author: handle ?? undefined })}
+    />
   );
 }
 
 // view toggle
+const VIEW_OPTIONS: FilterOption<'grid' | 'compact'>[] = [
+  { value: 'grid', label: 'Grid', icon: <BsGrid /> },
+  { value: 'compact', label: 'Compact', icon: <CiGrid2H /> },
+];
+
 export function CollectionFiltersViewToggle() {
   const { settings, updateSetting } = useSettings();
 
   return (
-    <Fragment>
-      <Menu.Label>Collection View</Menu.Label>
-      <Menu.Item
-        leftSection={<BsGrid />}
-        rightSection={settings.collectionView === 'grid' && <IoMdCheckmark />}
-        onClick={() => updateSetting('collectionView', 'grid')}
-        closeMenuOnClick={false}
-      >
-        Grid
-      </Menu.Item>
-      <Menu.Item
-        leftSection={<CiGrid2H />}
-        rightSection={
-          settings.collectionView === 'compact' && <IoMdCheckmark />
-        }
-        onClick={() => updateSetting('collectionView', 'compact')}
-        closeMenuOnClick={false}
-      >
-        Compact
-      </Menu.Item>
-    </Fragment>
+    <FilterSelect
+      label="Collection view"
+      value={settings.collectionView}
+      options={VIEW_OPTIONS}
+      onChange={(view) => updateSetting('collectionView', view)}
+    />
   );
 }
 

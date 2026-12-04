@@ -41,7 +41,13 @@ export default function SearchPreviewPanel(props: Props) {
       query: props.query,
       urlType: props.urlType ?? undefined,
     });
-  const urls = data?.urls ?? [];
+  // Compact preview rows render URL metadata — annotation hits (no title or
+  // image) are left to the full search page
+  const urls =
+    (data?.results ?? []).filter(
+      (result): result is Extract<typeof result, { cardType: 'URL' }> =>
+        result.cardType === 'URL',
+    ) ?? [];
 
   const params = new URLSearchParams({ query: props.seeMoreQuery });
   if (props.urlType) params.set('urlType', props.urlType);

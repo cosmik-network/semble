@@ -21,7 +21,9 @@ import {
 } from '@/api-client';
 
 import { Fragment } from 'react';
+import clsx from 'clsx';
 import styles from '../../../feeds/components/feedActivityStatus/FeedActivityStatus.module.css';
+import unreadStyles from './NotificationActivityStatus.module.css';
 import { getRelativeTime } from '@/lib/utils/time';
 import { getRecordKey } from '@/lib/utils/atproto';
 import { sanitizeText } from '@/lib/utils/text';
@@ -42,7 +44,9 @@ interface Props {
   followButton?: React.ReactNode;
   note?: string;
   iconColor?: string;
-  mentionSource?: 'NOTE' | 'CONNECTION' | 'COLLECTION';
+  mentionSource?: 'NOTE' | 'CONNECTION' | 'COLLECTION' | 'ANNOTATION';
+  isAnnotation?: boolean;
+  unread?: boolean;
 }
 
 export default function NotificationActivityStatus(props: Props) {
@@ -58,6 +62,7 @@ export default function NotificationActivityStatus(props: Props) {
       collections.length,
     );
     const remainingCount = collections.length - MAX_DISPLAYED;
+    const cardNoun = props.isAnnotation ? 'annotation' : 'card';
 
     const userName = (
       <Group
@@ -79,10 +84,14 @@ export default function NotificationActivityStatus(props: Props) {
           <Fragment>
             {userName}{' '}
             {collections.length === 0 ? (
-              <Text span>added your card to their library</Text>
+              <Text span>
+                {props.isAnnotation
+                  ? 'added your annotation to their library'
+                  : 'added your card to their library'}
+              </Text>
             ) : (
               <Fragment>
-                <Text span>added your card to </Text>
+                <Text span>added your {cardNoun} to </Text>
                 {renderCollections(
                   displayedCollections,
                   remainingCollections,
@@ -134,10 +143,16 @@ export default function NotificationActivityStatus(props: Props) {
           <Fragment>
             {userName}{' '}
             {collections.length === 0 ? (
-              <Text span>added to library</Text>
+              <Text span>
+                {props.isAnnotation
+                  ? 'added an annotation to their library'
+                  : 'added to library'}
+              </Text>
             ) : (
               <Fragment>
-                <Text span>added to </Text>
+                <Text span>
+                  {props.isAnnotation ? 'added an annotation to ' : 'added to '}
+                </Text>
                 {renderCollections(
                   displayedCollections,
                   remainingCollections,
@@ -152,10 +167,16 @@ export default function NotificationActivityStatus(props: Props) {
           <Fragment>
             {userName}{' '}
             {collections.length === 0 ? (
-              <Text span>added a card to your collection</Text>
+              <Text span>
+                added {props.isAnnotation ? 'an annotation' : 'a card'} to your
+                collection
+              </Text>
             ) : (
               <Fragment>
-                <Text span>added a card to </Text>
+                <Text span>
+                  added {props.isAnnotation ? 'an annotation' : 'a card'}{' '}
+                  to{' '}
+                </Text>
                 {renderCollections(
                   displayedCollections,
                   remainingCollections,
@@ -174,7 +195,9 @@ export default function NotificationActivityStatus(props: Props) {
                 ? 'mentioned you in a connection'
                 : props.mentionSource === 'COLLECTION'
                   ? 'mentioned you in a collection'
-                  : 'mentioned you in a note'}
+                  : props.mentionSource === 'ANNOTATION'
+                    ? 'mentioned you in an annotation'
+                    : 'mentioned you in a note'}
             </Text>
           </Fragment>
         );
@@ -218,6 +241,24 @@ export default function NotificationActivityStatus(props: Props) {
         return (
           <Fragment>
             {userName} <Text span>connected your collection</Text>
+          </Fragment>
+        );
+      case NotificationType.USER_CONNECTED_YOUR_ANNOTATION:
+        return (
+          <Fragment>
+            {userName} <Text span>connected an annotation in your library</Text>
+          </Fragment>
+        );
+      case NotificationType.USER_ANNOTATED_YOUR_URL:
+        return (
+          <Fragment>
+            {userName} <Text span>annotated a link in your library</Text>
+          </Fragment>
+        );
+      case NotificationType.SUBSCRIBED_USER_ANNOTATED_URL:
+        return (
+          <Fragment>
+            {userName} <Text span>annotated a passage</Text>
           </Fragment>
         );
       case NotificationType.SUBSCRIBED_USER_MADE_CONNECTION:
@@ -323,62 +364,69 @@ export default function NotificationActivityStatus(props: Props) {
   );
 
   return (
-    <Card p={0} className={styles.root} radius={'lg'}>
-      <Stack gap={'xs'} p={'xs'}>
-        <Group gap={'xs'} justify="space-between" wrap="nowrap">
-          <Group gap={'xs'} align="center" wrap="nowrap">
-            <Box
-              pos="relative"
-              style={{ display: 'inline-block', flexShrink: 0 }}
-            >
-              <LinkAvatar
-                href={`/profile/${props.user.handle}`}
-                src={props.user.avatarUrl?.replace(
-                  'avatar',
-                  'avatar_thumbnail',
+    <Box pos="relative">
+      <Card
+        p={0}
+        className={clsx(styles.root, props.unread && unreadStyles.unread)}
+        radius={'lg'}
+      >
+        <Stack gap={'xs'} p={'xs'}>
+          <Group gap={'xs'} justify="space-between" wrap="nowrap">
+            <Group gap={'xs'} align="center" wrap="nowrap">
+              <Box
+                pos="relative"
+                style={{ display: 'inline-block', flexShrink: 0 }}
+              >
+                <LinkAvatar
+                  href={`/profile/${props.user.handle}`}
+                  src={props.user.avatarUrl?.replace(
+                    'avatar',
+                    'avatar_thumbnail',
+                  )}
+                  alt={`${props.user.name}'s' avatar`}
+                />
+                {typeIcon && (
+                  <ThemeIcon
+                    size={20}
+                    radius="xl"
+                    pos="absolute"
+                    bottom={-4}
+                    right={-5}
+                    color={props.iconColor}
+                    style={{
+                      border:
+                        '2px solid light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-4))',
+                    }}
+                  >
+                    {typeIcon}
+                  </ThemeIcon>
                 )}
-                alt={`${props.user.name}'s' avatar`}
-              />
-              {typeIcon && (
-                <ThemeIcon
-                  size={20}
-                  radius="xl"
-                  pos="absolute"
-                  bottom={-4}
-                  right={-5}
-                  color={props.iconColor}
-                  style={{
-                    border:
-                      '2px solid light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-4))',
-                  }}
-                >
-                  {typeIcon}
-                </ThemeIcon>
-              )}
-            </Box>
+              </Box>
 
-            <Text fw={500}>
-              {getActivityText()}
-              <Text fz={'sm'} fw={600} c={'gray'} display={'block'} span>
-                {time}
+              <Text fw={500}>
+                {getActivityText()}
+                <Text fz={'sm'} fw={600} c={'gray'} display={'block'} span>
+                  {time}
+                </Text>
               </Text>
-            </Text>
+            </Group>
+            <Box style={{ flexShrink: 0 }}>{props.followButton}</Box>
           </Group>
-          <Box style={{ flexShrink: 0 }}>{props.followButton}</Box>
-        </Group>
-        {props.note && (
-          <Spoiler
-            showLabel={'Read more'}
-            hideLabel={'See less'}
-            maxHeight={100}
-          >
-            <RichTextRenderer
-              text={props.note}
-              textProps={{ fw: 500, fs: 'italic', c: 'gray' }}
-            />
-          </Spoiler>
-        )}
-      </Stack>
-    </Card>
+          {props.note && (
+            <Spoiler
+              showLabel={'Read more'}
+              hideLabel={'See less'}
+              maxHeight={100}
+            >
+              <RichTextRenderer
+                text={props.note}
+                textProps={{ fw: 500, fs: 'italic', c: 'gray' }}
+              />
+            </Spoiler>
+          )}
+        </Stack>
+      </Card>
+      {props.unread && <span className={unreadStyles.newTag}>New</span>}
+    </Box>
   );
 }

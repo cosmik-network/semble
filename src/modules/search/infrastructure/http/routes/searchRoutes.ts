@@ -1,5 +1,5 @@
 import { IRouter } from 'express';
-import { GetSimilarUrlsForUrlController } from '../controllers/GetSimilarUrlsForUrlController';
+import { GetSimilarCardsForUrlController } from '../controllers/GetSimilarCardsForUrlController';
 import { SearchBskyPostsForUrlController } from '../controllers/SearchBskyPostsForUrlController';
 import { SemanticSearchUrlsController } from '../controllers/SemanticSearchUrlsController';
 import { RecommendedCardsController } from '../controllers/RecommendedCardsController';
@@ -15,7 +15,7 @@ import { validateQuery } from '../../../../../shared/infrastructure/http/middlew
 export function registerSearchRoutes(
   app: IRouter,
   authMiddleware: AuthMiddleware,
-  getSimilarUrlsForUrlController: GetSimilarUrlsForUrlController,
+  getSimilarCardsForUrlController: GetSimilarCardsForUrlController,
   searchBskyPostsForUrlController: SearchBskyPostsForUrlController,
   semanticSearchUrlsController: SemanticSearchUrlsController,
   searchAtProtoAccountsController: SearchAtProtoAccountsController,
@@ -28,7 +28,7 @@ export function registerSearchRoutes(
     routes.search.similarUrls.path,
     authMiddleware.optionalAuth(),
     validateQuery(searchContract.similarUrls.query),
-    (req, res) => getSimilarUrlsForUrlController.execute(req, res),
+    (req, res) => getSimilarCardsForUrlController.execute(req, res),
   );
 
   app.get(

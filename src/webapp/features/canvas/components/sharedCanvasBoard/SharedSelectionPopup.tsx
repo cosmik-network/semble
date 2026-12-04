@@ -1,11 +1,11 @@
 import { useValue, type Computed } from 'tldraw';
-import { getSembleHref } from '@/lib/utils/link';
 import type { PopupCard } from '../../controller/popupCard';
 import useCanvasLink from '../../lib/queries/useCanvasLink';
 import BoardPopup from '../boardPopup/BoardPopup';
 import {
   MediaButton,
   OpenPageButton,
+  pageHref,
   usePopupPosition,
 } from '../selectionPopup/SelectionPopup';
 
@@ -38,7 +38,7 @@ function LinkPopup(props: { card: PopupCard }) {
   return (
     <BoardPopup position={position}>
       <MediaButton cardId={props.card.id} link={link} />
-      <OpenPageButton href={getSembleHref(props.card.url)} />
+      <OpenPageButton href={pageHref(props.card.url, link)} />
     </BoardPopup>
   );
 }

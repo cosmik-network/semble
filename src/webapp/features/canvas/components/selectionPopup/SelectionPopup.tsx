@@ -7,7 +7,12 @@ import { MdOpenInNew } from 'react-icons/md';
 import { TbPlugConnected, TbTopologyStar3 } from 'react-icons/tb';
 import { useState } from 'react';
 import { useEditor, useValue, type Computed, type TLShapeId } from 'tldraw';
-import { getSembleHref } from '@/lib/utils/link';
+import {
+  getAnnotationHref,
+  getSembleHref,
+  isAnnotationPage,
+} from '@/lib/utils/link';
+import type { LinkInfo } from '../../server/canvasServer';
 import type { LinkSeed } from '../../controller/linkSeed';
 import type { PopupCard } from '../../controller/popupCard';
 import {
@@ -85,21 +90,35 @@ function CollectionPopup(props: CollectionPopupProps) {
   );
 }
 
-function SaveButton(props: { saved: boolean; onClick(): void }) {
+function SaveButton(props: {
+  saved: boolean;
+  disabled?: boolean;
+  onClick(): void;
+}) {
   const label = props.saved ? 'Update' : 'Save';
   return (
     <Tooltip label={label} withArrow withinPortal={false}>
-      <ActionIcon {...ICON_PROPS} aria-label={label} onClick={props.onClick}>
+      <ActionIcon
+        {...ICON_PROPS}
+        aria-label={label}
+        disabled={props.disabled}
+        onClick={props.onClick}
+      >
         {props.saved ? <IoMdCheckmark size={16} /> : <FiPlus size={16} />}
       </ActionIcon>
     </Tooltip>
   );
 }
 
-function ConnectButton(props: { onClick(): void }) {
+function ConnectButton(props: { disabled?: boolean; onClick(): void }) {
   return (
     <Tooltip label="Connect" withArrow withinPortal={false}>
-      <ActionIcon {...ICON_PROPS} aria-label="Connect" onClick={props.onClick}>
+      <ActionIcon
+        {...ICON_PROPS}
+        aria-label="Connect"
+        disabled={props.disabled}
+        onClick={props.onClick}
+      >
         <TbPlugConnected size={16} />
       </ActionIcon>
     </Tooltip>
@@ -184,11 +203,17 @@ function LinkPopup(props: PopupProps) {
 
   const open = (kind: CardModalKind) => () =>
     props.onOpen(kind, props.card.url);
+  // Its modals need the annotation itself
+  const loading = isAnnotationPage(props.card.url) && !link?.annotation;
 
   return (
     <BoardPopup position={position}>
-      <SaveButton saved={!!link?.saved} onClick={open('save')} />
-      <ConnectButton onClick={open('connect')} />
+      <SaveButton
+        saved={!!link?.saved}
+        disabled={loading}
+        onClick={open('save')}
+      />
+      <ConnectButton disabled={loading} onClick={open('connect')} />
       <MediaButton cardId={props.card.id} link={link} />
       {unplaced > 0 && (
         <Tooltip label={placeMoreLabel} withArrow withinPortal={false}>
@@ -202,7 +227,13 @@ function LinkPopup(props: PopupProps) {
           </ActionIcon>
         </Tooltip>
       )}
-      <OpenPageButton href={getSembleHref(props.card.url)} />
+      <OpenPageButton href={pageHref(props.card.url, link)} />
     </BoardPopup>
   );
 }
+
+// An annotation's page is on Semble already
+export const pageHref = (url: string, link: LinkInfo | undefined) =>
+  link?.annotation
+    ? getAnnotationHref(link.annotation.cid)
+    : getSembleHref(url);

@@ -11,9 +11,7 @@ describe('getEmbedSource', () => {
     );
     expect(sourceOf('https://open.spotify.com/track/abc123')).toBe('spotify');
     expect(sourceOf('https://soundcloud.com/artist/track')).toBe('soundcloud');
-    expect(sourceOf('https://artist.bandcamp.com/album/name')).toBe(
-      'bandcamp',
-    );
+    expect(sourceOf('https://artist.bandcamp.com/album/name')).toBe('bandcamp');
   });
 
   it('returns null for non-iframe links', () => {

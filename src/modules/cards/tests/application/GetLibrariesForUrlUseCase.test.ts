@@ -374,10 +374,23 @@ describe('GetLibrariesForUrlUseCase', () => {
         getBatchUrlStats: jest.fn(),
         getUsersForUrls: jest.fn(),
         getUrlsSavedByUser: jest.fn(),
+        getUrlTypes: jest.fn().mockResolvedValue(new Map()),
+        getAnnotationCardsByPassages: jest.fn().mockResolvedValue(new Map()),
+        searchAnnotations: jest
+          .fn()
+          .mockResolvedValue({ items: [], totalCount: 0, hasMore: false }),
         getBatchUserActivityStats: jest.fn(),
         searchUrls: jest.fn(),
         getProfileCardStats: jest.fn(),
         getBatchLatestCardCreatedAt: jest.fn(),
+        getAnnotationsForUrl: jest.fn(),
+        getAnnotationCardById: jest.fn().mockResolvedValue(null),
+        getBatchAnnotationCardViews: jest.fn().mockResolvedValue(new Map()),
+        getMatchingAnnotationCardIds: jest.fn().mockResolvedValue([]),
+        getNotesForAnnotation: jest.fn(),
+        getLibrariesForAnnotation: jest.fn(),
+        getCardUrlsByIds: jest.fn().mockResolvedValue(new Map()),
+        getAnnotationPassageByCid: jest.fn().mockResolvedValue(null),
       };
 
       const errorUseCase = new GetLibrariesForUrlUseCase(

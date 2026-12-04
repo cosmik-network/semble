@@ -323,10 +323,12 @@ export const createExpressApp = async (
       services.authMiddleware,
       // Card controllers
       controllers.addUrlToLibraryController,
+      controllers.addAnnotationToLibraryController,
       controllers.addCardToLibraryController,
       controllers.addCardToCollectionController,
       controllers.updateNoteCardController,
       controllers.updateUrlCardAssociationsController,
+      controllers.updateAnnotationAssociationsController,
       controllers.removeCardFromLibraryController,
       controllers.removeCardFromCollectionController,
       controllers.getUrlMetadataController,
@@ -335,8 +337,13 @@ export const createExpressApp = async (
       controllers.getMyUrlCardsController,
       controllers.getUserUrlCardsController,
       controllers.getUrlStatusForMyLibraryController,
+      controllers.getAnnotationStatusForMyLibraryController,
       controllers.getLibrariesForUrlController,
       controllers.getNoteCardsForUrlController,
+      controllers.getAnnotationsForUrlController,
+      controllers.getAnnotationController,
+      controllers.getNotesForAnnotationController,
+      controllers.getLibrariesForAnnotationController,
       controllers.searchUrlsController,
       controllers.getBatchUrlStatsController,
       // Collection controllers
@@ -348,6 +355,7 @@ export const createExpressApp = async (
       controllers.getMyCollectionsController,
       controllers.getCollectionsController,
       controllers.getCollectionsForUrlController,
+      controllers.getCollectionsForAnnotationController,
       controllers.getRecommendedCollectionsForUrlController,
       controllers.searchCollectionsController,
       controllers.getOpenCollectionsWithContributorController,
@@ -364,6 +372,7 @@ export const createExpressApp = async (
       controllers.deleteConnectionController,
       controllers.getConnectionsController,
       controllers.getConnectionsForUrlController,
+      controllers.getConnectionsForAnnotationController,
     );
 
     registerTagRoutes(
@@ -397,7 +406,7 @@ export const createExpressApp = async (
     registerSearchRoutes(
       router,
       services.authMiddleware,
-      controllers.getSimilarUrlsForUrlController,
+      controllers.getSimilarCardsForUrlController,
       controllers.searchBskyPostsForUrlController,
       controllers.semanticSearchUrlsController,
       controllers.searchAtProtoAccountsController,

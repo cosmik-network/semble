@@ -42,6 +42,20 @@ export const collectionKeys = {
       sortOrder,
     ] as const,
   bySembleUrl: (url: string) => [...collectionKeys.all(), url],
+  forAnnotation: (
+    url: string,
+    exact: string,
+    limit?: number,
+    sortBy?: CollectionSortField,
+  ) =>
+    [
+      ...collectionKeys.all(),
+      'forAnnotation',
+      url,
+      exact,
+      limit,
+      sortBy,
+    ] as const,
   recommended: (urls: string[]) =>
     [...collectionKeys.all(), 'recommended', ...urls] as const,
   recommendedForUrl: (url: string, limit?: number) =>
@@ -53,6 +67,7 @@ export const collectionKeys = {
     sortOrder?: SortOrder,
     query?: string,
     urlType?: UrlType,
+    cardTypes?: ('URL' | 'ANNOTATION')[],
   ) => [
     ...collectionKeys.all(),
     'infinite',
@@ -62,5 +77,6 @@ export const collectionKeys = {
     sortOrder,
     query,
     urlType,
+    cardTypes,
   ],
 };

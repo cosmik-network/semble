@@ -1,7 +1,7 @@
 'use client';
 
 import { ActionIcon, Card, CloseButton, Group, TextInput } from '@mantine/core';
-import { IoSearch } from 'react-icons/io5';
+import { IoArrowForward, IoSearch } from 'react-icons/io5';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { track } from '@vercel/analytics';
@@ -50,7 +50,7 @@ export default function SearchBar(props: Props) {
   };
 
   return (
-    <Card pr="6" py="6" radius="lg" w="100%" withBorder>
+    <Card p={6} radius="xl" w="100%" withBorder>
       <form
         role="search"
         onSubmit={(e) => {
@@ -63,15 +63,18 @@ export default function SearchBar(props: Props) {
             ref={inputRef}
             aria-label="Search"
             variant="unstyled"
+            enterKeyHint="search"
+            leftSection={<IoSearch size={16} />}
+            leftSectionPointerEvents="none"
             placeholder={getPlaceholderText()}
             flex={1}
-            size="md"
+            size="sm"
             value={search}
             onChange={(e) => setSearch(e.currentTarget.value)}
             rightSection={
               <CloseButton
                 radius="xl"
-                aria-label="Clear input"
+                aria-label="Clear search"
                 style={{ display: search ? undefined : 'none' }}
                 onMouseDown={(e) => {
                   e.preventDefault(); // don't blur
@@ -85,7 +88,8 @@ export default function SearchBar(props: Props) {
           />
           <ActionIcon
             type="submit"
-            size="lg"
+            aria-label="Submit search"
+            size={32}
             radius="xl"
             disabled={!search}
             loading={isPending}
@@ -94,7 +98,7 @@ export default function SearchBar(props: Props) {
               posthog.capture('Search: search button clicked');
             }}
           >
-            <IoSearch size={20} />
+            <IoArrowForward size={16} />
           </ActionIcon>
         </Group>
       </form>

@@ -3,11 +3,15 @@ import {
   TokenRefreshError,
   TokenRevokedError,
 } from '@atproto/oauth-client-node';
-import { AuthenticationError } from 'src/shared/core/AuthenticationError';
+import {
+  AuthenticationError,
+  PdsScopeMissingError,
+} from 'src/shared/core/AuthenticationError';
 import {
   describePdsAuthFailure,
   errorClassName,
   isTerminalSessionError,
+  toPdsScopeMissingError,
 } from '../../infrastructure/services/pdsAuthFailure';
 
 const sub = 'did:plc:pdsauthfailuretest';
@@ -103,5 +107,41 @@ describe('requiresReauth', () => {
     ['a network failure', new TypeError('fetch failed'), false],
   ])('%s -> %s', (_name, error, expected) => {
     expect(describePdsAuthFailure(error).requiresReauth).toBe(expected);
+  });
+});
+
+describe('toPdsScopeMissingError', () => {
+  const scope = 'repo:network.cosmik.local.annotation?action=create';
+
+  // How the rejection actually reaches a publisher's catch block: the PDS's
+  // ScopeMissingError flattened into a plain Error carrying its message
+  it('maps a plain Error with the PDS message to PdsScopeMissingError', () => {
+    const result = toPdsScopeMissingError(
+      new Error(`Missing required scope "${scope}"`),
+    );
+
+    expect(result).toBeInstanceOf(PdsScopeMissingError);
+    expect(result?.message).toBe(`Missing required scope "${scope}"`);
+    expect(result?.scope).toBe(scope);
+  });
+
+  it('detects the rejection nested in a cause chain', () => {
+    const result = toPdsScopeMissingError(
+      new Error('createRecord failed', {
+        cause: new Error(`Missing required scope "${scope}"`),
+      }),
+    );
+
+    expect(result).toBeInstanceOf(PdsScopeMissingError);
+    expect(result?.scope).toBe(scope);
+  });
+
+  it('returns undefined for unrelated errors', () => {
+    expect(
+      toPdsScopeMissingError(new Error('Record is invalid')),
+    ).toBeUndefined();
+    expect(
+      toPdsScopeMissingError(new TypeError('fetch failed')),
+    ).toBeUndefined();
   });
 });

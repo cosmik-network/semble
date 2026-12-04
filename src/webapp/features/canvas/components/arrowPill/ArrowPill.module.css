@@ -14,11 +14,9 @@
   left: 50%;
   transform: translateX(-50%);
   width: 260px;
+  padding: var(--mantine-spacing-xs);
   border-radius: var(--mantine-radius-md);
   box-shadow: var(--mantine-shadow-sm);
-}
-
-.note > :global(.mantine-Card-root) {
   background-color: var(--mantine-color-body);
   border: 1px solid
     light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));

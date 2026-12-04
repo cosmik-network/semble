@@ -1,5 +1,5 @@
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
-import { getSimilarUrlsForUrl } from '../dal';
+import { getSimilarCardsForUrl } from '../dal';
 import { sembleKeys } from '../sembleKeys';
 import { UrlType } from '@semble/types';
 
@@ -8,6 +8,7 @@ interface Props {
   limit?: number;
   threshold?: number;
   urlType?: UrlType;
+  cardType?: 'URL' | 'ANNOTATION';
 }
 
 export default function useSimilarCards(props: Props) {
@@ -18,14 +19,16 @@ export default function useSimilarCards(props: Props) {
       props.url,
       props.limit,
       props.urlType,
+      props.cardType,
     ),
     initialPageParam: 1,
     queryFn: ({ pageParam = 1 }) => {
-      return getSimilarUrlsForUrl(props.url, {
+      return getSimilarCardsForUrl(props.url, {
         page: pageParam,
         limit,
         ...(props.threshold && { threshold: props.threshold }),
         urlType: props.urlType,
+        cardType: props.cardType,
       });
     },
     getNextPageParam: (lastPage) => {

@@ -13,6 +13,7 @@ import { feedKeys } from '@/features/feeds/lib/feedKeys';
 import { profileKeys } from '@/features/profile/lib/profileKeys';
 import { tagKeys } from '@/features/tags/lib/tagKeys';
 import { connectionKeys } from './connectionKeys';
+import { ConnectionEndpoint, endpointUrl } from './connectionEndpoint';
 
 function invalidateUrlMetadataWithStats(queryClient: QueryClient) {
   queryClient.invalidateQueries({
@@ -39,11 +40,18 @@ function invalidateCanvasConnection(
 }
 
 // Shared by the webapp's mutations and the canvas, which calls the server
-// itself
+// itself. CARD endpoints carry no URL, so the URL-keyed invalidations below
+// are skipped for them — the blanket invalidations above still fire.
 export function invalidateAfterConnectionCreated(
   queryClient: QueryClient,
-  variables: { sourceUrl: string; targetUrl: string },
+  variables: { source: ConnectionEndpoint; target: ConnectionEndpoint },
 ) {
+  const sourceUrl = endpointUrl(variables.source);
+  const targetUrl = endpointUrl(variables.target);
+  const urls = [sourceUrl, targetUrl].filter(
+    (url): url is string => url !== undefined,
+  );
+
   // Invalidate all connection queries
   queryClient.invalidateQueries({ queryKey: connectionKeys.all() });
   // Invalidate all feed queries so the new connection appears in feeds
@@ -55,23 +63,27 @@ export function invalidateAfterConnectionCreated(
     predicate: (query) => !isCanvasLinkQuery(query),
   });
   // Canvas boards draw it as an arrow, here and in other tabs
-  invalidateChangedLinks(queryClient, {
-    urls: [variables.sourceUrl, variables.targetUrl],
-  });
+  if (urls.length > 0) {
+    invalidateChangedLinks(queryClient, { urls });
+  }
   // Invalidate all collection queries so connection count updates in collection views
   queryClient.invalidateQueries({ queryKey: collectionKeys.all() });
   // Invalidate tag queries so tags typed in the connection note appear in autocomplete
   queryClient.invalidateQueries({ queryKey: tagKeys.all() });
 
   // Invalidate forward connections for source URL
-  queryClient.invalidateQueries({
-    queryKey: connectionKeys.forwardForUrl(variables.sourceUrl),
-  });
+  if (sourceUrl) {
+    queryClient.invalidateQueries({
+      queryKey: connectionKeys.forwardForUrl(sourceUrl),
+    });
+  }
 
   // Invalidate backward connections for target URL
-  queryClient.invalidateQueries({
-    queryKey: connectionKeys.backwardForUrl(variables.targetUrl),
-  });
+  if (targetUrl) {
+    queryClient.invalidateQueries({
+      queryKey: connectionKeys.backwardForUrl(targetUrl),
+    });
+  }
 
   // Invalidate all profile queries with stats to update connectionCount in ProfileTabs
   queryClient.invalidateQueries({
@@ -79,16 +91,13 @@ export function invalidateAfterConnectionCreated(
   });
 
   // Invalidate URL metadata with stats for both source and target URLs to update tab counts
-  queryClient.invalidateQueries({
-    queryKey: cardKeys.urlMetadata(variables.sourceUrl, {
-      includeStats: true,
-    }),
-  });
-  queryClient.invalidateQueries({
-    queryKey: cardKeys.urlMetadata(variables.targetUrl, {
-      includeStats: true,
-    }),
-  });
+  for (const url of urls) {
+    queryClient.invalidateQueries({
+      queryKey: cardKeys.urlMetadata(url, {
+        includeStats: true,
+      }),
+    });
+  }
 }
 
 export function invalidateAfterConnectionDeleted(

@@ -1,5 +1,5 @@
 import { createSembleClient } from '@/services/client.apiClient';
-import { UrlType } from '@semble/types';
+import { CardTypeFilter, UrlType } from '@semble/types';
 import { cache } from 'react';
 
 interface PageParams {
@@ -11,6 +11,7 @@ interface SemanticSearchParams extends PageParams {
   threshold?: number;
   urlType?: UrlType;
   userId?: string;
+  cardType?: CardTypeFilter;
 }
 
 interface ProfileSearchParams extends PageParams {
@@ -27,6 +28,7 @@ export const semanticSearchUrls = cache(
       threshold: params?.threshold,
       urlType: params?.urlType,
       identifier: params?.userId,
+      cardType: params?.cardType,
     });
 
     return response;

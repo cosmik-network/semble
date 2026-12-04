@@ -21,12 +21,13 @@ import {
 import { useDebouncedValue } from '@mantine/hooks';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { BiLink, BiPlus } from 'react-icons/bi';
-import type { Collection } from '@semble/types';
+import type { AnnotationCard, Collection } from '@semble/types';
 import { getCollectionPageUrl } from '@/lib/utils/link';
 import { getRecordKey } from '@/lib/utils/atproto';
 import { useScrollFade } from '@/hooks/useScrollFade';
 import { linkKey } from '@/features/canvas/model/linkCards';
 import UrlOptionRow from '@/features/cards/components/urlOptionRow/UrlOptionRow';
+import AnnotationOptionRow from '@/features/cards/components/annotationOptionRow/AnnotationOptionRow';
 import useScopedLinkSearch from '@/features/cards/lib/queries/useScopedLinkSearch';
 import CreateCollectionDrawer from '@/features/collections/components/createCollectionDrawer/CreateCollectionDrawer';
 import CollectionOptionRow from '@/features/collections/components/collectionOptionRow/CollectionOptionRow';
@@ -50,6 +51,8 @@ const NOUNS: Record<SearchKind, [string, string]> = {
 const VIEWPORT_MARGIN = 8;
 // The create row's option value; no URL can look like it
 const CREATE_COLLECTION = 'create-collection';
+// Annotation option values, resolved back to the card on submit
+const ANNOTATION_OPTION_PREFIX = 'annotation:';
 
 // How close to the end of the list the next page starts loading
 const LOAD_MORE_DISTANCE = 120;
@@ -134,6 +137,17 @@ interface Props {
     method?: ConnectionLinkInputMethod,
     inLibrary?: boolean,
   ) => void;
+  /**
+   * With allowAnnotations, annotation cards become selectable options and
+   * land here instead of onUrlSelect.
+   */
+  onAnnotationSelect?: (
+    annotation: AnnotationCard,
+    method?: ConnectionLinkInputMethod,
+    inLibrary?: boolean,
+  ) => void;
+  /** Include annotation cards in card results */
+  allowAnnotations?: boolean;
   onUrlClear?: () => void;
   onInputChange?: (rawValue: string) => void;
   /**
@@ -182,7 +196,14 @@ export default function UrlSearchInput(props: Props) {
     null,
   );
   const isOpen = combobox.dropdownOpened;
-  const links = useScopedLinkSearch(scope, query, isOpen && kind === 'cards');
+  const canPickAnnotations =
+    !!props.allowAnnotations && !!props.onAnnotationSelect;
+  const links = useScopedLinkSearch(
+    scope,
+    query,
+    isOpen && kind === 'cards',
+    canPickAnnotations,
+  );
   const collections = useScopedCollectionSearch(
     scope,
     query,
@@ -193,6 +214,8 @@ export default function UrlSearchInput(props: Props) {
   const messages = SEARCH_MESSAGES[scope];
 
   const linkResults = kind === 'cards' ? (links.data ?? []) : [];
+  const annotationResults =
+    kind === 'cards' && canPickAnnotations ? (links.annotations ?? []) : [];
   const collectionResults = (
     kind === 'collections' ? collections.collections : []
   ).flatMap((collection) => {
@@ -211,6 +234,7 @@ export default function UrlSearchInput(props: Props) {
   const resultKeys = [
     ...linkResults.map((link) => link.url),
     ...collectionResults.map((result) => result.url),
+    ...annotationResults.map((result) => result.annotation.id),
   ].join(' ');
   // A link no result is for can still be added as it is
   const linkToAdd =
@@ -257,6 +281,7 @@ export default function UrlSearchInput(props: Props) {
     query,
     linkResults[0]?.url,
     collectionResults[0]?.url,
+    annotationResults[0]?.annotation.id,
   ].join(' ');
 
   // New results start unselected so arrow down begins at the top; with a
@@ -325,6 +350,23 @@ export default function UrlSearchInput(props: Props) {
   const handleOptionSubmit = (url: string) => {
     if (url === CREATE_COLLECTION) {
       setNewCollectionName(inputValue.trim());
+      combobox.closeDropdown();
+      return;
+    }
+    if (url.startsWith(ANNOTATION_OPTION_PREFIX)) {
+      const id = url.slice(ANNOTATION_OPTION_PREFIX.length);
+      const result = annotationResults.find(
+        (candidate) => candidate.annotation.id === id,
+      );
+      if (result) {
+        props.onAnnotationSelect?.(
+          result.annotation,
+          result.isRecent ? 'recent_card' : 'search_card',
+          result.inLibrary,
+        );
+      }
+      setInputValue('');
+      setConfirmedUrl(null);
       combobox.closeDropdown();
       return;
     }
@@ -416,7 +458,8 @@ export default function UrlSearchInput(props: Props) {
   // What a screen reader hears as results land; quiet until there's a query
   const statusMessage = () => {
     if (!isOpen || !query) return '';
-    const count = linkResults.length + collectionResults.length;
+    const count =
+      linkResults.length + collectionResults.length + annotationResults.length;
     const failedMore = active.isFetchNextPageError
       ? ". Couldn't load more"
       : '';
@@ -590,6 +633,14 @@ export default function UrlSearchInput(props: Props) {
                   title={link.title}
                   imageUrl={link.imageUrl}
                 />
+              </Combobox.Option>
+            ))}
+            {annotationResults.map(({ annotation }) => (
+              <Combobox.Option
+                key={annotation.id}
+                value={`${ANNOTATION_OPTION_PREFIX}${annotation.id}`}
+              >
+                <AnnotationOptionRow annotation={annotation} />
               </Combobox.Option>
             ))}
             {collectionResults.map((result) => (

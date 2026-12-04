@@ -176,24 +176,26 @@ export async function GET(request: NextRequest) {
             `[auth/me] Profile fetch failed with status: ${profileResponse.status}; and message: ${await profileResponse.text()}`,
           );
         }
-        // Clear cookies on auth failure
-        if (ENABLE_AUTH_LOGGING) {
+        // A 401 from the backend with a token it just validated as a
+        // cookie means the session is not repairable client-side. Any other
+        // status (400, 5xx) is not proof the session is dead — clear cookies
+        // only for the definitive case, or a backend blip logs the user out.
+        const sessionDead = profileResponse.status === 401;
+        if (ENABLE_AUTH_LOGGING && sessionDead) {
           console.log(
-            '[auth/me] Clearing cookies due to profile fetch failure',
+            '[auth/me] Clearing cookies due to profile fetch auth failure',
           );
         }
         const response = NextResponse.json<AuthResult>(
           {
             isAuth: false,
-            // A 401 from the backend with a token it just validated as a
-            // cookie means the session is not repairable client-side.
-            ...(profileResponse.status === 401
-              ? { reason: 'reauth_required' as const }
-              : {}),
+            ...(sessionDead ? { reason: 'reauth_required' as const } : {}),
           },
           { status: profileResponse.status },
         );
-        deleteAuthCookies(response);
+        if (sessionDead) {
+          deleteAuthCookies(response);
+        }
         return response;
       }
 

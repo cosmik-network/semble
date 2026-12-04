@@ -7,12 +7,18 @@ import {
   AppBskyFeedPost,
   type AppBskyFeedDefs,
 } from '@atproto/api';
-import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
+import {
+  detectUrlPlatform,
+  isAnnotationPage,
+  parseAnnotationPage,
+  SupportedPlatform,
+} from '@/lib/utils/link';
 import {
   getModerationReasonText,
   getPostModerationUI,
 } from '@/features/platforms/bluesky/lib/moderation';
 import type { User } from '@semble/types';
+import { annotationQuote } from '@/features/cards/lib/annotation';
 import type { LinkInfo } from '../server/canvasServer';
 
 export const LINK_CARD_TYPE = 'link-card';
@@ -58,9 +64,9 @@ export function linkKey(input: string): string | null {
   return isBareRoot && !trimmed.endsWith('/') ? `${trimmed}/` : trimmed;
 }
 
-// Copies of a link count once
-export function countLinks(store: Record<string, unknown>): number {
-  const urls = new Set<string>();
+// Links and annotations, with copies of one counted once
+export function countCards(store: Record<string, unknown>): number {
+  const cards = new Set<string>();
   for (const record of Object.values(store)) {
     const shape = record as {
       typeName?: string;
@@ -72,16 +78,20 @@ export function countLinks(store: Record<string, unknown>): number {
       shape.type === LINK_CARD_TYPE &&
       shape.props?.url
     ) {
-      urls.add(shape.props.url);
+      const annotation =
+        isAnnotationPage(shape.props.url) &&
+        parseAnnotationPage(shape.props.url);
+      cards.add(annotation ? `annotation:${annotation.cid}` : shape.props.url);
     }
   }
-  return urls.size;
+  return cards.size;
 }
 
 // Live embeds take clicks, load a page per card and change height as they
 // load, so the board shows a still of the platforms the webapp embeds
 export type LinkCardPreview =
   | { kind: 'plain' }
+  | { kind: 'annotation'; quote: string }
   | { kind: 'video'; imageUrl: string }
   | { kind: 'audio'; imageUrl: string; label: string }
   | {
@@ -204,6 +214,9 @@ const AUDIO_LABELS: Partial<Record<SupportedPlatform, string>> = {
 };
 
 function previewOf(link: LinkInfo): LinkCardPreview {
+  if (link.annotation) {
+    return { kind: 'annotation', quote: annotationQuote(link.annotation) };
+  }
   if (link.post) return postPreview(link.post);
   const platform = detectUrlPlatform(link.url).type;
   const imageUrl = link.metadata.imageUrl;
@@ -271,6 +284,7 @@ export interface LinkCardParts {
   titleLines: number;
   descriptionLines: number;
   postLines: number;
+  passageLines: number;
   image: boolean;
   // None without a note
   noteLines: number;
@@ -303,7 +317,10 @@ export function linkCardParts(
     titleLines:
       preview.kind === 'post'
         ? 0
-        : lines(link?.metadata.title, TITLE_FONT, textWidth, TITLE_LINES),
+        : preview.kind === 'annotation'
+          ? // The source row truncates it to one
+            Number(!!link?.metadata.title)
+          : lines(link?.metadata.title, TITLE_FONT, textWidth, TITLE_LINES),
     descriptionLines:
       preview.kind === 'plain'
         ? lines(
@@ -316,6 +333,11 @@ export function linkCardParts(
     postLines:
       preview.kind === 'post'
         ? lines(preview.text, POST_FONT, INNER_WIDTH, POST_LINES)
+        : 0,
+    passageLines:
+      preview.kind === 'annotation'
+        ? // In full: a board has no Read more
+          lines(preview.quote, DESCRIPTION_FONT, PASSAGE_WIDTH, Infinity)
         : 0,
     image,
     noteLines: note
@@ -367,6 +389,10 @@ const NOTE_GAP = 10;
 const NOTE_LINE = 22;
 export const NOTE_LINES = 4;
 const BY_ROW_HEIGHT = 20;
+// AnnotationSourceRow: a thumbnail beside the title and domain
+export const SOURCE_THUMB = 45;
+// The highlight's padding each side of every line it wraps to
+const PASSAGE_WIDTH = INNER_WIDTH - 3 * 2;
 
 function contentHeight(parts: LinkCardParts) {
   const titleHeight = TITLE_LINE * parts.titleLines;
@@ -379,6 +405,14 @@ function contentHeight(parts: LinkCardParts) {
         (preview.media ? PREVIEW_MARGIN + preview.media.height : 0) +
         (preview.quote ? PREVIEW_MARGIN + quoteHeight(preview.quote) : 0)
       );
+    }
+    case 'annotation': {
+      const source = Math.max(
+        parts.image ? SOURCE_THUMB : 0,
+        DESCRIPTION_LINE * parts.titleLines + DOMAIN_HEIGHT,
+      );
+      const passage = DESCRIPTION_LINE * parts.passageLines;
+      return passage ? passage + PREVIEW_MARGIN + source : source;
     }
     case 'video':
       return WIDE_IMAGE_HEIGHT + PREVIEW_MARGIN + DOMAIN_HEIGHT + titleHeight;
