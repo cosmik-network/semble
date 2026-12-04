@@ -8,5 +8,6 @@ export function unwrap<T>(res: { status: number; body: unknown }): T {
     res.status,
     body?.code,
     body?.details,
+    body?.scope,
   );
 }

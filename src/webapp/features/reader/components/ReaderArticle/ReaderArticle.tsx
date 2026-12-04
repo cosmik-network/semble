@@ -32,6 +32,7 @@ import { useScrollFade } from '@/hooks/useScrollFade';
 import useAddAnnotation from '@/features/cards/lib/mutations/useAddAnnotation';
 import useRemoveCardFromLibrary from '@/features/cards/lib/mutations/useRemoveCardFromLibrary';
 import { annotationQuote } from '@/features/cards/lib/annotation';
+import { isForbiddenApiError } from '@/api-client/errors';
 import { buildTextIndex, textRects } from '../../lib/anchorTextQuote';
 import {
   groupAnnotations,
@@ -484,8 +485,11 @@ export default function ReaderArticle(props: Props) {
           savedCid: saved.annotationCid,
         }));
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         updateIfStill(id, () => null);
+        // A scope rejection already gets the global reconnect prompt; a
+        // second "could not save" toast on top of it is noise.
+        if (isForbiddenApiError(error)) return;
         showError('Could not save annotation');
       });
   };

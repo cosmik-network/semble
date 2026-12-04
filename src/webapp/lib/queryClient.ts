@@ -6,6 +6,7 @@ import {
   environmentManager,
 } from '@tanstack/react-query';
 import {
+  isForbiddenApiError,
   isNotFoundApiError,
   isUnauthorizedApiError,
 } from '@/api-client/errors';
@@ -55,13 +56,21 @@ export function makeQueryClient(onError?: ErrorHandler) {
         staleTime: 60 * 1000,
         gcTime: 5 * 60 * 1000,
         refetchOnWindowFocus: false,
-        // 404 and 401 are definitive answers — retrying only doubles the
-        // round-trips before the error surfaces (and a retried 401 delays the
-        // logout redirect). Everything else still gets one retry.
+        // 404, 401 and 403 are definitive answers — retrying only doubles
+        // the round-trips before the error surfaces (and a retried 401
+        // delays the logout redirect, a retried 403 delays the reconnect
+        // prompt). Everything else still gets one retry.
         retry: (failureCount, error) =>
           !isNotFoundApiError(error) &&
           !isUnauthorizedApiError(error) &&
+          !isForbiddenApiError(error) &&
           failureCount < 1,
+      },
+      mutations: {
+        // Explicit even though it is the library default: a failed write
+        // must never silently re-fire (duplicate saves), and definitive
+        // auth failures (401/403) must surface their prompt immediately.
+        retry: false,
       },
       dehydrate: {
         // include pending queries in dehydration
