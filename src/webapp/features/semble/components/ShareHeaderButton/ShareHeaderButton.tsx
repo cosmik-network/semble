@@ -5,15 +5,34 @@ import { notifications } from '@mantine/notifications';
 import { useSearchParams } from 'next/navigation';
 import { MdIosShare } from 'react-icons/md';
 import { BiCopy } from 'react-icons/bi';
-import { getSembleHref } from '@/lib/utils/link';
+import { useQuery } from '@tanstack/react-query';
+import { getAnnotationPageUrl, getSembleHref } from '@/lib/utils/link';
+import { getAnnotation } from '@/features/cards/lib/dal';
+import { cardKeys } from '@/features/cards/lib/cardKeys';
 
-export default function ShareHeaderButton() {
+interface Props {
+  // On an annotation's page, which names it by cid rather than ?id=
+  annotationCid?: string;
+}
+
+export default function ShareHeaderButton(props: Props) {
   const searchParams = useSearchParams();
-  const rawId = searchParams.get('id');
+  const annotation = useQuery({
+    queryKey: cardKeys.annotation(props.annotationCid ?? ''),
+    queryFn: () => getAnnotation(props.annotationCid!),
+    enabled: !!props.annotationCid,
+  });
+  const rawId = props.annotationCid
+    ? annotation.data?.annotation?.url
+    : searchParams.get('id');
 
   if (!rawId) return null;
 
-  const shareLink = `${process.env.NEXT_PUBLIC_APP_URL}${getSembleHref(rawId)}`;
+  const isAnnotation = !!props.annotationCid;
+
+  const shareLink = props.annotationCid
+    ? getAnnotationPageUrl(props.annotationCid)
+    : `${process.env.NEXT_PUBLIC_APP_URL}${getSembleHref(rawId)}`;
 
   return (
     <Menu shadow="sm" position="bottom-end">
@@ -32,12 +51,14 @@ export default function ShareHeaderButton() {
               onClick={() => {
                 copy();
                 notifications.show({
-                  message: 'Link copied!',
+                  message: isAnnotation
+                    ? 'Source link copied!'
+                    : 'Original link copied!',
                   position: 'top-center',
                 });
               }}
             >
-              Copy link
+              {isAnnotation ? 'Copy source link' : 'Copy original link'}
             </Menu.Item>
           )}
         </CopyButton>
@@ -48,12 +69,14 @@ export default function ShareHeaderButton() {
               onClick={() => {
                 copy();
                 notifications.show({
-                  message: 'Semble link copied!',
+                  message: isAnnotation
+                    ? 'Annotation link copied!'
+                    : 'Semble page link copied!',
                   position: 'top-center',
                 });
               }}
             >
-              Copy Semble link
+              {isAnnotation ? 'Copy annotation link' : 'Copy Semble page link'}
             </Menu.Item>
           )}
         </CopyButton>

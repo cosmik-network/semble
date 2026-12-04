@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Container, Stack } from '@mantine/core';
 import AnnotationContainer from '@/features/annotation/containers/annotationContainer/AnnotationContainer';
 import { getAnnotation } from '@/features/cards/lib/dal';
 import { getDomain } from '@/lib/utils/link';
@@ -55,15 +54,11 @@ export default async function Page(props: Props) {
   }
 
   return (
-    <Container p={0} fluid>
-      <Stack gap={0}>
-        <AnnotationContainer
-          url={passage.url}
-          exact={passage.exact}
-          cid={cid}
-          viaCardId={viaCardId}
-        />
-      </Stack>
-    </Container>
+    <AnnotationContainer
+      url={passage.url}
+      exact={passage.exact}
+      cid={cid}
+      viaCardId={viaCardId}
+    />
   );
 }
