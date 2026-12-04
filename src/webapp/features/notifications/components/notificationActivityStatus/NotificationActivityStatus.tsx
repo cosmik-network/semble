@@ -86,7 +86,7 @@ export default function NotificationActivityStatus(props: Props) {
             {collections.length === 0 ? (
               <Text span>
                 {props.isAnnotation
-                  ? 'saved your annotation'
+                  ? 'added your annotation to their library'
                   : 'added your card to their library'}
               </Text>
             ) : (
@@ -145,7 +145,7 @@ export default function NotificationActivityStatus(props: Props) {
             {collections.length === 0 ? (
               <Text span>
                 {props.isAnnotation
-                  ? 'saved an annotation'
+                  ? 'added an annotation to their library'
                   : 'added to library'}
               </Text>
             ) : (
@@ -258,7 +258,7 @@ export default function NotificationActivityStatus(props: Props) {
       case NotificationType.SUBSCRIBED_USER_ANNOTATED_URL:
         return (
           <Fragment>
-            {userName} <Text span>annotated a link</Text>
+            {userName} <Text span>annotated a passage</Text>
           </Fragment>
         );
       case NotificationType.SUBSCRIBED_USER_MADE_CONNECTION:
