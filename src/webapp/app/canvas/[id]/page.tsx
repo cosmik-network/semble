@@ -6,8 +6,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface Props {
   params: Promise<{ id: string }>;
-  // A link's Semble page starts a new board; a collection's page adds the
-  // collection to any board
+  // A link's or a collection's page starts a new board, or is added to one
   searchParams: Promise<{ url?: string; collection?: string }>;
 }
 
