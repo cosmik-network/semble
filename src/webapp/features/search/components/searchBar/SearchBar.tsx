@@ -2,7 +2,6 @@
 
 import { ActionIcon, Card, CloseButton, Group, TextInput } from '@mantine/core';
 import { IoArrowForward, IoSearch } from 'react-icons/io5';
-import classes from './SearchBar.module.css';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { track } from '@vercel/analytics';
@@ -51,7 +50,7 @@ export default function SearchBar(props: Props) {
   };
 
   return (
-    <Card className={classes.root} p={6} radius="xl" w="100%" withBorder>
+    <Card p={6} radius="xl" w="100%" withBorder>
       <form
         role="search"
         onSubmit={(e) => {

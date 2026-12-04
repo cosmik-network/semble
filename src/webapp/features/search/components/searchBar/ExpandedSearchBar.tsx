@@ -13,7 +13,6 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { track } from '@vercel/analytics';
 import posthog from 'posthog-js';
-import classes from './SearchBar.module.css';
 
 type SearchType = 'cards' | 'collections' | 'profiles';
 
@@ -35,7 +34,7 @@ export default function ExpandedSearchBar() {
   };
 
   return (
-    <Card className={classes.root} p="xs" radius="xl" w="100%" withBorder>
+    <Card p="xs" radius="xl" w="100%" withBorder>
       <form
         role="search"
         onSubmit={(e) => {

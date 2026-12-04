@@ -1,7 +1,0 @@
-.root {
-  transition: border-color 150ms ease;
-
-  &:focus-within {
-    border-color: var(--mantine-primary-color-filled);
-  }
-}
