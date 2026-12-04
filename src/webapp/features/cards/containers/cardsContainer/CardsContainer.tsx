@@ -1,6 +1,6 @@
 'use client';
 
-import { CloseButton, Container, Group, Stack, TextInput } from '@mantine/core';
+import { Box, Container, Stack } from '@mantine/core';
 import { Suspense, useState } from 'react';
 import CardsContainerContent from '../cardsContainerContent/CardsContainerContent';
 import CardsContainerContentSkeleton from '../cardsContainerContent/Skeleton.CardsContainerContent';
@@ -11,7 +11,7 @@ import {
   CardFiltersTypeFilter,
   CardFiltersUncollectedToggle,
 } from '../../components/cardFilters/CardFilters';
-import { IoSearch } from 'react-icons/io5';
+import { FilterSearchRow } from '@/components/filterBar/FilterBar';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useSearchParams } from 'next/navigation';
 
@@ -28,30 +28,20 @@ export default function CardsContainer(props: Props) {
 
   return (
     <Container p={0} size={'xl'}>
-      <Group justify="space-between" gap="xs" px="xs" pt="xs">
-        <CardFiltersRoot>
-          <CardFiltersSortSelect />
-          <CardFiltersViewToggle />
-          <CardFiltersTypeFilter />
-          <CardFiltersUncollectedToggle />
-        </CardFiltersRoot>
-        <TextInput
-          variant="filled"
-          placeholder="Search..."
-          leftSection={<IoSearch />}
-          rightSection={
-            <CloseButton
-              aria-label="Clear input"
-              onClick={() => setSearch('')}
-              style={{ display: search ? undefined : 'none' }}
-            />
-          }
-          radius={'xl'}
+      <Box px="xs" pt="xs">
+        <FilterSearchRow
+          label="Search cards"
           value={search}
-          onChange={(e) => setSearch(e.currentTarget.value)}
-          w={160}
-        />
-      </Group>
+          onChange={setSearch}
+        >
+          <CardFiltersRoot>
+            <CardFiltersTypeFilter />
+            <CardFiltersSortSelect />
+            <CardFiltersUncollectedToggle />
+            <CardFiltersViewToggle />
+          </CardFiltersRoot>
+        </FilterSearchRow>
+      </Box>
 
       <Container p="xs" size="xl">
         <Stack>

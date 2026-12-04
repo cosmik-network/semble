@@ -1,6 +1,7 @@
 'use client';
 
-import { Group, Button, Popover, Menu } from '@mantine/core';
+import { LuHighlighter } from 'react-icons/lu';
+import { Group, Button, Popover } from '@mantine/core';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   createContext,
@@ -11,16 +12,21 @@ import {
   ReactNode,
   useOptimistic,
   useTransition,
-  Fragment,
 } from 'react';
 import { upperFirst } from '@mantine/hooks';
 import { CardSortField, UrlType } from '@semble/types';
 import { getUrlTypeIcon } from '@/lib/utils/icon';
-import { MdFilterList } from 'react-icons/md';
-import { BsGrid, BsHighlighter, BsListUl } from 'react-icons/bs';
+import { MdSort } from 'react-icons/md';
+import { BiCollection } from 'react-icons/bi';
+import { BsGrid, BsListUl } from 'react-icons/bs';
 import { CiGrid2H } from 'react-icons/ci';
 import { useSettings } from '@/providers/settings';
-import { IoMdCheckmark } from 'react-icons/io';
+import {
+  FilterBar,
+  FilterOption,
+  FilterSelect,
+  filterButtonProps,
+} from '@/components/filterBar/FilterBar';
 import { FaAsterisk } from 'react-icons/fa';
 
 /** Every filter these controls can express. All fields optional = "no filter". */
@@ -66,23 +72,32 @@ function resolveSortField(value: CardFilterState): CardSortField {
 // root
 interface RootProps {
   children: ReactNode;
-  /** Dropdown width. */
-  width?: number | string;
   /** Pass both to drive the filters from local state instead of the URL. */
   value?: CardFilterState;
   onChange?: (next: CardFilterState) => void;
 }
 
-function FiltersShell(props: { width?: number | string; children: ReactNode }) {
+function FiltersShell(props: { children: ReactNode }) {
+  const ctx = useFilterContext();
+  const hasFilters = !!(
+    ctx.value.type ||
+    ctx.value.cardType ||
+    ctx.value.uncollected
+  );
+
   return (
-    <Menu shadow="sm">
-      <Menu.Target>
-        <Button variant="light" color="gray" leftSection={<MdFilterList />}>
-          Filters
-        </Button>
-      </Menu.Target>
-      <Menu.Dropdown w={props.width ?? 200}>{props.children}</Menu.Dropdown>
-    </Menu>
+    <FilterBar
+      hasFilters={hasFilters}
+      onClearFilters={() =>
+        ctx.setValue({
+          type: undefined,
+          cardType: undefined,
+          uncollected: undefined,
+        })
+      }
+    >
+      {props.children}
+    </FilterBar>
   );
 }
 
@@ -105,7 +120,7 @@ function ControlledRoot(
 
   return (
     <FilterContext value={{ value, setValue }}>
-      <FiltersShell width={props.width}>{props.children}</FiltersShell>
+      <FiltersShell>{props.children}</FiltersShell>
     </FilterContext>
   );
 }
@@ -155,7 +170,7 @@ function UrlRoot(props: RootProps) {
 
   return (
     <FilterContext value={{ value, setValue }}>
-      <FiltersShell width={props.width}>{props.children}</FiltersShell>
+      <FiltersShell>{props.children}</FiltersShell>
     </FilterContext>
   );
 }
@@ -178,27 +193,23 @@ export function CardFiltersRoot(props: RootProps) {
 }
 
 // sort select
+const SORT_OPTIONS: FilterOption<CardSortField>[] = [
+  { value: CardSortField.UPDATED_AT, label: 'Newest' },
+  { value: CardSortField.CREATED_AT, label: 'Oldest' },
+  { value: CardSortField.LIBRARY_COUNT, label: 'Most popular' },
+];
+
 export function CardFiltersSortSelect() {
   const ctx = useFilterContext();
-  const active = resolveSortField(ctx.value);
-
-  const item = (field: CardSortField, label: string) => (
-    <Menu.Item
-      onClick={() => ctx.setValue({ sort: field })}
-      rightSection={active === field && <IoMdCheckmark />}
-      closeMenuOnClick={false}
-    >
-      {label}
-    </Menu.Item>
-  );
 
   return (
-    <Fragment>
-      <Menu.Label>Sort</Menu.Label>
-      {item(CardSortField.UPDATED_AT, 'Newest')}
-      {item(CardSortField.CREATED_AT, 'Oldest')}
-      {item(CardSortField.LIBRARY_COUNT, 'Most Popular')}
-    </Fragment>
+    <FilterSelect
+      label="Sort by"
+      icon={<MdSort size={16} />}
+      value={resolveSortField(ctx.value)}
+      options={SORT_OPTIONS}
+      onChange={(sort) => ctx.setValue({ sort })}
+    />
   );
 }
 
@@ -229,127 +240,115 @@ export function CardFiltersTypeFilter() {
     active === null && !annotationActive
       ? FaAsterisk
       : annotationActive
-        ? BsHighlighter
+        ? LuHighlighter
         : getUrlTypeIcon(active!),
   );
 
   return (
-    <Fragment>
-      <Menu.Label>Type</Menu.Label>
-      <Popover opened={opened} onChange={setOpened} shadow="sm">
-        <Popover.Target>
-          <Menu.Item
-            variant="light"
-            leftSection={selectedIcon}
-            closeMenuOnClick={false}
-            onClick={() => setOpened((o) => !o)}
+    <Popover
+      opened={opened}
+      onChange={setOpened}
+      position="bottom-start"
+      shadow="sm"
+    >
+      <Popover.Target>
+        <Button
+          {...filterButtonProps(active !== null || annotationActive)}
+          leftSection={selectedIcon}
+          style={{ flexShrink: 0 }}
+          onClick={() => setOpened((o) => !o)}
+        >
+          {active
+            ? upperFirst(active)
+            : annotationActive
+              ? 'Annotation'
+              : 'All Cards'}
+        </Button>
+      </Popover.Target>
+
+      <Popover.Dropdown maw={300} p={'xs'}>
+        <Group gap={6}>
+          <Button
+            size="xs"
+            color="lime"
+            variant={active === null && !annotationActive ? 'filled' : 'light'}
+            leftSection={<FaAsterisk />}
+            onClick={() => onChange()}
           >
-            {active
-              ? upperFirst(active)
-              : annotationActive
-                ? 'Annotation'
-                : 'All Cards'}
-          </Menu.Item>
-        </Popover.Target>
+            All Cards
+          </Button>
 
-        <Popover.Dropdown maw={300} p={'xs'}>
-          <Group gap={6}>
-            <Button
-              size="xs"
-              color="lime"
-              variant={
-                active === null && !annotationActive ? 'filled' : 'light'
-              }
-              leftSection={<FaAsterisk />}
-              onClick={() => onChange()}
-            >
-              All Cards
-            </Button>
+          {Object.values(UrlType).map((type) => {
+            const Icon = getUrlTypeIcon(type);
 
-            {Object.values(UrlType).map((type) => {
-              const Icon = getUrlTypeIcon(type);
+            return (
+              <Button
+                key={type}
+                size="xs"
+                color="lime"
+                variant={active === type ? 'filled' : 'light'}
+                leftSection={<Icon />}
+                onClick={() => onChange(type)}
+              >
+                {upperFirst(type)}
+              </Button>
+            );
+          })}
 
-              return (
-                <Button
-                  key={type}
-                  size="xs"
-                  color="lime"
-                  variant={active === type ? 'filled' : 'light'}
-                  leftSection={<Icon />}
-                  onClick={() => onChange(type)}
-                >
-                  {upperFirst(type)}
-                </Button>
-              );
-            })}
-
-            <Button
-              size="xs"
-              color="lime"
-              variant={annotationActive ? 'filled' : 'light'}
-              leftSection={<BsHighlighter />}
-              onClick={onChangeAnnotation}
-            >
-              Annotation
-            </Button>
-          </Group>
-        </Popover.Dropdown>
-      </Popover>
-    </Fragment>
+          <Button
+            size="xs"
+            color="lime"
+            variant={annotationActive ? 'filled' : 'light'}
+            leftSection={<LuHighlighter />}
+            onClick={onChangeAnnotation}
+          >
+            Annotation
+          </Button>
+        </Group>
+      </Popover.Dropdown>
+    </Popover>
   );
 }
 
-// uncollected toggle
+// collection status select
+const COLLECTION_STATUS_OPTIONS: FilterOption<boolean>[] = [
+  { value: false, label: 'Show all' },
+  { value: true, label: 'Not in a collection' },
+];
+
 export function CardFiltersUncollectedToggle() {
   const ctx = useFilterContext();
-  const active = ctx.value.uncollected ?? false;
+  const uncollected = ctx.value.uncollected ?? false;
 
   return (
-    <Fragment>
-      <Menu.Label>Status</Menu.Label>
-      <Menu.Item
-        rightSection={active && <IoMdCheckmark />}
-        onClick={() => ctx.setValue({ uncollected: !active })}
-        closeMenuOnClick={false}
-      >
-        Not in collection
-      </Menu.Item>
-    </Fragment>
+    <FilterSelect
+      label="Filter by collection"
+      icon={<BiCollection size={16} />}
+      active={uncollected}
+      value={uncollected}
+      options={COLLECTION_STATUS_OPTIONS}
+      onChange={(next) => ctx.setValue({ uncollected: next || undefined })}
+    />
   );
 }
 
 // view toggle
+const VIEW_OPTIONS: FilterOption<'grid' | 'compact' | 'list'>[] = [
+  { value: 'grid', label: 'Grid', icon: <BsGrid /> },
+  { value: 'compact', label: 'Compact', icon: <CiGrid2H /> },
+  { value: 'list', label: 'List', icon: <BsListUl /> },
+];
+
 export function CardFiltersViewToggle() {
   const { settings, updateSetting } = useSettings();
 
   return (
-    <Fragment>
-      <Menu.Label>Card View</Menu.Label>
-      <Menu.Item
-        leftSection={<BsGrid />}
-        rightSection={settings.cardView === 'grid' && <IoMdCheckmark />}
-        onClick={() => updateSetting('cardView', 'grid')}
-        closeMenuOnClick={false}
-      >
-        Grid
-      </Menu.Item>
-      <Menu.Item
-        leftSection={<CiGrid2H />}
-        rightSection={settings.cardView === 'compact' && <IoMdCheckmark />}
-        onClick={() => updateSetting('cardView', 'compact')}
-        closeMenuOnClick={false}
-      >
-        Compact
-      </Menu.Item>
-      <Menu.Item
-        leftSection={<BsListUl />}
-        rightSection={settings.cardView === 'list' && <IoMdCheckmark />}
-        onClick={() => updateSetting('cardView', 'list')}
-        closeMenuOnClick={false}
-      >
-        List
-      </Menu.Item>
-    </Fragment>
+    <FilterSelect
+      label="Card view"
+      value={settings.cardView}
+      options={VIEW_OPTIONS}
+      onChange={(view) => updateSetting('cardView', view)}
+    />
   );
 }
 

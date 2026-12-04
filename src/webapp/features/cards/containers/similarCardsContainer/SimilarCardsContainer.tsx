@@ -88,8 +88,8 @@ export default function SimilarCardsContainer(props: Props) {
     <Stack gap={'xs'} align="center">
       <Group justify="space-between" w={'100%'} maw={600}>
         <CardFilters.Root>
-          <CardFilters.ViewToggle />
           <CardFilters.TypeFilter />
+          <CardFilters.ViewToggle />
         </CardFilters.Root>
       </Group>
       <InfiniteScroll
