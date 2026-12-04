@@ -39,14 +39,14 @@ export default function AnnotationSourceRow(props: Props) {
           </Card>
         )}
         <Stack gap={0} miw={0}>
-          <Text fz="sm" c="gray" truncate>
-            {getDomain(props.url)}
-          </Text>
           {props.title && (
             <Text fz="sm" fw={500} c="bright" truncate>
               {props.title}
             </Text>
           )}
+          <Text fz="sm" c="gray" truncate>
+            {getDomain(props.url)}
+          </Text>
         </Stack>
       </Group>
     </LinkAnchor>

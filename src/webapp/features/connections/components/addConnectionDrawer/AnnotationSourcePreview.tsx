@@ -75,24 +75,23 @@ export default function AnnotationSourcePreview(props: Props) {
                 'Annotation'}
             </Text>
           )}
-          <Tooltip label={props.annotation.url}>
-            <Anchor
-              href={props.annotation.url}
-              target="_blank"
-              c={'gray'}
-              fz={'sm'}
-              w="fit-content"
-              maw="100%"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Group gap={5} wrap="nowrap" miw={0}>
-                <LuHighlighter size={12} style={{ flexShrink: 0 }} />
-                <Text span inherit lineClamp={1}>
-                  Annotation on {getDomain(props.annotation.url)}
-                </Text>
-              </Group>
-            </Anchor>
-          </Tooltip>
+          <Group gap={5} wrap="nowrap" miw={0} c={'gray'}>
+            <LuHighlighter size={12} style={{ flexShrink: 0 }} />
+            <Text span c={'gray'} fz={'sm'} lineClamp={1}>
+              Annotation on{' '}
+              <Tooltip label={props.annotation.url}>
+                <Anchor
+                  href={props.annotation.url}
+                  target="_blank"
+                  c={'gray'}
+                  inherit
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {getDomain(props.annotation.url)}
+                </Anchor>
+              </Tooltip>
+            </Text>
+          </Group>
         </Stack>
         {props.onRemove && (
           <CloseButton
