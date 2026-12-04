@@ -4,6 +4,7 @@ import { Container, Stack } from '@mantine/core';
 import AnnotationContainer from '@/features/annotation/containers/annotationContainer/AnnotationContainer';
 import { getAnnotation } from '@/features/cards/lib/dal';
 import { getDomain } from '@/lib/utils/link';
+import { excerpt } from '@/lib/utils/text';
 
 interface Props {
   params: Promise<{ cid: string }>;
@@ -36,21 +37,11 @@ export async function generateMetadata({
   if (!passage) return {};
 
   const domain = getDomain(passage.url);
-  // Graphemes, so an emoji is never cut in half
-  const chars = Array.from(
-    new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
-      passage.exact,
-    ),
-    (s) => s.segment,
-  );
-  const excerpt =
-    chars.length > 80
-      ? `${chars.slice(0, 80).join('').trimEnd()}…`
-      : passage.exact;
+  const quote = excerpt(passage.exact);
 
   return {
-    title: `"${excerpt}" (${domain})`,
-    description: `Annotation on ${domain}: ${excerpt}`,
+    title: `"${quote}" (${domain})`,
+    description: `Annotation on ${domain}: ${quote}`,
   };
 }
 

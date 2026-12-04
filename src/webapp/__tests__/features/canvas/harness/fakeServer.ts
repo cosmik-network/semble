@@ -1,5 +1,6 @@
 import type { AppBskyFeedDefs } from '@atproto/api';
-import type { UrlMetadata } from '@semble/types';
+import type { AnnotationCard, UrlMetadata } from '@semble/types';
+import { getAnnotationPageUrl } from '@/lib/utils/link';
 import type {
   CanvasServer,
   CollectionAddress,
@@ -8,6 +9,7 @@ import type {
   ConnectionChange,
   LinkConnection,
   LinkInfo,
+  LinkSearchPage,
   NewConnection,
 } from '@/features/canvas/server/canvasServer';
 
@@ -33,6 +35,40 @@ export function testLink(
     connections: [],
     ...overrides,
   };
+}
+
+export function testAnnotationCard(
+  overrides: Partial<AnnotationCard> = {},
+): AnnotationCard {
+  return {
+    id: 'annotation-card-1',
+    type: 'ANNOTATION',
+    url: 'https://example.com/source',
+    cid: 'bafypassage',
+    libraryCount: 1,
+    selectors: [{ type: 'TextQuoteSelector', exact: 'The passage quoted' }],
+    createdAt: '2026-10-01T00:00:00.000Z',
+    updatedAt: '2026-10-01T00:00:00.000Z',
+    author: {
+      id: 'did:plc:annotator',
+      name: 'An Annotator',
+      handle: 'annotator',
+    },
+    ...overrides,
+  };
+}
+
+// An annotation as the board loads it: named by its page on Semble
+export function testAnnotationLink(
+  overrides: Partial<AnnotationCard> = {},
+  link: Partial<LinkInfo> = {},
+): LinkInfo {
+  const annotation = testAnnotationCard(overrides);
+  return testLink(getAnnotationPageUrl(annotation.cid), {
+    metadata: { url: annotation.url, title: `Title of ${annotation.url}` },
+    annotation,
+    ...link,
+  });
 }
 
 // A post as the public Bluesky API returns it, by an author with no labels
@@ -92,11 +128,28 @@ export function testCollection(
   };
 }
 
-function linksMatching(links: UrlMetadata[], query: string) {
+// A link by its metadata, or an annotation
+type Searchable = UrlMetadata | AnnotationCard;
+
+function resultsMatching(cards: Searchable[], query: string): LinkSearchPage {
+  const textOf = (card: Searchable) =>
+    'cid' in card
+      ? `${card.selectors[0]?.exact} ${card.url}`
+      : `${card.title} ${card.url}`;
   return {
-    links: links.filter((link) =>
-      `${link.title} ${link.url}`.toLowerCase().includes(query.toLowerCase()),
-    ),
+    results: cards
+      .filter((card) =>
+        textOf(card).toLowerCase().includes(query.toLowerCase()),
+      )
+      .map((card) =>
+        'cid' in card
+          ? {
+              kind: 'annotation',
+              url: getAnnotationPageUrl(card.cid),
+              annotation: card,
+            }
+          : { kind: 'link', url: card.url, metadata: card },
+      ),
     hasMore: false,
   };
 }
@@ -108,9 +161,9 @@ export class FakeServer implements CanvasServer {
   // Every connection, whoever made it. Each link returns those it's an end of.
   connections: LinkConnection[] = [];
   // The viewer's library, most recent first
-  library: UrlMetadata[] = [];
-  // Links saved by anyone on Semble
-  everyone: UrlMetadata[] = [];
+  library: Searchable[] = [];
+  // Cards saved by anyone on Semble
+  everyone: Searchable[] = [];
   // Each collection by id
   collections = new Map<string, TestCollection>();
   // getLinks fails while set, as when the network is down
@@ -142,9 +195,14 @@ export class FakeServer implements CanvasServer {
           ...(this.links.get(url) ?? testLink(url)),
           connections: connectionsFailing
             ? null
-            : this.connections.filter(
-                (connection) =>
-                  connection.sourceUrl === url || connection.targetUrl === url,
+            : // A page lists its annotations' connections too
+              this.connections.filter((connection) =>
+                [
+                  connection.sourceUrl,
+                  connection.targetUrl,
+                  connection.sourcePage,
+                  connection.targetPage,
+                ].includes(url),
               ),
         },
       ]),
@@ -254,11 +312,11 @@ export class FakeServer implements CanvasServer {
 
   async searchLibrary(query: string, page: number) {
     this.calls.push({ method: 'searchLibrary', args: [query, page] });
-    return linksMatching(this.library, query);
+    return resultsMatching(this.library, query);
   }
 
   async searchEveryone(query: string, page: number) {
     this.calls.push({ method: 'searchEveryone', args: [query, page] });
-    return linksMatching(this.everyone, query);
+    return resultsMatching(this.everyone, query);
   }
 }

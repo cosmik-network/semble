@@ -1,13 +1,20 @@
-import { getUrlMetadata } from '@/features/cards/lib/dal';
-import { getConnectionsForUrl } from '@/features/connections/lib/dal';
-import { endpointAnchorUrl } from '@/features/connections/lib/connectionEndpoint';
+import { getAnnotation, getUrlMetadata } from '@/features/cards/lib/dal';
 import { getBlueskyPost } from '@/features/platforms/bluesky/lib/dal';
 import { getPostUriFromUrl } from '@/lib/utils/atproto';
-import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
+import {
+  detectUrlPlatform,
+  isAnnotationPage,
+  parseAnnotationPage,
+  SupportedPlatform,
+} from '@/lib/utils/link';
 import { AppBskyFeedDefs } from '@atproto/api';
-import type { ConnectionType } from '@semble/types';
 import { apiCanvasServer } from './apiCanvasServer';
-import type { CanvasServer, LinkConnection, LinkInfo } from './canvasServer';
+import type { CanvasServer, LinkInfo } from './canvasServer';
+import {
+  annotationConnections,
+  linkConnections,
+  shownUser,
+} from './linkConnections';
 
 function isPostLink(url: string) {
   const platform = detectUrlPlatform(url).type;
@@ -17,34 +24,31 @@ function isPostLink(url: string) {
   );
 }
 
+async function getAnnotationLink(url: string, cid: string): Promise<LinkInfo> {
+  const { annotation } = await getAnnotation(cid);
+  if (!annotation) throw new Error(`No annotation ${cid}`);
+  const [metadata, connections] = await Promise.all([
+    getUrlMetadata({ url: annotation.url }).then(({ metadata }) => metadata),
+    annotationConnections(annotation.url, cid),
+  ]);
+  return {
+    url,
+    metadata,
+    saved: false,
+    note: null,
+    connections,
+    annotation: { ...annotation, author: shownUser(annotation.author) },
+  };
+}
+
 // A shared board's viewer is anonymous: only the public endpoints are called,
 // so no viewer-specific state (saved, note) is fetched
 async function getLink(url: string): Promise<LinkInfo> {
+  const annotationPage = isAnnotationPage(url) && parseAnnotationPage(url);
+  if (annotationPage) return getAnnotationLink(url, annotationPage.cid);
   const [metadata, connections, post] = await Promise.all([
     getUrlMetadata({ url }).then(({ metadata }) => metadata),
-    getConnectionsForUrl({ url, direction: 'both', page: 1, limit: 100 })
-      .then((response) => {
-        const links: LinkConnection[] = [];
-        for (const { connection, source, target } of response.connections) {
-          links.push({
-            id: connection.id,
-            type: (connection.type as ConnectionType | undefined) ?? null,
-            // CARD endpoints anchor to their annotation card's URL
-            sourceUrl: endpointAnchorUrl(source),
-            targetUrl: endpointAnchorUrl(target),
-            curatorId: connection.curator.id,
-            note: connection.note
-              ? { text: connection.note, author: connection.curator }
-              : null,
-          });
-        }
-        return links;
-      })
-      .catch((error) => {
-        // The card still shows if its connections don't load
-        console.warn(error);
-        return null;
-      }),
+    linkConnections(url),
     isPostLink(url)
       ? getBlueskyPost(getPostUriFromUrl(url)).then((data) => {
           const thread = data?.thread;
@@ -93,9 +97,9 @@ export const sharedCanvasServer: CanvasServer = {
     throw new Error("A shared canvas can't be edited");
   },
   async searchLibrary() {
-    return { links: [], hasMore: false };
+    return { results: [], hasMore: false };
   },
   async searchEveryone() {
-    return { links: [], hasMore: false };
+    return { results: [], hasMore: false };
   },
 };

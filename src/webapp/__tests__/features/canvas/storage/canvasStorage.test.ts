@@ -1,3 +1,4 @@
+import { getAnnotationPageUrl } from '@/lib/utils/link';
 import { IDBFactory } from 'fake-indexeddb';
 import webappPackage from '../../../../package.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -330,6 +331,27 @@ describe('IndexedDbCanvasStorage', () => {
 
     // Assert
     expect(listed.linkCount).toBe(2);
+  });
+
+  it("should count an annotation apart from its page, its copies once, and another site's /annotation/ page as a link", async () => {
+    // Arrange
+    const storage = openStorage();
+    const { id } = await storage.createCanvas(OWNER);
+
+    // Act
+    await saveNow(storage, id, {
+      schema: RUNNING_SCHEMA,
+      store: {
+        'shape:a': linkCard('shape:a', 'https://example.com/'),
+        'shape:b': linkCard('shape:b', getAnnotationPageUrl('bafy')),
+        'shape:c': linkCard('shape:c', `${getAnnotationPageUrl('bafy')}/`),
+        'shape:d': linkCard('shape:d', 'https://example.com/annotation/bafy'),
+      },
+    });
+    const [listed] = await openStorage().listCanvases(OWNER);
+
+    // Assert
+    expect(listed.linkCount).toBe(3);
   });
 
   it('should tell subscribers each time the list changes', async () => {

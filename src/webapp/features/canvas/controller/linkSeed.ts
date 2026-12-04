@@ -1,5 +1,7 @@
 import type { Editor, JsonObject, TLShapeId } from 'tldraw';
 import { getDomain } from '@/lib/utils/link';
+import { excerpt } from '@/lib/utils/text';
+import { annotationQuote } from '@/features/cards/lib/annotation';
 import { LINK_CARD_TYPE, linkKey } from '../model/linkCards';
 import {
   connectedUrls,
@@ -207,9 +209,12 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     // Its popup offers the rest
     if (cardId && unplaced(cardId).length > 0) editor.select(cardId);
     // The links are placed, so failing this isn't a failed seed
-    await deps
-      .rename(link.metadata.title?.trim() || getDomain(url))
-      .catch(console.warn);
+    const quote = link.annotation && annotationQuote(link.annotation).trim();
+    const name = quote
+      ? excerpt(quote)
+      : link.metadata.title?.trim() ||
+        getDomain(link.annotation ? link.metadata.url : url);
+    await deps.rename(name).catch(console.warn);
   }
 
   // The next ring out from the card's outermost, however much room the rings

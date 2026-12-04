@@ -14,6 +14,7 @@ import {
 } from '../storage/canvasStorage';
 import type { CollectionPageUrl } from '../model/collectionFrames';
 import { withProxiedExportImages } from '../lib/proxiedExportImages';
+import { invalidateChangedLinks } from '../lib/linkChanges';
 import { attachArrows, isDerivedArrowRecord } from './arrows';
 import { isConnectionArrow } from '../shapes/connectionArrow/connectionArrows';
 import {
@@ -196,11 +197,19 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
     server: deps.server,
     ends,
     onPublishing: arrows.drawPending,
-    onConnectionCreated: (connection) =>
+    onConnectionCreated: (connection) => {
       invalidateAfterConnectionCreated(deps.queryClient, {
         source: urlEndpoint(connection.sourceUrl),
         target: urlEndpoint(connection.targetUrl),
-      }),
+      });
+      // An annotation's page lists its connections too
+      const pages = [connection.sourceUrl, connection.targetUrl].flatMap(
+        (url) => links.linkOf(url)?.annotation?.url ?? [],
+      );
+      if (pages.length > 0) {
+        invalidateChangedLinks(deps.queryClient, { urls: pages });
+      }
+    },
     onConnectionDeleted: connectionDeleted,
     onServerError: deps.onServerError,
   });

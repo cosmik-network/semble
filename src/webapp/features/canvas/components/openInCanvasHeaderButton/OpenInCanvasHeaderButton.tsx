@@ -4,11 +4,19 @@ import { ActionIcon, Tooltip } from '@mantine/core';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { TfiBlackboard } from 'react-icons/tfi';
+import { getAnnotationPageUrl } from '@/lib/utils/link';
 import { seededCanvasHref } from '../../lib/constants';
 
-export default function OpenInCanvasHeaderButton() {
+interface Props {
+  // On an annotation's page, which names it by cid rather than ?id=
+  annotationCid?: string;
+}
+
+export default function OpenInCanvasHeaderButton(props: Props) {
   const searchParams = useSearchParams();
-  const url = searchParams.get('id');
+  const url = props.annotationCid
+    ? getAnnotationPageUrl(props.annotationCid)
+    : searchParams.get('id');
 
   if (!url) return null;
 

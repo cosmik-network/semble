@@ -210,11 +210,15 @@ export const updateCollection = cache(
 );
 
 export const getCollectionPage = cache(
-  async (collectionId: string, params?: PageParams) => {
+  async (
+    collectionId: string,
+    params?: PageParams & Pick<SearchParams, 'cardTypes'>,
+  ) => {
     const client = createSembleClient();
     const response = await client.getCollectionPage(collectionId, {
       page: params?.page,
       limit: params?.limit,
+      cardTypes: params?.cardTypes,
     });
 
     return response;

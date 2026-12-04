@@ -19,17 +19,21 @@ export interface Ring {
 }
 
 // The other end of each of the link's connections, once each, in the order
-// the server gave them
+// the server gave them. A page's connections include its annotations'.
 export function connectedUrls(
   url: string,
   connections: LinkConnection[],
 ): string[] {
   const urls = new Set<string>();
+  const isLink = (end: string, page: string | undefined) =>
+    linkKey(end) === url || (!!page && linkKey(page) === url);
   for (const connection of connections) {
     const source = linkKey(connection.sourceUrl);
     const target = linkKey(connection.targetUrl);
-    if (source === url && target && target !== url) urls.add(target);
-    if (target === url && source && source !== url) urls.add(source);
+    const fromLink = isLink(connection.sourceUrl, connection.sourcePage);
+    const toLink = isLink(connection.targetUrl, connection.targetPage);
+    if (fromLink && !toLink && target) urls.add(target);
+    if (toLink && !fromLink && source) urls.add(source);
   }
   return Array.from(urls);
 }

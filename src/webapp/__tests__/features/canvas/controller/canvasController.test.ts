@@ -36,7 +36,7 @@ import {
   entryCardOf,
   linkCardPreview,
 } from '@/features/canvas/model/linkCards';
-import { getCollectionPageUrl } from '@/lib/utils/link';
+import { getAnnotationPageUrl, getCollectionPageUrl } from '@/lib/utils/link';
 import type {
   CanvasDocument,
   CanvasStorage,
@@ -46,6 +46,8 @@ import {
   APP_ORIGIN,
   FakeServer,
   VIEWER_DID,
+  testAnnotationCard,
+  testAnnotationLink,
   testCollection,
   testLink,
   testPost,
@@ -390,6 +392,67 @@ describe('link cards', () => {
       'https://example.com/',
       'https://example.com/article/',
     ]);
+  });
+
+  describe('annotations', () => {
+    const SOURCE = 'https://example.com/source';
+
+    it('should place a pasted annotation link as one card per annotation, apart from its page', async () => {
+      // Arrange
+      const server = new FakeServer();
+      const link = testAnnotationLink({ url: SOURCE });
+      server.links.set(link.url, link);
+      board = await createTestBoard({ server });
+
+      // Act
+      await board.pasteUrl(SOURCE);
+      await board.pasteUrl(`${link.url}/`);
+      await board.pasteUrl(`${link.url}?ref=share`);
+
+      // Assert
+      expect(board.linkCards().map((card) => card.props.url)).toEqual([
+        SOURCE,
+        link.url,
+        link.url,
+      ]);
+      await vi.waitFor(() =>
+        expect(linkCardPreview(linkOf(link.url))).toEqual({
+          kind: 'annotation',
+          quote: 'The passage quoted',
+        }),
+      );
+    });
+
+    it('should size an annotation card to its whole passage', async () => {
+      // Arrange
+      const server = new FakeServer();
+      const passage = (cid: string, exact: string) => {
+        const link = testAnnotationLink({
+          cid,
+          selectors: [{ type: 'TextQuoteSelector', exact }],
+        });
+        server.links.set(link.url, link);
+        return link.url;
+      };
+      const urls = [
+        passage('short', 'Short'),
+        passage('long', 'A longer passage. '.repeat(30)),
+        passage('longer', 'A longer passage. '.repeat(60)),
+      ];
+      board = await createTestBoard({ server });
+
+      // Act
+      for (const url of urls) await board.pasteUrl(url);
+
+      // Assert
+      await vi.waitFor(() => {
+        const [short, long, longer] = board
+          .linkCards()
+          .map((card) => card.props.h);
+        expect(short).toBeLessThan(long);
+        expect(long).toBeLessThan(longer);
+      });
+    });
   });
 
   it('should place links without saving them', async () => {
@@ -1274,7 +1337,7 @@ describe('quick-add', () => {
     const {
       pages: [
         {
-          links: [result],
+          results: [result],
         },
       ],
     } = await board.queryClient.fetchInfiniteQuery(
@@ -1307,7 +1370,7 @@ describe('quick-add', () => {
     const {
       pages: [
         {
-          links: [result],
+          results: [result],
         },
       ],
     } = await board.queryClient.fetchInfiniteQuery(
@@ -1316,7 +1379,7 @@ describe('quick-add', () => {
     board.quickAdd.place(result.url);
 
     // Assert
-    expect(mine.pages[0].links).toEqual([]);
+    expect(mine.pages[0].results).toEqual([]);
     expect(board.linkCards().map((card) => card.props.url)).toEqual([
       'https://example.com/climate',
     ]);
@@ -1324,6 +1387,34 @@ describe('quick-add', () => {
       method: 'searchEveryone',
       args: ['climate', 1],
     });
+  });
+
+  it('should place an annotation found across Semble as an annotation card', async () => {
+    // Arrange
+    board = await createTestBoard();
+    const annotation = testAnnotationCard({
+      selectors: [{ type: 'TextQuoteSelector', exact: 'Climate passage' }],
+    });
+    board.server.everyone = [annotation];
+    board.runAction('quick-add');
+
+    // Act
+    const {
+      pages: [
+        {
+          results: [result],
+        },
+      ],
+    } = await board.queryClient.fetchInfiniteQuery(
+      linkSearchQuery(board.server, 'everyone', 'climate'),
+    );
+    board.quickAdd.place(result.url);
+
+    // Assert
+    expect(result).toMatchObject({ kind: 'annotation', annotation });
+    expect(board.linkCards().map((card) => card.props.url)).toEqual([
+      getAnnotationPageUrl(annotation.cid),
+    ]);
   });
 
   it('should list nothing from Semble until there is a query', async () => {
@@ -1339,7 +1430,7 @@ describe('quick-add', () => {
     );
 
     // Assert
-    expect(results.pages[0].links).toEqual([]);
+    expect(results.pages[0].results).toEqual([]);
     expect(board.server.calls.map((call) => call.method)).not.toContain(
       'searchEveryone',
     );
@@ -1810,6 +1901,34 @@ describe('open in canvas from a link', () => {
     });
   });
 
+  it('should open an annotation with its connections round it, named after its passage', async () => {
+    // Arrange
+    const server = new FakeServer();
+    const note = testAnnotationLink({
+      selectors: [
+        { type: 'TextQuoteSelector', exact: 'A passage. '.repeat(10) },
+      ],
+    });
+    server.links.set(note.url, note);
+    server.connections = [{ ...connection('c1', note.url, B), sourcePage: A }];
+
+    // Act
+    board = await createTestBoard({ server, seedUrl: note.url });
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(board.linkCards().map((card) => card.props.url)).toEqual([
+        note.url,
+        B,
+      ]),
+    );
+    await vi.waitFor(async () =>
+      expect(await board.storage.getCanvas(board.canvasId)).toMatchObject({
+        name: `${'A passage. '.repeat(8).slice(0, 80).trimEnd()}…`,
+      }),
+    );
+  });
+
   it('should name the board after the link', async () => {
     // Arrange
     const server = new FakeServer();
@@ -1891,6 +2010,28 @@ describe('placing connected links round any card', () => {
       expect(board.linkSeed.unplaced(cardOf(A).id)).toHaveLength(15),
     );
   };
+
+  it("should place the other ends of the connections of a page's annotations round it", async () => {
+    // Arrange
+    const note = getAnnotationPageUrl('bafynote');
+    const server = new FakeServer();
+    server.connections = [
+      { ...connection('c1', note, neighbours[0]), sourcePage: A },
+      { ...connection('c2', neighbours[1], A) },
+    ];
+    board = await createTestBoard({ server });
+
+    // Act
+    await board.dropUrl(A, { x: 2000, y: 2000 });
+
+    // Assert
+    await vi.waitFor(() =>
+      expect(board.linkSeed.unplaced(cardOf(A).id)).toEqual([
+        neighbours[0],
+        neighbours[1],
+      ]),
+    );
+  });
 
   it('should place the first 8 connected links in a ring round a dropped card', async () => {
     // Arrange
@@ -4260,6 +4401,68 @@ describe('arrows', () => {
     expect(ends()).toEqual([`c1: ${a1} -> ${b}`, `c1: ${a2} -> ${b}`].sort());
   });
 
+  describe('annotations', () => {
+    const NOTE = getAnnotationPageUrl('bafynote');
+    // An annotation on A connected to B
+    const onA = () => connection('c1', NOTE, B, { sourcePage: A });
+
+    it('should draw the connection of an annotation not on the board from its page', async () => {
+      // Arrange
+      const server = new FakeServer();
+      server.connections = [onA()];
+
+      // Act
+      await boardWith(
+        server,
+        [
+          [A, 0, 0],
+          [B, 800, 0],
+        ],
+        1,
+      );
+
+      // Assert
+      expect(ends()).toEqual([`c1: ${copiesOf(A)[0]} -> ${copiesOf(B)[0]}`]);
+    });
+
+    it('should draw it from the annotation once it is on the board, and from every copy of it', async () => {
+      // Arrange
+      const server = new FakeServer();
+      server.connections = [onA()];
+
+      // Act
+      await boardWith(
+        server,
+        [
+          [A, 0, 0],
+          [NOTE, 0, 600],
+          [NOTE, 0, 1200],
+          [B, 800, 0],
+        ],
+        2,
+      );
+
+      // Assert
+      const [n1, n2] = copiesOf(NOTE);
+      const [b] = copiesOf(B);
+      expect(ends()).toEqual([`c1: ${n1} -> ${b}`, `c1: ${n2} -> ${b}`].sort());
+    });
+
+    it('should draw nothing between an annotation and its own page', async () => {
+      // Arrange
+      const server = new FakeServer();
+      server.connections = [connection('c1', NOTE, A, { sourcePage: A })];
+
+      // Act
+      board = await createTestBoard({ server });
+      await board.dropUrl(A, { x: 0, y: 0 });
+      await settle();
+
+      // Assert
+      expect(board.arrows()).toHaveLength(0);
+    });
+  });
+
   it('should remove the arrows of a connection deleted elsewhere on the next refresh', async () => {
     // Arrange
     const server = new FakeServer();
@@ -5036,6 +5239,60 @@ describe('making connections', () => {
     expect(board.sketchArrows()).toEqual([]);
     expect(board.connectionPicker.state.get()).toBeNull();
   });
+  it('should publish a connection drawn from an annotation by its page, and draw it from the annotation', async () => {
+    // Arrange
+    const server = new FakeServer();
+    const note = testAnnotationLink({ url: B });
+    server.links.set(note.url, note);
+    board = await createTestBoard({ server });
+    await board.dropUrl(note.url, { x: 0, y: 0 });
+    await board.dropUrl(A, { x: 800, y: 0 });
+    await board.dropUrl(B, { x: 0, y: 800 });
+    await settle();
+
+    // Act
+    board.drawArrow([0, 0], [800, 0]);
+    await board.connectionPicker.publish();
+
+    // Assert
+    expect(writes()).toEqual([
+      {
+        method: 'createConnection',
+        args: [{ sourceUrl: note.url, targetUrl: A, type: 'RELATED' }],
+      },
+    ]);
+    await vi.waitFor(() => expect(board.arrows()).toHaveLength(1));
+    const [from] = board
+      .linkCards()
+      .filter((card) => card.props.url === note.url);
+    expect(board.arrows()[0].from).toBe(from.id);
+  });
+
+  it("should refresh an annotation's page once a connection from the annotation is published", async () => {
+    // Arrange
+    const server = new FakeServer();
+    const note = testAnnotationLink({ url: B });
+    server.links.set(note.url, note);
+    board = await createTestBoard({ server });
+    await board.dropUrl(note.url, { x: 0, y: 0 });
+    await board.dropUrl(A, { x: 800, y: 0 });
+    await board.dropUrl(B, { x: 0, y: 800 });
+    await settle();
+    const fetchesOfB = () =>
+      server.calls.filter(
+        ({ method, args }) =>
+          method === 'getLinks' && (args[0] as string[]).includes(B),
+      ).length;
+    const before = fetchesOfB();
+
+    // Act
+    board.drawArrow([0, 0], [800, 0]);
+    await board.connectionPicker.publish();
+
+    // Assert
+    await vi.waitFor(() => expect(fetchesOfB()).toBe(before + 1));
+  });
+
   it('should tell other tabs once about a connection I publish', async () => {
     // Arrange
     await boardWithTwoLinks();

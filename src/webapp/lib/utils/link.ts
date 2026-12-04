@@ -150,6 +150,27 @@ export const parseCollectionPage = (url: string) => {
 export const isCollectionPage = (url: string) =>
   isSembleUrl(url) && !!parseCollectionPage(url);
 
+const ANNOTATION_PAGE_PATH = /^\/+annotation\/([^/?#]+)\/?$/;
+
+// What the canvas names an annotation by
+export const getAnnotationPageUrl = (cid: string, origin = getAppOrigin()) =>
+  `${origin}/annotation/${cid}`;
+
+// On any host, like parseCollectionPage
+export const parseAnnotationPage = (url: string) => {
+  let pathname: string;
+  try {
+    pathname = url.startsWith('/') ? url : new URL(url).pathname;
+  } catch {
+    return null;
+  }
+  const match = ANNOTATION_PAGE_PATH.exec(pathname);
+  return match ? { cid: match[1] } : null;
+};
+
+export const isAnnotationPage = (url: string) =>
+  isSembleUrl(url) && !!parseAnnotationPage(url);
+
 export const isProfilePage = (url: string) => {
   try {
     if (!isSembleUrl(url)) return false;

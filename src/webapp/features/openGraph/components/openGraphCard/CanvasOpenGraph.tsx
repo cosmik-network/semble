@@ -182,7 +182,7 @@ export default async function CanvasOpenGraph(props: Props) {
                 {abbreviateNumber(props.linkCount)}
               </p>
               <p style={{ fontSize: 28, color: '#868e96', margin: 0 }}>
-                {props.linkCount > 1 ? 'links' : 'link'}
+                {props.linkCount > 1 ? 'cards' : 'card'}
               </p>
             </div>
           )}

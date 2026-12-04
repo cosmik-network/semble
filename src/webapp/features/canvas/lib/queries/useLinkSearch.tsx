@@ -12,10 +12,10 @@ export default function useLinkSearch(
     ...linkSearchQuery(server, scope, query),
     enabled,
   });
-  // A link can be on two pages if the list shifts between fetches
+  // A card can be on two pages if the list shifts between fetches
   const seen = new Set<string>();
   const data = search.data?.pages
-    .flatMap((page) => page.links)
-    .filter((link) => !seen.has(link.url) && !!seen.add(link.url));
+    .flatMap((page) => page.results)
+    .filter((result) => !seen.has(result.url) && !!seen.add(result.url));
   return { ...search, data };
 }
