@@ -24,6 +24,7 @@ import SembleCollectionsContainer from '../../containers/sembleCollectionsContai
 import SembleCollectionsContainerSkeleton from '../../containers/sembleCollectionsContainer/Skeleton.SembleCollectionsContainer';
 
 import SembleAnnotationsContainer from '../../containers/sembleAnnotationsContainer/SembleAnnotationsContainer';
+import SembleAnnotationsContainerSkeleton from '../../containers/sembleAnnotationsContainer/Skeleton.SembleAnnotationsContainer';
 
 import SimilarCardsContainer from '@/features/cards/containers/similarCardsContainer/SimilarCardsContainer';
 import SimilarCardsContainerSkeleton from '@/features/cards/containers/similarCardsContainer/Skeleton.SimilarCardsContainer';
@@ -165,7 +166,10 @@ export default function SembleTabs(props: Props) {
         </TabsPanel>
 
         <TabsPanel value="annotations">
-          <Suspense fallback={<ConnectionsContainerSkeleton />} key={props.url}>
+          <Suspense
+            fallback={<SembleAnnotationsContainerSkeleton />}
+            key={props.url}
+          >
             <SembleAnnotationsContainer url={props.url} />
           </Suspense>
         </TabsPanel>
