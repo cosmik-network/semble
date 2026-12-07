@@ -1073,10 +1073,17 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     options: CardQueryOptions,
   ): Promise<PaginatedQueryResult<AnnotationView>> {
     // One entry per unique passage (url + normalized exact), not per card —
-    // matching the Drizzle implementation
+    // matching the Drizzle implementation. The author filter is card-level:
+    // a passage survives if any of its cards is by a listed author.
     const annotationCards = this.cardRepository
       .getAllCards()
-      .filter((card) => card.isAnnotationCard && card.url?.value === url);
+      .filter((card) => card.isAnnotationCard && card.url?.value === url)
+      .filter(
+        (card) =>
+          !options.authorIds ||
+          options.authorIds.length === 0 ||
+          options.authorIds.includes(card.curatorId.value),
+      );
 
     const passages = new Map<
       string,

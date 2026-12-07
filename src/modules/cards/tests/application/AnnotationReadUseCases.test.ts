@@ -194,6 +194,28 @@ describe('Annotation read use cases', () => {
       expect(otherPassage!.libraryCount).toBe(1);
     });
 
+    it('filters cards by authorIds while keeping passages that any listed author touched', async () => {
+      // curator1 and curator2 share a passage; curator2 alone owns another
+      await createAnnotationCard(curator1, { note: 'a note' });
+      await createAnnotationCard(curator2);
+      await createAnnotationCard(curator2, { exact: 'a different passage' });
+
+      const result = await getAnnotationsForUrl.execute({
+        url: TEST_URL,
+        ...defaultOptions,
+        authorIds: [curator1.value],
+      });
+
+      expect(result.isOk()).toBe(true);
+      const annotations = result.unwrap().annotations;
+      // Only the passage curator1 annotated survives
+      expect(annotations).toHaveLength(1);
+      expect(annotations[0]!.selectors[0]!.exact).toBe(PASSAGE);
+      // The preview list holds only the filtered authors' cards
+      expect(annotations[0]!.annotationCards).toHaveLength(1);
+      expect(annotations[0]!.annotationCards[0]!.userId).toBe(curator1.value);
+    });
+
     it('rejects an invalid URL', async () => {
       const result = await getAnnotationsForUrl.execute({
         url: 'not-a-url',

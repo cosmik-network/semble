@@ -9,6 +9,7 @@ import { AnnotationViewSchema } from '../../entities/card';
 export const GetAnnotationsForUrlParamsSchema =
   PaginatedCardSortedParamsSchema.extend({
     url: z.string(),
+    authorIds: z.array(z.string()).optional(),
   });
 export type GetAnnotationsForUrlParams = z.infer<
   typeof GetAnnotationsForUrlParamsSchema

@@ -14,6 +14,11 @@ export interface CardQueryOptions {
   searchText?: string;
   /** Card types to include; defaults to URL only (backwards compatible) */
   cardTypes?: CardTypeEnum[];
+  /**
+   * Filter cards by author DID (empty array = no filter). Only consumed by
+   * getAnnotationsForUrl; other queries ignore it.
+   */
+  authorIds?: string[];
 }
 
 export interface SearchUrlsOptions {

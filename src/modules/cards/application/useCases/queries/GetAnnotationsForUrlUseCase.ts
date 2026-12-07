@@ -15,6 +15,7 @@ export interface GetAnnotationsForUrlQuery {
   limit?: number;
   sortBy?: CardSortField;
   sortOrder?: SortOrder;
+  authorIds?: string[]; // Filter cards by author DID (empty array = no filter)
 }
 
 // A passage-level view — one entry per unique annotation (url + normalized
@@ -87,6 +88,7 @@ export class GetAnnotationsForUrlUseCase implements UseCase<
           limit,
           sortBy,
           sortOrder,
+          authorIds: query.authorIds,
         },
       );
 

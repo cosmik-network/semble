@@ -73,7 +73,17 @@ export class AnnotationCardQueryService {
           ),
         )
         .where(
-          and(eq(cards.type, CardTypeEnum.ANNOTATION), eq(cards.url, url)),
+          and(
+            eq(cards.type, CardTypeEnum.ANNOTATION),
+            eq(cards.url, url),
+            // Author filter is card-level: a passage survives if any of its
+            // cards is by a listed author, but its preview list and
+            // createdAt/updatedAt only reflect the filtered cards (entity
+            // counts stay passage-wide via fetchAnnotationEngagement)
+            ...(options.authorIds && options.authorIds.length > 0
+              ? [inArray(cards.authorId, options.authorIds)]
+              : []),
+          ),
         );
 
       // Group by passage — the card's primary (lowest-ordinal) quote

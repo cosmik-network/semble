@@ -188,11 +188,12 @@ export const cardsContract = c.router(
       path: paths.annotationsForUrl,
       query: CoercedPaginatedCardSortedQuery.extend({
         url: z.string(),
+        authorIds: z.array(z.string()).optional(),
       }),
       responses: { 200: GetAnnotationsForUrlResponseSchema },
       summary: 'Get annotations for a URL',
       description:
-        'Returns a paginated list of all annotation cards made on a given URL.',
+        'Returns a paginated list of all annotation cards made on a given URL. Pass authorIds to restrict results to cards by those authors; passages keep entity-level counts across all authors.',
     },
     getAnnotation: {
       method: 'GET',

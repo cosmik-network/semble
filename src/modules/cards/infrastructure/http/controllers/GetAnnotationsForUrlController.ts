@@ -29,6 +29,19 @@ export class GetAnnotationsForUrlController extends Controller {
       const sortBy = req.query.sortBy as CardSortField;
       const sortOrder = req.query.sortOrder as SortOrder;
 
+      // Accept a single value or repeated params, like the feed's actorIds
+      const authorIdsRaw = req.query.authorIds;
+      const authorIds =
+        authorIdsRaw === undefined
+          ? undefined
+          : Array.isArray(authorIdsRaw)
+            ? authorIdsRaw.filter(
+                (value): value is string => typeof value === 'string',
+              )
+            : typeof authorIdsRaw === 'string'
+              ? [authorIdsRaw]
+              : undefined;
+
       const result = await this.getAnnotationsForUrlUseCase.execute({
         url,
         callingUserId,
@@ -36,6 +49,7 @@ export class GetAnnotationsForUrlController extends Controller {
         limit,
         sortBy,
         sortOrder,
+        authorIds,
       });
 
       if (result.isErr()) {
