@@ -1,5 +1,20 @@
 import { Grid, GridCol, Group, Skeleton, Stack } from '@mantine/core';
 
+export function ConnectionListSkeleton() {
+  return (
+    <Grid gap="xl" mx={'auto'} maw={600} w={'100%'}>
+      {[...Array(3)].map((_, i) => (
+        <GridCol key={i} span={12}>
+          <Stack gap={'xs'}>
+            <Skeleton height={80} radius={'lg'} />
+            <Skeleton height={200} radius={'lg'} />
+          </Stack>
+        </GridCol>
+      ))}
+    </Grid>
+  );
+}
+
 export default function ConnectionsContainerSkeleton() {
   return (
     <Stack gap={'md'} align="center">
@@ -7,16 +22,7 @@ export default function ConnectionsContainerSkeleton() {
         <Skeleton height={36} width={132} radius={'xl'} />
         <Skeleton height={36} width={95} radius={'xl'} />
       </Group>
-      <Grid gap="xl" mx={'auto'} maw={600} w={'100%'}>
-        {[...Array(3)].map((_, i) => (
-          <GridCol key={i} span={12}>
-            <Stack gap={'xs'}>
-              <Skeleton height={80} radius={'lg'} />
-              <Skeleton height={200} radius={'lg'} />
-            </Stack>
-          </GridCol>
-        ))}
-      </Grid>
+      <ConnectionListSkeleton />
     </Stack>
   );
 }

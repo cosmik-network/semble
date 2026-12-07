@@ -14,6 +14,7 @@ import {
 import AnnotationSimilarContainer from '../../containers/annotationSimilarContainer/AnnotationSimilarContainer';
 import AnnotationCollectionsContainer from '../../containers/annotationCollectionsContainer/AnnotationCollectionsContainer';
 import AnnotationConnectionsContainer from '../../containers/annotationConnectionsContainer/AnnotationConnectionsContainer';
+import ConnectionsContainerSkeleton from '@/features/connections/containers/connectionsContainer/Skeleton.ConnectionsContainer';
 import AnnotationNotesContainer from '../../containers/annotationNotesContainer/AnnotationNotesContainer';
 import useAnnotation from '@/features/cards/lib/queries/useAnnotation';
 import TabCount from '@/components/tabCount/TabCount';
@@ -122,7 +123,10 @@ export default function AnnotationTabs(props: Props) {
         </TabsPanel>
 
         <TabsPanel value="connections">
-          <Suspense fallback={<TabSkeleton />} key={props.exact}>
+          <Suspense
+            fallback={<ConnectionsContainerSkeleton />}
+            key={props.exact}
+          >
             <AnnotationConnectionsContainer
               url={props.url}
               exact={props.exact}

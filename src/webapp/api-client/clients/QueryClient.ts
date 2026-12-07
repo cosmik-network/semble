@@ -648,6 +648,7 @@ export class QueryClient extends BaseClient {
       query: {
         url: params.url,
         exact: params.exact,
+        direction: params.direction,
         page: params.page,
         limit: params.limit,
         sortBy: params.sortBy,

@@ -1,7 +1,10 @@
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import { getConnectionsForAnnotation } from '../dal';
 import { connectionKeys } from '../connectionKeys';
-import { ConnectionType } from '@semble/types';
+import {
+  ConnectionType,
+  GetConnectionsForAnnotationParams,
+} from '@semble/types';
 
 interface Props {
   url: string;
@@ -9,6 +12,7 @@ interface Props {
   exact: string;
   limit?: number;
   connectionTypes?: ConnectionType[];
+  direction?: GetConnectionsForAnnotationParams['direction'];
 }
 
 export default function useAnnotationConnections(props: Props) {
@@ -20,6 +24,7 @@ export default function useAnnotationConnections(props: Props) {
       props.exact,
       props.limit,
       props.connectionTypes,
+      props.direction,
     ),
     initialPageParam: 1,
     queryFn: ({ pageParam = 1 }) => {
@@ -29,6 +34,7 @@ export default function useAnnotationConnections(props: Props) {
         page: pageParam,
         limit,
         connectionTypes: props.connectionTypes,
+        direction: props.direction,
       });
     },
     getNextPageParam: (lastPage) => {

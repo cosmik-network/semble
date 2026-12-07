@@ -1,4 +1,7 @@
-import { ConnectionType } from '@semble/types';
+import {
+  ConnectionType,
+  GetConnectionsForAnnotationParams,
+} from '@semble/types';
 
 export const connectionKeys = {
   all: () => ['connections'] as const,
@@ -36,6 +39,7 @@ export const connectionKeys = {
     exact: string,
     limit?: number,
     connectionTypes?: ConnectionType[],
+    direction?: GetConnectionsForAnnotationParams['direction'],
   ) =>
     [
       'connections',
@@ -45,6 +49,7 @@ export const connectionKeys = {
       'infinite',
       limit,
       connectionTypes,
+      direction,
     ] as const,
   allForUrlInfinite: (
     url: string,
