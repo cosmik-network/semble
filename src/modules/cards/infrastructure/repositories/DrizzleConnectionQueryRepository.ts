@@ -33,9 +33,14 @@ export class DrizzleConnectionQueryRepository implements IConnectionQueryReposit
 
   async getConnectionsForCards(
     cardIds: string[],
+    direction: 'forward' | 'backward' | 'both',
     options: ConnectionQueryOptions,
   ): Promise<PaginatedConnectionQueryResult<ConnectionForAnnotationRawDTO>> {
-    return this.connectionQueryService.getConnectionsForCards(cardIds, options);
+    return this.connectionQueryService.getConnectionsForCards(
+      cardIds,
+      direction,
+      options,
+    );
   }
 
   async getConnectionsForUser(

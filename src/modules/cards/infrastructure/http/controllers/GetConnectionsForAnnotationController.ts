@@ -39,6 +39,18 @@ export class GetConnectionsForAnnotationController extends Controller {
         ConnectionSortField.CREATED_AT;
       const sortOrder = (req.query.sortOrder as SortOrder) || SortOrder.DESC;
 
+      // Parse direction parameter
+      const direction =
+        (req.query.direction as 'forward' | 'backward' | 'both') || 'both';
+
+      // Validate direction
+      if (!['forward', 'backward', 'both'].includes(direction)) {
+        return this.badRequest(
+          res,
+          'Invalid direction. Must be "forward", "backward", or "both"',
+        );
+      }
+
       // Parse connection types filter
       const connectionTypes = req.query.connectionTypes as
         | ConnectionTypeEnum[]
@@ -47,6 +59,7 @@ export class GetConnectionsForAnnotationController extends Controller {
       const result = await this.getConnectionsForAnnotationUseCase.execute({
         url,
         exact,
+        direction,
         callingUserId,
         page,
         limit,

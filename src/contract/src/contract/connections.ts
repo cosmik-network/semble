@@ -39,12 +39,13 @@ export const connectionsContract = c.router(
       query: CoercedPaginatedConnectionSortedQuery.extend({
         url: z.string(),
         exact: z.string(),
+        direction: z.enum(['forward', 'backward', 'both']).optional(),
         connectionTypes: z.array(ConnectionTypeSchema).optional(),
       }),
       responses: { 200: GetConnectionsForAnnotationResponseSchema },
       summary: 'Get connections for an annotation',
       description:
-        'Returns connections where any annotation card matching a passage is an endpoint, normalized so the matching annotation card is always the source endpoint. Matching is on the URL and the normalized exact text of the TextQuoteSelector.',
+        "Returns connections where any annotation card matching a passage is an endpoint, normalized so the matching annotation card is always the source endpoint. Matching is on the URL and the normalized exact text of the TextQuoteSelector. Optionally filtered by direction from the annotation card's perspective (forward = card is the source, backward = card is the target).",
     },
     createConnection: {
       method: 'POST',

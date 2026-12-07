@@ -13,6 +13,9 @@ export const GetConnectionsForAnnotationParamsSchema =
   PaginatedConnectionSortedParamsSchema.extend({
     url: z.string(),
     exact: z.string(),
+    // Direction from the matching annotation card's perspective: it is the
+    // source ('forward'), the target ('backward'), or either ('both'/omitted)
+    direction: z.enum(['forward', 'backward', 'both']).optional(),
     connectionTypes: z.array(ConnectionTypeSchema).optional(),
   });
 export type GetConnectionsForAnnotationParams = z.infer<

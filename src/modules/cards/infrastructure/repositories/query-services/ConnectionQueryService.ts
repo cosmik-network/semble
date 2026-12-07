@@ -171,6 +171,7 @@ export class ConnectionQueryService {
 
   async getConnectionsForCards(
     cardIds: string[],
+    direction: 'forward' | 'backward' | 'both',
     options: ConnectionQueryOptions,
   ): Promise<PaginatedConnectionQueryResult<ConnectionForAnnotationRawDTO>> {
     const { page, limit, sortBy, sortOrder, connectionTypes } = options;
@@ -180,18 +181,21 @@ export class ConnectionQueryService {
       return { items: [], totalCount: 0, hasMore: false };
     }
 
+    // Any of the given cards is an endpoint, on the side the direction picks
+    const cardIsSource = and(
+      eq(connections.sourceType, 'CARD'),
+      inArray(connections.sourceValue, cardIds),
+    )!;
+    const cardIsTarget = and(
+      eq(connections.targetType, 'CARD'),
+      inArray(connections.targetValue, cardIds),
+    )!;
     const whereConditions: SQL[] = [
-      // Any of the given cards is an endpoint (source or target)
-      or(
-        and(
-          eq(connections.sourceType, 'CARD'),
-          inArray(connections.sourceValue, cardIds),
-        )!,
-        and(
-          eq(connections.targetType, 'CARD'),
-          inArray(connections.targetValue, cardIds),
-        )!,
-      )!,
+      direction === 'forward'
+        ? cardIsSource
+        : direction === 'backward'
+          ? cardIsTarget
+          : or(cardIsSource, cardIsTarget)!,
     ];
 
     if (connectionTypes && connectionTypes.length > 0) {

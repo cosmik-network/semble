@@ -100,9 +100,12 @@ export interface IConnectionQueryRepository {
    * Get connections where any of the given cards is an endpoint (source or
    * target). Endpoints carry their stored type so card references can be
    * resolved by the caller.
+   * @param direction - 'forward' (card is the source), 'backward' (card is
+   *   the target), or 'both' (either)
    */
   getConnectionsForCards(
     cardIds: string[],
+    direction: 'forward' | 'backward' | 'both',
     options: ConnectionQueryOptions,
   ): Promise<PaginatedConnectionQueryResult<ConnectionForAnnotationRawDTO>>;
 

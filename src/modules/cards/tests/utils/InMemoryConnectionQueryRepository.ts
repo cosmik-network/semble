@@ -133,6 +133,7 @@ export class InMemoryConnectionQueryRepository implements IConnectionQueryReposi
 
   async getConnectionsForCards(
     cardIds: string[],
+    direction: 'forward' | 'backward' | 'both',
     options: ConnectionQueryOptions,
   ): Promise<PaginatedConnectionQueryResult<ConnectionForAnnotationRawDTO>> {
     const { page, limit, sortBy, sortOrder, connectionTypes } = options;
@@ -140,7 +141,8 @@ export class InMemoryConnectionQueryRepository implements IConnectionQueryReposi
 
     const allConnections = this.connectionRepository.getAllConnections();
 
-    // Connections where any of the given cards is an endpoint (source or target)
+    // Connections where any of the given cards is an endpoint, on the side
+    // the direction picks
     let filteredConnections = allConnections.filter((connection) => {
       const isSourceMatch =
         connection.source.type === UrlOrCardIdType.CARD &&
@@ -148,7 +150,11 @@ export class InMemoryConnectionQueryRepository implements IConnectionQueryReposi
       const isTargetMatch =
         connection.target.type === UrlOrCardIdType.CARD &&
         cardIdSet.has(connection.target.cardId?.getStringValue() ?? '');
-      return isSourceMatch || isTargetMatch;
+      return direction === 'forward'
+        ? isSourceMatch
+        : direction === 'backward'
+          ? isTargetMatch
+          : isSourceMatch || isTargetMatch;
     });
 
     // Apply connection type filter if provided

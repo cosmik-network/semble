@@ -25,6 +25,8 @@ export interface GetConnectionsForAnnotationQuery {
   url: string;
   /** Exact text of the annotation's TextQuoteSelector */
   exact: string;
+  /** Direction of the connection from the annotation's perspective */
+  direction?: 'forward' | 'backward' | 'both';
   callingUserId?: string;
   page?: number;
   limit?: number;
@@ -74,6 +76,7 @@ export class GetConnectionsForAnnotationUseCase implements UseCase<
     const limit = Math.min(query.limit || 20, 100); // Cap at 100
     const sortBy = query.sortBy || ConnectionSortField.CREATED_AT;
     const sortOrder = query.sortOrder || SortOrder.DESC;
+    const direction = query.direction || 'both';
     const connectionTypes = query.connectionTypes; // Optional filter
 
     try {
@@ -87,6 +90,7 @@ export class GetConnectionsForAnnotationUseCase implements UseCase<
 
       const result = await this.connectionQueryRepo.getConnectionsForCards(
         cardIds,
+        direction,
         {
           page,
           limit,
