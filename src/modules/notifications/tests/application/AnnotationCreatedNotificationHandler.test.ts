@@ -217,4 +217,26 @@ describe('AnnotationCreatedNotificationHandler', () => {
       notificationService.reconcileMentionNotifications,
     ).not.toHaveBeenCalled();
   });
+
+  it('skips historical (backfill-replayed) events entirely', async () => {
+    const { handler, notificationService } = makeHandler({
+      card: ANNOTATION_CARD,
+      urlLibraries: [URL_LIB_USER],
+      subscribers: [SUBSCRIBER],
+    });
+
+    // Backfill replays carry the AT Protocol record's timestamp on addedAt
+    const historicalEvent = CardAddedToLibraryEvent.create(
+      CardId.createFromString(CARD_ID).unwrap(),
+      CuratorId.create(ACTOR).unwrap(),
+      new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+    ).unwrap();
+
+    const result = await handler.handle(historicalEvent);
+    expect(result.isOk()).toBe(true);
+
+    expect(
+      notificationService.createOrAppendUserAnnotatedYourUrlNotification,
+    ).not.toHaveBeenCalled();
+  });
 });

@@ -11,6 +11,7 @@ import { UserUnfollowedTargetEvent } from '../../../modules/user/domain/events/U
 import { ConnectionCreatedEvent } from '../../../modules/cards/domain/events/ConnectionCreatedEvent';
 import { ConnectionRemovedEvent } from '../../../modules/cards/domain/events/ConnectionRemovedEvent';
 import { NoteCardUpdatedEvent } from '../../../modules/cards/domain/events/NoteCardUpdatedEvent';
+import { AnnotationCardUpdatedEvent } from '../../../modules/cards/domain/events/AnnotationCardUpdatedEvent';
 import { ConnectionUpdatedEvent } from '../../../modules/cards/domain/events/ConnectionUpdatedEvent';
 import { CollectionUpdatedEvent } from '../../../modules/cards/domain/events/CollectionUpdatedEvent';
 import { CardId } from '../../../modules/cards/domain/value-objects/CardId';
@@ -110,6 +111,12 @@ export interface SerializedNoteCardUpdatedEvent extends SerializedEvent {
   curatorId: string;
 }
 
+export interface SerializedAnnotationCardUpdatedEvent extends SerializedEvent {
+  eventType: typeof EventNames.ANNOTATION_CARD_UPDATED;
+  cardId: string;
+  curatorId: string;
+}
+
 export interface SerializedConnectionUpdatedEvent extends SerializedEvent {
   eventType: typeof EventNames.CONNECTION_UPDATED;
   connectionId: string;
@@ -134,6 +141,7 @@ export type SerializedEventUnion =
   | SerializedConnectionCreatedEvent
   | SerializedConnectionRemovedEvent
   | SerializedNoteCardUpdatedEvent
+  | SerializedAnnotationCardUpdatedEvent
   | SerializedConnectionUpdatedEvent
   | SerializedCollectionUpdatedEvent;
 
@@ -262,6 +270,16 @@ export class EventMapper {
     if (event instanceof NoteCardUpdatedEvent) {
       return {
         eventType: EventNames.NOTE_CARD_UPDATED,
+        aggregateId: event.getAggregateId().toString(),
+        dateTimeOccurred: event.dateTimeOccurred.toISOString(),
+        cardId: event.cardId.getValue().toString(),
+        curatorId: event.curatorId.value,
+      };
+    }
+
+    if (event instanceof AnnotationCardUpdatedEvent) {
+      return {
+        eventType: EventNames.ANNOTATION_CARD_UPDATED,
         aggregateId: event.getAggregateId().toString(),
         dateTimeOccurred: event.dateTimeOccurred.toISOString(),
         cardId: event.cardId.getValue().toString(),
@@ -446,6 +464,16 @@ export class EventMapper {
         const curatorId = CuratorId.create(eventData.curatorId).unwrap();
         const dateTimeOccurred = new Date(eventData.dateTimeOccurred);
         return NoteCardUpdatedEvent.reconstruct(
+          cardId,
+          curatorId,
+          dateTimeOccurred,
+        ).unwrap();
+      }
+      case EventNames.ANNOTATION_CARD_UPDATED: {
+        const cardId = CardId.createFromString(eventData.cardId).unwrap();
+        const curatorId = CuratorId.create(eventData.curatorId).unwrap();
+        const dateTimeOccurred = new Date(eventData.dateTimeOccurred);
+        return AnnotationCardUpdatedEvent.reconstruct(
           cardId,
           curatorId,
           dateTimeOccurred,
