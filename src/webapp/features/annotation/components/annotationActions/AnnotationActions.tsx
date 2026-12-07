@@ -98,7 +98,6 @@ export default function AnnotationActions(props: Props) {
           pagePath: '/annotation',
         }}
       />
-
     </Fragment>
   );
 }
