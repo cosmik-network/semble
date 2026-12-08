@@ -29,16 +29,18 @@ interface LinkPage {
   nextPage?: number;
 }
 
+export type LinkSearchCardType = 'URL' | 'ANNOTATION' | 'ALL';
+
 // Links in the viewer's library, recent first until there's a query, or
 // links anyone on Semble has saved that match it
 export default function useScopedLinkSearch(
   scope: SearchScope,
   query: string,
   enabled: boolean,
-  allowAnnotations = false,
+  cardType: LinkSearchCardType = 'URL',
 ) {
   const search = useInfiniteQuery({
-    queryKey: cardKeys.linkSearch(scope, query, allowAnnotations),
+    queryKey: cardKeys.linkSearch(scope, query, cardType),
     initialPageParam: 1,
     queryFn: async ({ pageParam }): Promise<LinkPage> => {
       if (scope === 'mine') {
@@ -46,7 +48,12 @@ export default function useScopedLinkSearch(
           page: pageParam,
           limit: RESULTS,
           searchText: query || undefined,
-          cardTypes: allowAnnotations ? ['URL', 'ANNOTATION'] : undefined,
+          cardTypes:
+            cardType === 'ALL'
+              ? ['URL', 'ANNOTATION']
+              : cardType === 'ANNOTATION'
+                ? ['ANNOTATION']
+                : undefined,
         });
         return {
           links: cards.filter(isUrlCard).map((card) => ({
@@ -56,17 +63,19 @@ export default function useScopedLinkSearch(
             inLibrary: true,
             isRecent: !query,
           })),
-          annotations: allowAnnotations
-            ? cards
-                .filter(
-                  (card): card is AnnotationCard => card.type === 'ANNOTATION',
-                )
-                .map((annotation) => ({
-                  annotation,
-                  inLibrary: true,
-                  isRecent: !query,
-                }))
-            : [],
+          annotations:
+            cardType !== 'URL'
+              ? cards
+                  .filter(
+                    (card): card is AnnotationCard =>
+                      card.type === 'ANNOTATION',
+                  )
+                  .map((annotation) => ({
+                    annotation,
+                    inLibrary: true,
+                    isRecent: !query,
+                  }))
+              : [],
           nextPage: pagination.hasMore ? pageParam + 1 : undefined,
         };
       }
@@ -75,7 +84,7 @@ export default function useScopedLinkSearch(
         searchQuery: query,
         page: pageParam,
         limit: RESULTS,
-        cardType: allowAnnotations ? 'ALL' : 'URL',
+        cardType,
       });
       return {
         links: results.flatMap((link) =>
@@ -102,10 +111,13 @@ export default function useScopedLinkSearch(
     },
     getNextPageParam: (lastPage) => lastPage.nextPage,
     enabled,
-    meta: { searchScope: scope },
-    // Only while typing, so one scope's results never show under the other
+    meta: { searchScope: scope, cardType },
+    // Only while typing, so one filter's results never show under another
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.meta?.searchScope === scope ? previous : undefined,
+      previousQuery?.meta?.searchScope === scope &&
+      previousQuery.meta.cardType === cardType
+        ? previous
+        : undefined,
   });
 
   // A link can be on two pages if the list shifts between fetches

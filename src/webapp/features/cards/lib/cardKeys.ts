@@ -1,4 +1,5 @@
 import type { SearchScope } from '@/features/search/lib/searchScope';
+import type { LinkSearchCardType } from './queries/useScopedLinkSearch';
 import { CardSortField, SortOrder, UrlType } from '@semble/types';
 import { RankingWeights } from './types/rankingWeights';
 
@@ -9,8 +10,11 @@ export const cardKeys = {
   mine: (limit?: number, cardTypes?: ('URL' | 'ANNOTATION')[]) =>
     [...cardKeys.all(), 'mine', limit, cardTypes] as const,
   search: (query: string) => [...cardKeys.all(), 'search', query],
-  linkSearch: (scope: SearchScope, query: string, allowAnnotations = false) =>
-    [...cardKeys.all(), 'link search', scope, query, allowAnnotations] as const,
+  linkSearch: (
+    scope: SearchScope,
+    query: string,
+    cardType: LinkSearchCardType,
+  ) => [...cardKeys.all(), 'link search', scope, query, cardType] as const,
   bySembleUrl: (url: string) => [...cardKeys.all(), url],
   libraries: (id: string) => [...cardKeys.all(), 'libraries', id],
   infinite: (

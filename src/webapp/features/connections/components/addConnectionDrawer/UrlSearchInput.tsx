@@ -9,7 +9,6 @@ import {
   Input,
   Loader,
   ScrollArea,
-  SegmentedControl,
   Stack,
   Text,
   TextInput,
@@ -28,7 +27,9 @@ import { useScrollFade } from '@/hooks/useScrollFade';
 import { linkKey } from '@/features/canvas/model/linkCards';
 import UrlOptionRow from '@/features/cards/components/urlOptionRow/UrlOptionRow';
 import AnnotationOptionRow from '@/features/cards/components/annotationOptionRow/AnnotationOptionRow';
-import useScopedLinkSearch from '@/features/cards/lib/queries/useScopedLinkSearch';
+import useScopedLinkSearch, {
+  type LinkSearchCardType,
+} from '@/features/cards/lib/queries/useScopedLinkSearch';
 import CreateCollectionDrawer from '@/features/collections/components/createCollectionDrawer/CreateCollectionDrawer';
 import CollectionOptionRow from '@/features/collections/components/collectionOptionRow/CollectionOptionRow';
 import useScopedCollectionSearch from '@/features/collections/lib/queries/useScopedCollectionSearch';
@@ -36,17 +37,27 @@ import {
   SEARCH_KINDS,
   SEARCH_MESSAGES,
   SEARCH_SCOPES,
+  type ResultKind,
   type SearchKind,
   type SearchScope,
 } from '@/features/search/lib/searchScope';
 import type { ConnectionLinkInputMethod } from '@/features/analytics/types';
 import SourceCardPreview from './SourceCardPreview';
+import FilterMenu, { type FilterOption } from './FilterMenu';
 import classes from './UrlSearchInput.module.css';
 
-const NOUNS: Record<SearchKind, [string, string]> = {
+const NOUNS: Record<ResultKind, [string, string]> = {
   cards: ['card', 'cards'],
+  links: ['link', 'links'],
+  annotations: ['annotation', 'annotations'],
   collections: ['collection', 'collections'],
 };
+
+const CARD_TYPES: FilterOption<LinkSearchCardType>[] = [
+  { value: 'ALL', label: 'All' },
+  { value: 'URL', label: 'Links' },
+  { value: 'ANNOTATION', label: 'Annotations' },
+];
 
 const VIEWPORT_MARGIN = 8;
 // The create row's option value; no URL can look like it
@@ -181,13 +192,27 @@ export default function UrlSearchInput(props: Props) {
   );
   const [query] = useDebouncedValue(inputValue.trim(), 200);
   const inputRef = useRef<HTMLInputElement>(null);
-  const controlsRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const {
     setViewport: setScrollFadeViewport,
     maskImage,
     updateFade,
   } = useScrollFade();
+  const canPickAnnotations =
+    !!props.allowAnnotations && !!props.onAnnotationSelect;
   const [kind, setKind] = useState<SearchKind>('cards');
+  const [pickedCardType, setCardType] = useState<LinkSearchCardType>('ALL');
+  const cardType: LinkSearchCardType = canPickAnnotations
+    ? pickedCardType
+    : 'URL';
+  const resultKind: ResultKind =
+    kind === 'collections'
+      ? 'collections'
+      : !canPickAnnotations || cardType === 'ALL'
+        ? 'cards'
+        : cardType === 'URL'
+          ? 'links'
+          : 'annotations';
   const [scope, setScope] = useState<SearchScope>('mine');
 
   const typedLink = toLink(inputValue);
@@ -196,26 +221,21 @@ export default function UrlSearchInput(props: Props) {
     null,
   );
   const isOpen = combobox.dropdownOpened;
-  const canPickAnnotations =
-    !!props.allowAnnotations && !!props.onAnnotationSelect;
-  const links = useScopedLinkSearch(
-    scope,
-    query,
-    isOpen && kind === 'cards',
-    canPickAnnotations,
-  );
+  const isCards = kind === 'cards';
+  const links = useScopedLinkSearch(scope, query, isOpen && isCards, cardType);
   const collections = useScopedCollectionSearch(
     scope,
     query,
     isOpen && kind === 'collections',
   );
-  const active = kind === 'cards' ? links : collections;
+  const active = isCards ? links : collections;
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const messages = SEARCH_MESSAGES[scope];
 
-  const linkResults = kind === 'cards' ? (links.data ?? []) : [];
+  const linkResults =
+    isCards && cardType !== 'ANNOTATION' ? (links.data ?? []) : [];
   const annotationResults =
-    kind === 'cards' && canPickAnnotations ? (links.annotations ?? []) : [];
+    isCards && cardType !== 'URL' ? (links.annotations ?? []) : [];
   const collectionResults = (
     kind === 'collections' ? collections.collections : []
   ).flatMap((collection) => {
@@ -277,6 +297,7 @@ export default function UrlSearchInput(props: Props) {
   // Appended pages keep the selection, so only the first result counts
   const resultsHead = [
     kind,
+    cardType,
     scope,
     query,
     linkResults[0]?.url,
@@ -343,7 +364,7 @@ export default function UrlSearchInput(props: Props) {
     if (active.isError) return messages.failed;
     if (active.isPending) return 'Searching…';
     // The create row stands in for no matches
-    if (query) return canCreate ? null : messages.noMatch[kind];
+    if (query) return canCreate ? null : messages.noMatch[resultKind];
     return messages.prompt;
   };
 
@@ -398,20 +419,19 @@ export default function UrlSearchInput(props: Props) {
   const handleBlur = (event: React.FocusEvent) => {
     const next = event.relatedTarget;
     if (next === inputRef.current) return;
-    if (controlsRef.current?.contains(next)) return;
+    if (dropdownRef.current?.contains(next)) return;
     combobox.closeDropdown();
   };
 
   // The dropdown sits in a portal outside the drawer's focus trap, so Tab
-  // is walked by hand: input, kind, scope, then back to the input closed
+  // is walked by hand: input, each filter, then back to the input closed
   const filterGroups = () =>
     Array.from(
-      controlsRef.current?.querySelectorAll<HTMLElement>(
-        '[role="radiogroup"]',
+      dropdownRef.current?.querySelectorAll<HTMLElement>(
+        '[data-filter-control]',
       ) ?? [],
     );
-  const focusGroup = (group: HTMLElement | undefined) =>
-    group?.querySelector<HTMLInputElement>('input:checked')?.focus();
+  const focusGroup = (group: HTMLElement | undefined) => group?.focus();
 
   const handleInputKeyDown = (event: React.KeyboardEvent) => {
     if (event.key !== 'Tab' || event.shiftKey || !combobox.dropdownOpened) {
@@ -422,6 +442,8 @@ export default function UrlSearchInput(props: Props) {
   };
 
   const handleControlsKeyDown = (event: React.KeyboardEvent) => {
+    // An open menu handles its own keys
+    if ((event.target as HTMLElement).closest('[role="menu"]')) return;
     if (event.key === 'Escape') {
       // Focus first: focusing the input opens the dropdown
       inputRef.current?.focus();
@@ -446,14 +468,24 @@ export default function UrlSearchInput(props: Props) {
     if (!event.shiftKey) combobox.closeDropdown();
   };
 
-  // Escape on a radio would otherwise close the drawer too, as Mantine only
-  // spares elements marked like the combobox input
-  const setControls = (node: HTMLDivElement | null) => {
-    controlsRef.current = node;
-    node?.querySelectorAll('input').forEach((radio) => {
-      radio.setAttribute('data-mantine-stop-propagation', 'true');
-    });
-  };
+  const kindControl = (
+    <Group gap={6} wrap="nowrap">
+      <FilterMenu
+        label="Search for"
+        value={kind}
+        options={SEARCH_KINDS}
+        onChange={setKind}
+      />
+      {canPickAnnotations && kind === 'cards' && (
+        <FilterMenu
+          label="Card type"
+          value={cardType}
+          options={CARD_TYPES}
+          onChange={setCardType}
+        />
+      )}
+    </Group>
+  );
 
   // What a screen reader hears as results land; quiet until there's a query
   const statusMessage = () => {
@@ -467,8 +499,8 @@ export default function UrlSearchInput(props: Props) {
       (active.isError && !active.isFetchNextPageError) ||
       active.isPending ||
       count === 0
-        ? (emptyMessage() ?? messages.noMatch[kind])
-        : `${count} ${NOUNS[kind][count === 1 ? 0 : 1]}${failedMore}`;
+        ? (emptyMessage() ?? messages.noMatch[resultKind])
+        : `${count} ${NOUNS[resultKind][count === 1 ? 0 : 1]}${failedMore}`;
     return linkToAdd ? `${found}. Add this link is selected` : found;
   };
 
@@ -541,6 +573,10 @@ export default function UrlSearchInput(props: Props) {
 
   const comboboxBlock = (
     <Combobox
+      // Escape in a filter menu closes only the menu; the input and the
+      // filters close the dropdown themselves. Combobox passes this on to
+      // its Popover but leaves it out of its props type.
+      {...({ closeOnEscape: false } as ComboboxProps)}
       shadow="sm"
       radius="lg"
       store={combobox}
@@ -569,6 +605,7 @@ export default function UrlSearchInput(props: Props) {
       )}
 
       <Combobox.Dropdown
+        ref={dropdownRef}
         p={0}
         // Pressing anywhere in it, such as a filter label or the scrollbar,
         // would blur the input and close it
@@ -675,29 +712,21 @@ export default function UrlSearchInput(props: Props) {
         </Combobox.Options>
         {/* Below the results, so they start right under the input */}
         <div
-          ref={setControls}
           className={classes.filters}
-          // Back to the input after a pointer click; arrow keys on the radios
-          // also fire clicks, with no detail, and keep focus where it is
+          // Back to the input after a pointer click; keyboard picks, with no
+          // detail, keep focus where it is
           onClick={(event) => {
             if (event.detail > 0) inputRef.current?.focus();
           }}
           onBlur={handleBlur}
           onKeyDown={handleControlsKeyDown}
         >
-          <SegmentedControl
-            value={kind}
-            onChange={(value) => setKind(value as SearchKind)}
-            data={SEARCH_KINDS}
-            aria-label="Search for"
-            size="xs"
-          />
-          <SegmentedControl
+          {kindControl}
+          <FilterMenu
+            label="Search in"
             value={scope}
-            onChange={(value) => setScope(value as SearchScope)}
-            data={SEARCH_SCOPES}
-            aria-label="Search in"
-            size="xs"
+            options={SEARCH_SCOPES}
+            onChange={setScope}
           />
         </div>
       </Combobox.Dropdown>
