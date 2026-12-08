@@ -17,8 +17,11 @@ interface Props {
 export default function SembleAside(props: Props) {
   const searchParams = useSearchParams();
   const selectedUrlType = searchParams.get('type') as UrlType;
-  // Annotation cards filter as a card type, not a URL type
-  const annotationOnly = searchParams.get('cardType') === 'ANNOTATION';
+  const cardTypeParam = searchParams.get('cardType');
+  const cardType =
+    cardTypeParam === 'URL' || cardTypeParam === 'ANNOTATION'
+      ? cardTypeParam
+      : undefined;
 
   const {
     data,
@@ -30,27 +33,10 @@ export default function SembleAside(props: Props) {
   } = useSimilarCards({
     url: props.url,
     urlType: selectedUrlType,
-    // Without an explicit URL filter the server mixes in annotation hits that
-    // the list drops, leaving short or empty pages
-    cardType: annotationOnly ? 'ANNOTATION' : 'URL',
+    cardType,
   });
 
-  // The annotation filter swaps the grid to annotation cards entirely
-  const shownItems = annotationOnly
-    ? (data?.pages.flatMap((page) =>
-        (page.results ?? []).filter(
-          (
-            result,
-          ): result is Extract<typeof result, { cardType: 'ANNOTATION' }> =>
-            result.cardType === 'ANNOTATION',
-        ),
-      ) ?? [])
-    : (data?.pages.flatMap((page) =>
-        (page.results ?? []).filter(
-          (result): result is Extract<typeof result, { cardType: 'URL' }> =>
-            result.cardType === 'URL',
-        ),
-      ) ?? []);
+  const shownItems = data?.pages.flatMap((page) => page.results ?? []) ?? [];
 
   if (error) {
     return (
@@ -74,12 +60,23 @@ export default function SembleAside(props: Props) {
               Similar cards
             </Text>
             <CardFilters.Root>
+              <CardFilters.CardTypeSelect />
               <CardFilters.TypeFilter />
             </CardFilters.Root>
           </Group>
           <Text c={'gray'} fw={600}>
-            No similar {annotationOnly ? 'annotation' : selectedUrlType} cards
-            found
+            {[
+              'No similar',
+              selectedUrlType,
+              cardType === 'ANNOTATION'
+                ? 'annotation'
+                : cardType === 'URL'
+                  ? 'link'
+                  : null,
+              'cards found',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           </Text>
         </Stack>
       </AppShellAside>
@@ -94,6 +91,7 @@ export default function SembleAside(props: Props) {
             Similar cards
           </Text>
           <CardFilters.Root>
+            <CardFilters.CardTypeSelect />
             <CardFilters.TypeFilter />
           </CardFilters.Root>
         </Group>

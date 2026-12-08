@@ -9,6 +9,7 @@ import {
   CardFiltersSortSelect,
   CardFiltersViewToggle,
   CardFiltersTypeFilter,
+  CardFiltersCardTypeSelect,
   CardFiltersUncollectedToggle,
 } from '../../components/cardFilters/CardFilters';
 import { FilterSearchRow } from '@/components/filterBar/FilterBar';
@@ -35,7 +36,8 @@ export default function CardsContainer(props: Props) {
           onChange={setSearch}
         >
           <CardFiltersRoot>
-            <CardFiltersTypeFilter />
+            <CardFiltersCardTypeSelect />
+            <CardFiltersTypeFilter disabledForAnnotations />
             <CardFiltersSortSelect />
             <CardFiltersUncollectedToggle />
             <CardFiltersViewToggle />

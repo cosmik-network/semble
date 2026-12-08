@@ -1,6 +1,6 @@
 'use client';
 
-import { LuHighlighter } from 'react-icons/lu';
+import { LuHighlighter, LuLayers, LuLink } from 'react-icons/lu';
 import { Group, Button, Popover } from '@mantine/core';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -29,12 +29,13 @@ import {
 } from '@/components/filterBar/FilterBar';
 import { FaAsterisk } from 'react-icons/fa';
 
+type CardType = 'URL' | 'ANNOTATION';
+
 /** Every filter these controls can express. All fields optional = "no filter". */
 export interface CardFilterState {
   sort?: CardSortField;
   type?: UrlType;
-  /** Card-type filter — annotation cards, which are not a URL type */
-  cardType?: 'ANNOTATION';
+  cardType?: CardType;
   uncollected?: boolean;
 }
 
@@ -48,6 +49,10 @@ const PARAMS = {
   cardType: 'cardType',
   uncollected: 'uncollected',
 } as const;
+
+function parseCardType(value: string | null): CardType | undefined {
+  return value === 'URL' || value === 'ANNOTATION' ? value : undefined;
+}
 
 // context
 interface FilterContextValue {
@@ -134,10 +139,7 @@ function UrlRoot(props: RootProps) {
   const valueFromUrl: CardFilterState = {
     sort: (searchParams.get(PARAMS.sort) as CardSortField) ?? undefined,
     type: (searchParams.get(PARAMS.type) as UrlType) ?? undefined,
-    cardType:
-      searchParams.get(PARAMS.cardType) === 'ANNOTATION'
-        ? 'ANNOTATION'
-        : undefined,
+    cardType: parseCardType(searchParams.get(PARAMS.cardType)),
     uncollected: searchParams.get(PARAMS.uncollected) === 'true',
   };
 
@@ -213,23 +215,46 @@ export function CardFiltersSortSelect() {
   );
 }
 
+// card type select
+const CARD_TYPE_OPTIONS: FilterOption<CardType | 'ALL'>[] = [
+  { value: 'ALL', label: 'All cards', icon: <LuLayers /> },
+  { value: 'URL', label: 'Links', icon: <LuLink /> },
+  { value: 'ANNOTATION', label: 'Annotations', icon: <LuHighlighter /> },
+];
+
+export function CardFiltersCardTypeSelect() {
+  const ctx = useFilterContext();
+
+  return (
+    <FilterSelect<CardType | 'ALL'>
+      label="Card type"
+      active={!!ctx.value.cardType}
+      value={ctx.value.cardType ?? 'ALL'}
+      options={CARD_TYPE_OPTIONS}
+      onChange={(next) =>
+        ctx.setValue({ cardType: next === 'ALL' ? undefined : next })
+      }
+    />
+  );
+}
+
 // type filter
-export function CardFiltersTypeFilter() {
+interface TypeFilterProps {
+  /** For lists that can't filter annotations by URL type */
+  disabledForAnnotations?: boolean;
+}
+
+export function CardFiltersTypeFilter(props: TypeFilterProps) {
   const ctx = useFilterContext();
   const [opened, setOpened] = useState(false);
+  const disabled =
+    !!props.disabledForAnnotations && ctx.value.cardType === 'ANNOTATION';
 
-  const active = ctx.value.type ?? null;
-  // Annotations are a card type, not a URL type — selecting one clears the
-  // other
-  const annotationActive = ctx.value.cardType === 'ANNOTATION';
+  // The list ignores the URL type while disabled, so the pill reads All types
+  const active = disabled ? null : (ctx.value.type ?? null);
 
   const onChange = (type?: UrlType) => {
-    ctx.setValue({ type, cardType: undefined });
-    setOpened(false);
-  };
-
-  const onChangeAnnotation = () => {
-    ctx.setValue({ type: undefined, cardType: 'ANNOTATION' });
+    ctx.setValue({ type });
     setOpened(false);
   };
 
@@ -237,11 +262,7 @@ export function CardFiltersTypeFilter() {
   // only ever returns module-level icons, but rendering the result as <Icon />
   // reads to the linter as a component defined during render.
   const selectedIcon = createElement(
-    active === null && !annotationActive
-      ? FaAsterisk
-      : annotationActive
-        ? LuHighlighter
-        : getUrlTypeIcon(active!),
+    active === null ? FaAsterisk : getUrlTypeIcon(active),
   );
 
   return (
@@ -253,16 +274,13 @@ export function CardFiltersTypeFilter() {
     >
       <Popover.Target>
         <Button
-          {...filterButtonProps(active !== null || annotationActive)}
+          {...filterButtonProps(active !== null)}
           leftSection={selectedIcon}
           style={{ flexShrink: 0 }}
+          disabled={disabled}
           onClick={() => setOpened((o) => !o)}
         >
-          {active
-            ? upperFirst(active)
-            : annotationActive
-              ? 'Annotation'
-              : 'All Cards'}
+          {active ? upperFirst(active) : 'All types'}
         </Button>
       </Popover.Target>
 
@@ -271,11 +289,11 @@ export function CardFiltersTypeFilter() {
           <Button
             size="xs"
             color="lime"
-            variant={active === null && !annotationActive ? 'filled' : 'light'}
+            variant={active === null ? 'filled' : 'light'}
             leftSection={<FaAsterisk />}
             onClick={() => onChange()}
           >
-            All Cards
+            All types
           </Button>
 
           {Object.values(UrlType).map((type) => {
@@ -294,16 +312,6 @@ export function CardFiltersTypeFilter() {
               </Button>
             );
           })}
-
-          <Button
-            size="xs"
-            color="lime"
-            variant={annotationActive ? 'filled' : 'light'}
-            leftSection={<LuHighlighter />}
-            onClick={onChangeAnnotation}
-          >
-            Annotation
-          </Button>
         </Group>
       </Popover.Dropdown>
     </Popover>
@@ -355,6 +363,7 @@ export function CardFiltersViewToggle() {
 export const CardFilters = {
   Root: CardFiltersRoot,
   SortSelect: CardFiltersSortSelect,
+  CardTypeSelect: CardFiltersCardTypeSelect,
   TypeFilter: CardFiltersTypeFilter,
   UncollectedToggle: CardFiltersUncollectedToggle,
   ViewToggle: CardFiltersViewToggle,

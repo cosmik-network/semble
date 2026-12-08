@@ -28,9 +28,14 @@ export default function CardsContainerContent(props: Props) {
   const { settings } = useSettings();
 
   const searchParams = useSearchParams();
-  const selectedUrlType = searchParams.get('type') as UrlType;
-  // Annotation cards filter as a card type, not a URL type
-  const annotationOnly = searchParams.get('cardType') === 'ANNOTATION';
+  const cardType = searchParams.get('cardType');
+  // Annotations carry no url_type, so the list can't filter them by it
+  const selectedUrlType =
+    cardType === 'ANNOTATION'
+      ? undefined
+      : ((searchParams.get('type') as UrlType | null) ?? undefined);
+  const cardTypeLabel =
+    cardType === 'ANNOTATION' ? 'annotation' : cardType === 'URL' ? 'link' : '';
   const uncollected = searchParams.get('uncollected') === 'true';
 
   const sortBy =
@@ -47,10 +52,13 @@ export default function CardsContainerContent(props: Props) {
     didOrHandle: props.handle,
     sortBy: sortBy,
     sortOrder: getCardsSortParams(sortBy).sortOrder,
-    urlType: annotationOnly ? undefined : selectedUrlType,
+    urlType: selectedUrlType,
     uncollected,
     query: props.query,
-    cardTypes: annotationOnly ? ['ANNOTATION'] : ['URL', 'ANNOTATION'],
+    cardTypes:
+      cardType === 'URL' || cardType === 'ANNOTATION'
+        ? [cardType]
+        : ['URL', 'ANNOTATION'],
   });
 
   const allCards = data?.pages.flatMap((page) => page.cards ?? []) ?? [];
@@ -76,11 +84,9 @@ export default function CardsContainerContent(props: Props) {
               ? 'No results'
               : uncollected
                 ? 'No unsorted cards'
-                : annotationOnly
-                  ? 'No annotation cards'
-                  : selectedUrlType
-                    ? `No ${selectedUrlType} cards`
-                    : 'No cards'
+                : ['No', selectedUrlType, cardTypeLabel, 'cards']
+                    .filter(Boolean)
+                    .join(' ')
           }
           icon={FaRegNoteSticky}
         />

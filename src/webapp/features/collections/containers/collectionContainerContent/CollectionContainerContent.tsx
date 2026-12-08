@@ -42,9 +42,14 @@ export default function CollectionContainerContent(props: Props) {
   const { user } = useAuth();
 
   const searchParams = useSearchParams();
-  const selectedUrlType = searchParams.get('type') as UrlType;
-  // Annotation cards filter as a card type, not a URL type
-  const annotationOnly = searchParams.get('cardType') === 'ANNOTATION';
+  const cardType = searchParams.get('cardType');
+  // Annotations carry no url_type, so the list can't filter them by it
+  const selectedUrlType =
+    cardType === 'ANNOTATION'
+      ? undefined
+      : ((searchParams.get('type') as UrlType | null) ?? undefined);
+  const cardTypeLabel =
+    cardType === 'ANNOTATION' ? 'annotation' : cardType === 'URL' ? 'link' : '';
 
   const sortBy =
     (searchParams.get('sort') as CardSortField) ?? CardSortField.UPDATED_AT;
@@ -55,8 +60,11 @@ export default function CollectionContainerContent(props: Props) {
       handle: props.handle,
       sortBy: sortBy,
       sortOrder: getCardsSortParams(sortBy).sortOrder,
-      urlType: annotationOnly ? undefined : selectedUrlType,
-      cardTypes: annotationOnly ? ['ANNOTATION'] : ['URL', 'ANNOTATION'],
+      urlType: selectedUrlType,
+      cardTypes:
+        cardType === 'URL' || cardType === 'ANNOTATION'
+          ? [cardType]
+          : ['URL', 'ANNOTATION'],
     });
 
   const firstPage = data.pages[0];
@@ -145,13 +153,9 @@ export default function CollectionContainerContent(props: Props) {
       ) : (
         <EmptyState
           icon={FaRegNoteSticky}
-          message={
-            annotationOnly
-              ? 'No annotation cards'
-              : selectedUrlType
-                ? `No ${selectedUrlType} cards`
-                : 'No cards'
-          }
+          message={['No', selectedUrlType, cardTypeLabel, 'cards']
+            .filter(Boolean)
+            .join(' ')}
           button={
             !selectedUrlType && firstPage.author.handle == user?.handle ? (
               <Stack align="center" gap={'xs'}>

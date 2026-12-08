@@ -5,6 +5,7 @@ import {
   CardFiltersSortSelect,
   CardFiltersViewToggle,
   CardFiltersTypeFilter,
+  CardFiltersCardTypeSelect,
 } from '@/features/cards/components/cardFilters/CardFilters';
 import { CardSortField, UrlType } from '@semble/types';
 import { Fragment } from 'react';
@@ -30,7 +31,8 @@ export default async function Page(props: Props) {
       <Container p={0} size="xl">
         <Group justify="space-between" gap="xs" px="xs" pt="xs">
           <CardFiltersRoot>
-            <CardFiltersTypeFilter />
+            <CardFiltersCardTypeSelect />
+            <CardFiltersTypeFilter disabledForAnnotations />
             <CardFiltersSortSelect />
             <CardFiltersViewToggle />
           </CardFiltersRoot>

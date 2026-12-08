@@ -40,42 +40,23 @@ export default function SimilarCardsContainer(props: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedUrlType = searchParams.get('type') as UrlType;
-  // Annotation cards filter as a card type, not a URL type
-  const annotationOnly = searchParams.get('cardType') === 'ANNOTATION';
+  const cardTypeParam = searchParams.get('cardType');
+  const cardType =
+    cardTypeParam === 'URL' || cardTypeParam === 'ANNOTATION'
+      ? cardTypeParam
+      : undefined;
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } =
     useSimilarCards({
       url: props.url,
       urlType: selectedUrlType,
-      // Without an explicit URL filter the server mixes in annotation hits that
-      // the grid drops, leaving short or empty pages
-      cardType: annotationOnly ? 'ANNOTATION' : 'URL',
+      cardType,
     });
 
-  // Without the annotation filter the grid renders URL cards only —
-  // annotations surface via the filter or the search page
-  const allSimilarUrls =
-    data?.pages.flatMap((page) =>
-      (page.results ?? []).filter(
-        (result): result is Extract<typeof result, { cardType: 'URL' }> =>
-          result.cardType === 'URL',
-      ),
-    ) ?? [];
-  const allSimilarAnnotations =
-    data?.pages.flatMap((page) =>
-      (page.results ?? []).filter(
-        (
-          result,
-        ): result is Extract<typeof result, { cardType: 'ANNOTATION' }> =>
-          result.cardType === 'ANNOTATION',
-      ),
-    ) ?? [];
+  const shownItems = data?.pages.flatMap((page) => page.results ?? []) ?? [];
 
   const { depthVisit } = props;
   const listRef = useRef<HTMLDivElement>(null);
-
-  // The annotation filter swaps the grid to annotation cards entirely
-  const shownItems = annotationOnly ? allSimilarAnnotations : allSimilarUrls;
 
   useListDepth({
     containerRef: listRef,
@@ -90,6 +71,7 @@ export default function SimilarCardsContainer(props: Props) {
     <Stack gap={'xs'} align="center">
       <Group justify="space-between" w={'100%'} maw={600}>
         <CardFilters.Root>
+          <CardFilters.CardTypeSelect />
           <CardFilters.TypeFilter />
           <CardFilters.ViewToggle />
         </CardFilters.Root>
@@ -103,7 +85,18 @@ export default function SimilarCardsContainer(props: Props) {
       >
         {shownItems.length === 0 ? (
           <EmptyState
-            message={`No similar ${annotationOnly ? 'annotation' : `${selectedUrlType ? `${selectedUrlType} ` : ''}cards`} found`}
+            message={[
+              'No similar',
+              selectedUrlType,
+              cardType === 'ANNOTATION'
+                ? 'annotation'
+                : cardType === 'URL'
+                  ? 'link'
+                  : null,
+              'cards found',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             icon={BiLink}
           />
         ) : (
