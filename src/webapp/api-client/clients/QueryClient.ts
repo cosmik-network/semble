@@ -2,7 +2,7 @@ import { BaseClient } from './BaseClient';
 import { unwrap } from '../unwrap';
 import {
   GetUrlMetadataResponse,
-  GetUrlCardsResponse,
+  GetCardsResponse,
   GetUrlCardViewResponse,
   GetLibrariesForCardResponse,
   GetProfileResponse,
@@ -12,26 +12,37 @@ import {
   GetUrlMetadataParams,
   GetBatchUrlStatsRequest,
   GetBatchUrlStatsResponse,
-  GetMyUrlCardsParams,
-  GetUrlCardsParams,
+  GetMyCardsParams,
+  GetCardsParams,
   GetCollectionPageParams,
   GetMyCollectionsParams,
   GetCollectionsParams,
   GetCollectionPageByAtUriParams,
   GetProfileParams,
   GetUrlStatusForMyLibraryParams,
+  GetAnnotationStatusForMyLibraryParams,
+  GetAnnotationStatusForMyLibraryResponse,
   GetLibrariesForUrlParams,
   GetLibrariesForUrlResponse,
   GetNoteCardsForUrlParams,
   GetNoteCardsForUrlResponse,
+  GetAnnotationsForUrlParams,
+  GetAnnotationsForUrlResponse,
+  GetNotesForAnnotationParams,
+  GetAnnotationResponse,
+  GetNotesForAnnotationResponse,
+  GetLibrariesForAnnotationParams,
+  GetLibrariesForAnnotationResponse,
   GetCollectionsForUrlParams,
   GetCollectionsForUrlResponse,
+  GetCollectionsForAnnotationParams,
+  GetCollectionsForAnnotationResponse,
   GetRecommendedCollectionsForUrlParams,
   GetRecommendedCollectionsForUrlResponse,
-  GetSimilarUrlsForUrlParams,
-  GetSimilarUrlsForUrlResponse,
-  SemanticSearchUrlsParams,
-  SemanticSearchUrlsResponse,
+  GetSimilarCardsForUrlParams,
+  GetSimilarCardsForUrlResponse,
+  SemanticSearchParams,
+  SemanticSearchResponse,
   SearchBskyPostsForUrlParams,
   SearchBskyPostsForUrlResponse,
   SearchAtProtoAccountsParams,
@@ -57,11 +68,13 @@ import {
   GetCollectionContributorsResponse,
   GetConnectionsParams,
   GetConnectionsResponse,
-  SearchUrlsParams,
-  SearchUrlsResponse,
+  SearchCardsParams,
+  SearchCardsResponse,
   GetGraphDataParams,
   GetGraphDataResponse,
   GetConnectionsForUrlParams,
+  GetConnectionsForAnnotationParams,
+  GetConnectionsForAnnotationResponse,
   GetConnectionsForUrlResponse,
   GetUrlGraphDataParams,
   GetMySubscriptionsParams,
@@ -91,10 +104,8 @@ export class QueryClient extends BaseClient {
     return unwrap<GetBatchUrlStatsResponse>(res);
   }
 
-  async getMyUrlCards(
-    params?: GetMyUrlCardsParams,
-  ): Promise<GetUrlCardsResponse> {
-    const res = await this.client.cards.myUrlCards({
+  async getMyUrlCards(params?: GetMyCardsParams): Promise<GetCardsResponse> {
+    const res = await this.client.cards.myCards({
       query: {
         page: params?.page,
         limit: params?.limit,
@@ -103,14 +114,13 @@ export class QueryClient extends BaseClient {
         urlType: params?.urlType,
         uncollected: params?.uncollected ? true : undefined,
         searchText: params?.searchText,
+        cardTypes: params?.cardTypes,
       },
     });
-    return unwrap<GetUrlCardsResponse>(res);
+    return unwrap<GetCardsResponse>(res);
   }
 
-  async getUserUrlCards(
-    params: GetUrlCardsParams,
-  ): Promise<GetUrlCardsResponse> {
+  async getUserUrlCards(params: GetCardsParams): Promise<GetCardsResponse> {
     const res = await this.client.cards.cardsByUser({
       query: {
         identifier: params.identifier,
@@ -121,9 +131,10 @@ export class QueryClient extends BaseClient {
         urlType: params.urlType,
         uncollected: params.uncollected ? true : undefined,
         searchText: params.searchText,
+        cardTypes: params.cardTypes,
       },
     });
-    return unwrap<GetUrlCardsResponse>(res);
+    return unwrap<GetCardsResponse>(res);
   }
 
   async getUrlCardView(cardId: string): Promise<GetUrlCardViewResponse> {
@@ -169,6 +180,7 @@ export class QueryClient extends BaseClient {
         sortBy: params?.sortBy,
         sortOrder: params?.sortOrder,
         urlType: params?.urlType,
+        cardTypes: params?.cardTypes,
       },
     });
     return unwrap<GetCollectionPageResponse>(res);
@@ -180,7 +192,16 @@ export class QueryClient extends BaseClient {
     const { handle, recordKey, page, limit, sortBy, sortOrder, urlType } =
       params;
     const res = await this.client.collections.collectionByAtUri({
-      query: { handle, recordKey, page, limit, sortBy, sortOrder, urlType },
+      query: {
+        handle,
+        recordKey,
+        page,
+        limit,
+        sortBy,
+        sortOrder,
+        urlType,
+        cardTypes: params.cardTypes,
+      },
     });
     return unwrap<GetCollectionPageResponse>(res);
   }
@@ -225,6 +246,15 @@ export class QueryClient extends BaseClient {
     return unwrap<GetUrlStatusForMyLibraryResponse>(res);
   }
 
+  async getAnnotationStatusForMyLibrary(
+    params: GetAnnotationStatusForMyLibraryParams,
+  ): Promise<GetAnnotationStatusForMyLibraryResponse> {
+    const res = await this.client.cards.annotationLibraryStatus({
+      query: { url: params.url, exact: params.exact },
+    });
+    return unwrap<GetAnnotationStatusForMyLibraryResponse>(res);
+  }
+
   async getLibrariesForUrl(
     params: GetLibrariesForUrlParams,
   ): Promise<GetLibrariesForUrlResponse> {
@@ -255,6 +285,64 @@ export class QueryClient extends BaseClient {
     return unwrap<GetNoteCardsForUrlResponse>(res);
   }
 
+  async getAnnotationsForUrl(
+    params: GetAnnotationsForUrlParams,
+  ): Promise<GetAnnotationsForUrlResponse> {
+    const res = await this.client.cards.annotationsForUrl({
+      query: {
+        url: params.url,
+        page: params.page,
+        limit: params.limit,
+        sortBy: params.sortBy,
+        sortOrder: params.sortOrder,
+      },
+    });
+    return unwrap<GetAnnotationsForUrlResponse>(res);
+  }
+
+  async getAnnotation(
+    params: { cid: string } | { url: string; exact: string },
+  ): Promise<GetAnnotationResponse> {
+    const query =
+      'cid' in params
+        ? { cid: params.cid }
+        : { url: params.url, exact: params.exact };
+    const res = await this.client.cards.getAnnotation({ query });
+    return unwrap<GetAnnotationResponse>(res);
+  }
+
+  async getNotesForAnnotation(
+    params: GetNotesForAnnotationParams,
+  ): Promise<GetNotesForAnnotationResponse> {
+    const res = await this.client.cards.notesForAnnotation({
+      query: {
+        url: params.url,
+        exact: params.exact,
+        page: params.page,
+        limit: params.limit,
+        sortBy: params.sortBy,
+        sortOrder: params.sortOrder,
+      },
+    });
+    return unwrap<GetNotesForAnnotationResponse>(res);
+  }
+
+  async getLibrariesForAnnotation(
+    params: GetLibrariesForAnnotationParams,
+  ): Promise<GetLibrariesForAnnotationResponse> {
+    const res = await this.client.cards.librariesForAnnotation({
+      query: {
+        url: params.url,
+        exact: params.exact,
+        page: params.page,
+        limit: params.limit,
+        sortBy: params.sortBy,
+        sortOrder: params.sortOrder,
+      },
+    });
+    return unwrap<GetLibrariesForAnnotationResponse>(res);
+  }
+
   async getCollectionsForUrl(
     params: GetCollectionsForUrlParams,
   ): Promise<GetCollectionsForUrlResponse> {
@@ -270,6 +358,22 @@ export class QueryClient extends BaseClient {
     return unwrap<GetCollectionsForUrlResponse>(res);
   }
 
+  async getCollectionsForAnnotation(
+    params: GetCollectionsForAnnotationParams,
+  ): Promise<GetCollectionsForAnnotationResponse> {
+    const res = await this.client.collections.collectionsForAnnotation({
+      query: {
+        url: params.url,
+        exact: params.exact,
+        page: params.page,
+        limit: params.limit,
+        sortBy: params.sortBy,
+        sortOrder: params.sortOrder,
+      },
+    });
+    return unwrap<GetCollectionsForAnnotationResponse>(res);
+  }
+
   async getRecommendedCollectionsForUrl(
     params: GetRecommendedCollectionsForUrlParams,
   ): Promise<GetRecommendedCollectionsForUrlResponse> {
@@ -282,9 +386,9 @@ export class QueryClient extends BaseClient {
     return unwrap<GetRecommendedCollectionsForUrlResponse>(res);
   }
 
-  async getSimilarUrlsForUrl(
-    params: GetSimilarUrlsForUrlParams,
-  ): Promise<GetSimilarUrlsForUrlResponse> {
+  async getSimilarCardsForUrl(
+    params: GetSimilarCardsForUrlParams,
+  ): Promise<GetSimilarCardsForUrlResponse> {
     const res = await this.client.search.similarUrls({
       query: {
         url: params.url,
@@ -296,12 +400,12 @@ export class QueryClient extends BaseClient {
         urlType: params.urlType as any,
       },
     });
-    return unwrap<GetSimilarUrlsForUrlResponse>(res);
+    return unwrap<GetSimilarCardsForUrlResponse>(res);
   }
 
   async semanticSearchUrls(
-    params: SemanticSearchUrlsParams,
-  ): Promise<SemanticSearchUrlsResponse> {
+    params: SemanticSearchParams,
+  ): Promise<SemanticSearchResponse> {
     const res = await this.client.search.semantic({
       query: {
         query: params.query,
@@ -312,9 +416,10 @@ export class QueryClient extends BaseClient {
         threshold: params.threshold,
         urlType: params.urlType as any,
         identifier: params.identifier,
+        cardType: params.cardType,
       },
     });
-    return unwrap<SemanticSearchUrlsResponse>(res);
+    return unwrap<SemanticSearchResponse>(res);
   }
 
   async searchBskyPosts(
@@ -530,9 +635,28 @@ export class QueryClient extends BaseClient {
         sortBy: params.sortBy,
         sortOrder: params.sortOrder,
         connectionTypes: params.connectionTypes,
+        anchorType: params.anchorType,
       },
     });
     return unwrap<GetConnectionsForUrlResponse>(res);
+  }
+
+  async getConnectionsForAnnotation(
+    params: GetConnectionsForAnnotationParams,
+  ): Promise<GetConnectionsForAnnotationResponse> {
+    const res = await this.client.connections.connectionsForAnnotation({
+      query: {
+        url: params.url,
+        exact: params.exact,
+        direction: params.direction,
+        page: params.page,
+        limit: params.limit,
+        sortBy: params.sortBy,
+        sortOrder: params.sortOrder,
+        connectionTypes: params.connectionTypes,
+      },
+    });
+    return unwrap<GetConnectionsForAnnotationResponse>(res);
   }
 
   async getConnections(
@@ -551,7 +675,7 @@ export class QueryClient extends BaseClient {
     return unwrap<GetConnectionsResponse>(res);
   }
 
-  async searchUrls(params: SearchUrlsParams): Promise<SearchUrlsResponse> {
+  async searchUrls(params: SearchCardsParams): Promise<SearchCardsResponse> {
     const res = await this.client.cards.searchCards({
       query: {
         searchQuery: params.searchQuery,
@@ -560,9 +684,10 @@ export class QueryClient extends BaseClient {
         sortBy: params.sortBy,
         sortOrder: params.sortOrder,
         urlType: params.urlType,
+        cardType: params.cardType,
       },
     });
-    return unwrap<SearchUrlsResponse>(res);
+    return unwrap<SearchCardsResponse>(res);
   }
 
   async getUserGraphData(params: {

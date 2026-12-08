@@ -1,9 +1,11 @@
 import { IRouter } from 'express';
 import { AddUrlToLibraryController } from '../controllers/AddUrlToLibraryController';
+import { AddAnnotationToLibraryController } from '../controllers/AddAnnotationToLibraryController';
 import { AddCardToLibraryController } from '../controllers/AddCardToLibraryController';
 import { AddCardToCollectionController } from '../controllers/AddCardToCollectionController';
 import { UpdateNoteCardController } from '../controllers/UpdateNoteCardController';
 import { UpdateUrlCardAssociationsController } from '../controllers/UpdateUrlCardAssociationsController';
+import { UpdateAnnotationAssociationsController } from '../controllers/UpdateAnnotationAssociationsController';
 import { RemoveCardFromLibraryController } from '../controllers/RemoveCardFromLibraryController';
 import { RemoveCardFromCollectionController } from '../controllers/RemoveCardFromCollectionController';
 import { GetUrlMetadataController } from '../controllers/GetUrlMetadataController';
@@ -13,8 +15,13 @@ import { GetLibrariesForCardController } from '../controllers/GetLibrariesForCar
 import { GetMyUrlCardsController } from '../controllers/GetMyUrlCardsController';
 import { GetUserUrlCardsController } from '../controllers/GetUserUrlCardsController';
 import { GetUrlStatusForMyLibraryController } from '../controllers/GetUrlStatusForMyLibraryController';
+import { GetAnnotationStatusForMyLibraryController } from '../controllers/GetAnnotationStatusForMyLibraryController';
 import { GetLibrariesForUrlController } from '../controllers/GetLibrariesForUrlController';
 import { GetNoteCardsForUrlController } from '../controllers/GetNoteCardsForUrlController';
+import { GetAnnotationsForUrlController } from '../controllers/GetAnnotationsForUrlController';
+import { GetAnnotationController } from '../controllers/GetAnnotationController';
+import { GetNotesForAnnotationController } from '../controllers/GetNotesForAnnotationController';
+import { GetLibrariesForAnnotationController } from '../controllers/GetLibrariesForAnnotationController';
 import { SearchUrlsController } from '../controllers/SearchUrlsController';
 import { AuthMiddleware } from 'src/shared/infrastructure/http/middleware';
 import { routes } from '@semble/types';
@@ -28,10 +35,12 @@ export function registerCardRoutes(
   app: IRouter,
   authMiddleware: AuthMiddleware,
   addUrlToLibraryController: AddUrlToLibraryController,
+  addAnnotationToLibraryController: AddAnnotationToLibraryController,
   addCardToLibraryController: AddCardToLibraryController,
   addCardToCollectionController: AddCardToCollectionController,
   updateNoteCardController: UpdateNoteCardController,
   updateUrlCardAssociationsController: UpdateUrlCardAssociationsController,
+  updateAnnotationAssociationsController: UpdateAnnotationAssociationsController,
   removeCardFromLibraryController: RemoveCardFromLibraryController,
   removeCardFromCollectionController: RemoveCardFromCollectionController,
   getUrlMetadataController: GetUrlMetadataController,
@@ -40,8 +49,13 @@ export function registerCardRoutes(
   getMyUrlCardsController: GetMyUrlCardsController,
   getUserUrlCardsController: GetUserUrlCardsController,
   getUrlStatusForMyLibraryController: GetUrlStatusForMyLibraryController,
+  getAnnotationStatusForMyLibraryController: GetAnnotationStatusForMyLibraryController,
   getLibrariesForUrlController: GetLibrariesForUrlController,
   getNoteCardsForUrlController: GetNoteCardsForUrlController,
+  getAnnotationsForUrlController: GetAnnotationsForUrlController,
+  getAnnotationController: GetAnnotationController,
+  getNotesForAnnotationController: GetNotesForAnnotationController,
+  getLibrariesForAnnotationController: GetLibrariesForAnnotationController,
   searchUrlsController: SearchUrlsController,
   getBatchUrlStatsController: GetBatchUrlStatsController,
 ): void {
@@ -67,9 +81,9 @@ export function registerCardRoutes(
   );
 
   app.get(
-    routes.cards.myUrlCards.path,
+    routes.cards.myCards.path,
     authMiddleware.ensureAuthenticated(),
-    validateQuery(cardsContract.myUrlCards.query),
+    validateQuery(cardsContract.myCards.query),
     (req, res) => getMyUrlCardsController.execute(req, res),
   );
 
@@ -78,6 +92,13 @@ export function registerCardRoutes(
     authMiddleware.ensureAuthenticated(),
     validateQuery(cardsContract.urlLibraryStatus.query),
     (req, res) => getUrlStatusForMyLibraryController.execute(req, res),
+  );
+
+  app.get(
+    routes.cards.annotationLibraryStatus.path,
+    authMiddleware.ensureAuthenticated(),
+    validateQuery(cardsContract.annotationLibraryStatus.query),
+    (req, res) => getAnnotationStatusForMyLibraryController.execute(req, res),
   );
 
   app.get(
@@ -92,6 +113,34 @@ export function registerCardRoutes(
     authMiddleware.optionalAuth(),
     validateQuery(cardsContract.noteCardsForUrl.query),
     (req, res) => getNoteCardsForUrlController.execute(req, res),
+  );
+
+  app.get(
+    routes.cards.annotationsForUrl.path,
+    authMiddleware.optionalAuth(),
+    validateQuery(cardsContract.annotationsForUrl.query),
+    (req, res) => getAnnotationsForUrlController.execute(req, res),
+  );
+
+  app.get(
+    routes.cards.getAnnotation.path,
+    authMiddleware.optionalAuth(),
+    validateQuery(cardsContract.getAnnotation.query),
+    (req, res) => getAnnotationController.execute(req, res),
+  );
+
+  app.get(
+    routes.cards.notesForAnnotation.path,
+    authMiddleware.optionalAuth(),
+    validateQuery(cardsContract.notesForAnnotation.query),
+    (req, res) => getNotesForAnnotationController.execute(req, res),
+  );
+
+  app.get(
+    routes.cards.librariesForAnnotation.path,
+    authMiddleware.optionalAuth(),
+    validateQuery(cardsContract.librariesForAnnotation.query),
+    (req, res) => getLibrariesForAnnotationController.execute(req, res),
   );
 
   app.get(
@@ -123,6 +172,13 @@ export function registerCardRoutes(
   );
 
   app.post(
+    routes.cards.addAnnotationToLibrary.path,
+    authMiddleware.ensureAuthenticated(),
+    validateBody(cardsContract.addAnnotationToLibrary.body),
+    (req, res) => addAnnotationToLibraryController.execute(req, res),
+  );
+
+  app.post(
     routes.cards.addCardToLibrary.path,
     authMiddleware.ensureAuthenticated(),
     validateBody(cardsContract.addCardToLibrary.body),
@@ -148,6 +204,13 @@ export function registerCardRoutes(
     authMiddleware.ensureAuthenticated(),
     validateBody(cardsContract.urlCardAssociations.body),
     (req, res) => updateUrlCardAssociationsController.execute(req, res),
+  );
+
+  app.post(
+    routes.cards.annotationCardAssociations.path,
+    authMiddleware.ensureAuthenticated(),
+    validateBody(cardsContract.annotationCardAssociations.body),
+    (req, res) => updateAnnotationAssociationsController.execute(req, res),
   );
 
   app.post(

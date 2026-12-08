@@ -10,10 +10,12 @@ import { DID } from '../../domain/DID';
 import { PublishedRecordId } from 'src/modules/cards/domain/value-objects/PublishedRecordId';
 import { AuthenticationError } from 'src/shared/core/AuthenticationError';
 import { NamespaceDetector } from '../../domain/NamespaceDetector';
+import { toPdsScopeMissingError } from '../services/pdsAuthFailure';
 export class ATProtoCardPublisher implements ICardPublisher {
   constructor(
     private readonly agentService: IAgentService,
     private readonly cardCollection: string,
+    private readonly annotationCollection: string,
   ) {}
 
   /**
@@ -26,13 +28,21 @@ export class ATProtoCardPublisher implements ICardPublisher {
     viaCardPublishedRecordId?: PublishedRecordId,
   ): Promise<Result<PublishedRecordId, UseCaseError>> {
     try {
-      let record = CardMapper.toCreateRecordDTO(
-        card,
-        curatorId,
-        parentCardPublishedRecordId,
-        viaCardPublishedRecordId,
-      );
-      record.$type = this.cardCollection as any;
+      // Annotation cards publish as W3C web annotation records
+      // (at.margin.note in prod) rather than network.cosmik.card records
+      const isAnnotation = card.isAnnotationCard;
+      const collection = isAnnotation
+        ? this.annotationCollection
+        : this.cardCollection;
+
+      const record = isAnnotation
+        ? CardMapper.toMarginNoteRecordDTO(card)
+        : CardMapper.toCreateRecordDTO(
+            card,
+            curatorId,
+            parentCardPublishedRecordId,
+            viaCardPublishedRecordId,
+          );
 
       const curatorDidResult = DID.create(curatorId.value);
 
@@ -74,16 +84,22 @@ export class ATProtoCardPublisher implements ICardPublisher {
       );
 
       if (existingMembership && existingMembership.publishedRecordId) {
-        // Update existing record
+        // Update existing record. The record may live in a different
+        // collection than a fresh publish would use (e.g. at.margin.note),
+        // so follow the collection in the existing record's URI.
         const publishedRecordId =
           existingMembership.publishedRecordId.getValue();
         const strongRef = new StrongRef(publishedRecordId);
         const atUri = strongRef.atUri;
         const rkey = atUri.rkey;
+        const updateCollection =
+          NamespaceDetector.extractCollectionFromPublishedRecordId(
+            existingMembership.publishedRecordId,
+          ) || collection;
 
         const updateResult = await agent.com.atproto.repo.putRecord({
           repo: curatorDid.value,
-          collection: this.cardCollection,
+          collection: updateCollection,
           rkey: rkey,
           record: record,
         });
@@ -98,7 +114,7 @@ export class ATProtoCardPublisher implements ICardPublisher {
         // Create new record
         const createResult = await agent.com.atproto.repo.createRecord({
           repo: curatorDid.value,
-          collection: this.cardCollection,
+          collection,
           record,
         });
 
@@ -110,6 +126,10 @@ export class ATProtoCardPublisher implements ICardPublisher {
         return ok(publishedRecordId);
       }
     } catch (error) {
+      // A scope rejection means the session predates the scope (e.g. the
+      // annotation collection): map it to 403 + re-auth prompt, not a 500
+      const scopeMissing = toPdsScopeMissingError(error);
+      if (scopeMissing) return err(scopeMissing);
       return err(
         new Error(error instanceof Error ? error.message : String(error)),
       );
@@ -175,6 +195,8 @@ export class ATProtoCardPublisher implements ICardPublisher {
 
       return ok(undefined);
     } catch (error) {
+      const scopeMissing = toPdsScopeMissingError(error);
+      if (scopeMissing) return err(scopeMissing);
       return err(
         new Error(error instanceof Error ? error.message : String(error)),
       );

@@ -14,6 +14,7 @@ import {
 } from '../storage/canvasStorage';
 import type { CollectionPageUrl } from '../model/collectionFrames';
 import { withProxiedExportImages } from '../lib/proxiedExportImages';
+import { invalidateChangedLinks } from '../lib/linkChanges';
 import { attachArrows, isDerivedArrowRecord } from './arrows';
 import { isConnectionArrow } from '../shapes/connectionArrow/connectionArrows';
 import {
@@ -27,6 +28,7 @@ import {
   invalidateAfterConnectionDeleted,
   invalidateAfterConnectionUpdated,
 } from '@/features/connections/lib/connectionInvalidation';
+import { urlEndpoint } from '@/features/connections/lib/connectionEndpoint';
 import { attachConnectionEdits } from './connectionEdits';
 import { attachConnectionEnds } from './connectionEnds';
 import { attachConnections } from './connections';
@@ -161,6 +163,8 @@ function applyRemoteSave(editor: Editor, document: CanvasDocument) {
   });
 }
 
+const LINK_ADD_FAILED = "Couldn't add this link to the canvas. Try again.";
+
 export function attachCanvasController(deps: CanvasControllerDeps) {
   const { editor } = deps;
   const session = createSessionStateSnapshotSignal(editor.store);
@@ -195,8 +199,19 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
     server: deps.server,
     ends,
     onPublishing: arrows.drawPending,
-    onConnectionCreated: (connection) =>
-      invalidateAfterConnectionCreated(deps.queryClient, connection),
+    onConnectionCreated: (connection) => {
+      invalidateAfterConnectionCreated(deps.queryClient, {
+        source: urlEndpoint(connection.sourceUrl),
+        target: urlEndpoint(connection.targetUrl),
+      });
+      // An annotation's page lists its connections too
+      const pages = [connection.sourceUrl, connection.targetUrl].flatMap(
+        (url) => links.linkOf(url)?.annotation?.url ?? [],
+      );
+      if (pages.length > 0) {
+        invalidateChangedLinks(deps.queryClient, { urls: pages });
+      }
+    },
     onConnectionDeleted: connectionDeleted,
     onServerError: deps.onServerError,
   });
@@ -265,6 +280,20 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
   // A tab that opens the board read-only adds the collection once it gets to
   // write the board, as when the tab writing it closes
   let pendingCollection: string | null = null;
+  // Likewise a link, which starts the board if it's still empty by then
+  let pendingUrl: string | null = null;
+  const placeUrl = (url: string) =>
+    editor.getCurrentPageShapeIds().size === 0
+      ? linkSeed.seed(url).catch((error) => {
+          console.warn(error);
+          seedFailed();
+        })
+      : linkSeed.add(url).catch((error) => {
+          console.warn(error);
+          // Left in the address, so reloading tries again
+          seedNeedsRetry = true;
+          deps.onServerError(LINK_ADD_FAILED);
+        });
   const mediaReveals = createMediaReveals();
   const refreshLoop = attachRefreshLoop({
     connectionUrls: ends.urls,
@@ -324,6 +353,10 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
             void openCollection({ id: pendingCollection });
             pendingCollection = null;
           }
+          if (pendingUrl) {
+            void placeUrl(pendingUrl);
+            pendingUrl = null;
+          }
         }
         if (role === 'newer-version') deps.onNewerVersion();
       },
@@ -360,11 +393,9 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
             { startsBoard: !hasDocument },
           );
         }
-      } else if (deps.seedUrl && !hasDocument && !editor.getIsReadonly()) {
-        await linkSeed.seed(deps.seedUrl).catch((error) => {
-          console.warn(error);
-          seedFailed();
-        });
+      } else if (deps.seedUrl) {
+        if (editor.getIsReadonly()) pendingUrl = deps.seedUrl;
+        else await placeUrl(deps.seedUrl);
       }
     }
     return status;
@@ -390,7 +421,8 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
     connectionEdits,
     refreshFailed: refreshLoop.failed,
     takeOver: () => board.takeOver(),
-    seedNeedsRetry: () => seedNeedsRetry,
+    // A link waiting for this tab to write the board stays in the address
+    seedNeedsRetry: () => seedNeedsRetry || pendingUrl !== null,
     async detach() {
       detached = true;
       quickAdd.detach();

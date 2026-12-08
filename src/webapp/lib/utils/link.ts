@@ -53,6 +53,19 @@ export const getSembleHref = (
   return `/url?${parts.join('&')}`;
 };
 
+// The dedicated annotation page — the passage's own semble-style page,
+// addressed by its stable content ID (see computeAnnotationCID)
+export const getAnnotationHref = (
+  cid: string,
+  opts?: { viaCardId?: string; annotationTab?: string; ref?: string },
+) => {
+  const parts: string[] = [];
+  if (opts?.viaCardId) parts.push(`viaCardId=${opts.viaCardId}`);
+  if (opts?.annotationTab) parts.push(`annotationTab=${opts.annotationTab}`);
+  if (opts?.ref) parts.push(`ref=${opts.ref}`);
+  return `/annotation/${cid}${parts.length > 0 ? `?${parts.join('&')}` : ''}`;
+};
+
 // Rebuilds a semble page query string from already-decoded params without
 // re-encoding anything but the `id` url
 export const buildSembleQuery = (
@@ -89,7 +102,7 @@ export const getUrlFromSlug = (slug: string[]) => {
   return normalizedUrl;
 };
 
-const getAppOrigin = () => {
+export const getAppOrigin = () => {
   // Use the configured app URL if available, otherwise fall back to current origin
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   if (appUrl) {
@@ -136,6 +149,27 @@ export const parseCollectionPage = (url: string) => {
 
 export const isCollectionPage = (url: string) =>
   isSembleUrl(url) && !!parseCollectionPage(url);
+
+const ANNOTATION_PAGE_PATH = /^\/+annotation\/([^/?#]+)\/?$/;
+
+// What the canvas names an annotation by
+export const getAnnotationPageUrl = (cid: string, origin = getAppOrigin()) =>
+  `${origin}/annotation/${cid}`;
+
+// On any host, like parseCollectionPage
+export const parseAnnotationPage = (url: string) => {
+  let pathname: string;
+  try {
+    pathname = url.startsWith('/') ? url : new URL(url).pathname;
+  } catch {
+    return null;
+  }
+  const match = ANNOTATION_PAGE_PATH.exec(pathname);
+  return match ? { cid: match[1] } : null;
+};
+
+export const isAnnotationPage = (url: string) =>
+  isSembleUrl(url) && !!parseAnnotationPage(url);
 
 export const isProfilePage = (url: string) => {
   try {

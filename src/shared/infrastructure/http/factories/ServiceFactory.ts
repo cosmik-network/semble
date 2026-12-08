@@ -548,6 +548,7 @@ export class ServiceFactory {
         : new ATProtoConnectionPublisher(
             atProtoAgentService,
             collections.connection,
+            repositories.cardRepository,
           );
 
     const followPublisher = disablePdsPublishing
@@ -564,7 +565,11 @@ export class ServiceFactory {
       ? new DisabledCardPublisher()
       : useFakePublishers
         ? new FakeCardPublisher()
-        : new ATProtoCardPublisher(atProtoAgentService, collections.card);
+        : new ATProtoCardPublisher(
+            atProtoAgentService,
+            collections.card,
+            collections.annotation,
+          );
 
     // Create domain services
     const cardCollectionService = new CardCollectionService(

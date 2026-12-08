@@ -8,6 +8,7 @@ import {
   Card,
   Group,
   Image,
+  Paper,
   Stack,
   Text,
 } from '@mantine/core';
@@ -70,28 +71,36 @@ export default function TrailUrlCard() {
         </Group>
 
         {/* Mirrors NoteCardInline (your own note, shown expanded) */}
-        <Card radius="md" p="xs" className={styles.note}>
-          <Stack gap="xs">
-            <Group gap={5}>
-              <Avatar
-                src={trailUrlCard.note.author.src}
-                variant="filled"
-                color={trailUrlCard.note.author.color}
-                size="xs"
-                radius="sm"
-                alt=""
-              >
-                {trailUrlCard.note.author.initial}
-              </Avatar>
-              <Text fz="xs" fw={600} c="bright">
-                {trailUrlCard.note.author.name}
-              </Text>
-            </Group>
-            <Text fw={500} fz="sm" fs="italic" c="gray">
+        <Stack gap={6}>
+          <Group gap={6}>
+            <Avatar
+              src={trailUrlCard.note.author.src}
+              variant="filled"
+              color={trailUrlCard.note.author.color}
+              size={20}
+              radius="sm"
+              alt=""
+            >
+              {trailUrlCard.note.author.initial}
+            </Avatar>
+            <Text fz="sm" fw={600} c="bright">
+              {trailUrlCard.note.author.name}
+            </Text>
+          </Group>
+          <Paper
+            bg="light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5))"
+            radius="lg"
+            py={8}
+            px={10}
+            w="fit-content"
+            maw="100%"
+            style={{ borderTopLeftRadius: 6 }}
+          >
+            <Text fz="sm" c="bright">
               {trailUrlCard.note.text}
             </Text>
-          </Stack>
-        </Card>
+          </Paper>
+        </Stack>
 
         {/* Mirrors UrlCardActions */}
         <Group justify="space-between">

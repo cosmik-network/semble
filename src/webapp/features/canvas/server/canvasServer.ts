@@ -1,6 +1,11 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import type { AppBskyFeedDefs } from '@atproto/api';
-import type { ConnectionType, UrlMetadata, User } from '@semble/types';
+import type {
+  AnnotationCard,
+  ConnectionType,
+  UrlMetadata,
+  User,
+} from '@semble/types';
 import { canvasKeys } from '../lib/canvasKeys';
 import type { SearchScope } from '@/features/search/lib/searchScope';
 
@@ -15,6 +20,10 @@ export interface LinkConnection {
   type: ConnectionType | null;
   sourceUrl: string;
   targetUrl: string;
+  // An annotation end's page, where the arrow lands while the annotation
+  // isn't on the board
+  sourcePage?: string;
+  targetPage?: string;
   curatorId: string;
   // Missing from connections cached before notes were
   note?: ConnectionNote | null;
@@ -23,6 +32,7 @@ export interface LinkConnection {
 // What a link card shows about its link, the same on every copy
 export interface LinkInfo {
   url: string;
+  // An annotation's is its source page's
   metadata: UrlMetadata;
   // Whether the link is in the viewer's library
   saved: boolean;
@@ -33,6 +43,9 @@ export interface LinkInfo {
   // A Bluesky or Blacksky post's link: the post, or null if it couldn't be
   // loaded. Missing from links fetched before posts were.
   post?: AppBskyFeedDefs.PostView | null;
+  // Set when the URL is an annotation's page: the viewer's own card on the
+  // passage, or else the passage's
+  annotation?: AnnotationCard;
 }
 
 export interface NewConnection {
@@ -86,20 +99,25 @@ export interface ConnectionChange {
   note?: string | null;
 }
 
+// A card found to place: a link, or an annotation named by its page
+export type CardSearchResult =
+  | { kind: 'link'; url: string; metadata: UrlMetadata }
+  | { kind: 'annotation'; url: string; annotation: AnnotationCard };
+
 export interface LinkSearchPage {
-  links: UrlMetadata[];
+  results: CardSearchResult[];
   hasMore: boolean;
 }
 
-const NO_LINKS: LinkSearchPage = { links: [], hasMore: false };
+const NO_LINKS: LinkSearchPage = { results: [], hasMore: false };
 
 export interface CanvasServer {
   // Links it couldn't load are left out
   getLinks(urls: string[]): Promise<Map<string, LinkInfo>>;
-  // The viewer's most recent links, or those matching the query. Pages count
+  // The viewer's most recent cards, or those matching the query. Pages count
   // from 1.
   searchLibrary(query: string, page: number): Promise<LinkSearchPage>;
-  // Links anyone on Semble has saved that match the query
+  // Cards anyone on Semble has saved that match the query
   searchEveryone(query: string, page: number): Promise<LinkSearchPage>;
   // Pages count from 1. Null once the collection is deleted.
   getCollection(

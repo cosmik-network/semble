@@ -193,7 +193,7 @@ export default function BlueskyThreadReader(props: ReaderBodyProps) {
             transition: 'max-width 0.25s ease',
           }}
         >
-          <Box px="md">
+          <Box px="sm">
             {query.isPending && <ThreadLoading />}
 
             {query.isError && (

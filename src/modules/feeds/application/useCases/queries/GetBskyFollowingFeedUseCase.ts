@@ -20,6 +20,7 @@ import {
   ActivitySource,
   CardCollectedFeedItem,
   ConnectionCreatedFeedItem,
+  UserAnnotatedUrlFeedItem,
 } from '@semble/types';
 import { CollectionAccessType } from '../../../../cards/domain/Collection';
 import { IFollowsRepository } from 'src/modules/user/domain/repositories/IFollowsRepository';
@@ -29,9 +30,14 @@ import { ProfileEnricher } from '../../../../cards/application/services/ProfileE
 import {
   CardCollectedMetadata,
   ConnectionCreatedMetadata,
+  UserAnnotatedUrlMetadata,
 } from '../../../domain/FeedActivity';
 import { ActivityType as ActivityTypeEnum } from '@semble/types';
-import { toUrlMetadataDTO } from 'src/modules/cards/domain/value-objects/urlMetadataMapping';
+import { toAnnotationCardDTO } from '../../services/AnnotationCardDto';
+import {
+  ConnectionFeedData,
+  hydrateConnectionFeedData,
+} from '../../services/ConnectionFeedData';
 import { IIdentityResolutionService } from 'src/modules/atproto/domain/services/IIdentityResolutionService';
 import { DIDOrHandle } from 'src/modules/atproto/domain/DIDOrHandle';
 
@@ -244,11 +250,34 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
         query.callingUserId,
       );
 
+      // Annotation card views: the ids batched inside USER_ANNOTATED_URL
+      // activities, plus CARD_COLLECTED activities whose card is an
+      // annotation (the URL view lookup above doesn't resolve those)
+      const annotationIds = new Set<string>();
+      for (const activity of feed.activities) {
+        if (activity.userAnnotatedUrl) {
+          const metadata = activity.metadata as UserAnnotatedUrlMetadata;
+          metadata.annotationIds.forEach((id) => annotationIds.add(id));
+        } else if (activity.cardCollected) {
+          const metadata = activity.metadata as CardCollectedMetadata;
+          if (!cardDataMap.has(metadata.cardId)) {
+            annotationIds.add(metadata.cardId);
+          }
+        }
+      }
+      const annotationViewMap =
+        await this.cardQueryRepository.getBatchAnnotationCardViews([
+          ...annotationIds,
+        ]);
+
       // Get unique card author IDs
       const cardAuthorIds = [
-        ...new Set(
-          Array.from(cardDataMap.values()).map((card) => card.authorId),
-        ),
+        ...new Set([
+          ...Array.from(cardDataMap.values()).map((card) => card.authorId),
+          ...Array.from(annotationViewMap.values()).map(
+            (card) => card.authorId,
+          ),
+        ]),
       ];
 
       // Fetch card author profiles using ProfileEnricher
@@ -426,31 +455,8 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
         (activity) => activity.connectionCreated,
       );
 
-      let connectionDataMap = new Map<
-        string,
-        {
-          id: string;
-          type?: string;
-          note?: string;
-          createdAt: string;
-          updatedAt: string;
-          curatorId: string;
-          sourceUrl: string;
-          sourceUrlMetadata?: any;
-          targetUrl: string;
-          targetUrlMetadata?: any;
-        }
-      >();
+      let connectionDataMap = new Map<string, ConnectionFeedData>();
       let connectionCuratorProfiles = new Map<string, any>();
-      let connectionUrlStatsMap = new Map<
-        string,
-        {
-          urlLibraryCount: number;
-          urlInLibrary?: boolean;
-          urlConnectionCount?: number;
-          urlIsConnected?: boolean;
-        }
-      >();
 
       if (connectionActivities.length > 0) {
         // Get unique connection IDs
@@ -480,29 +486,16 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
           return err(AppError.UnexpectedError.create(connectionsResult.error));
         }
 
-        const connections = connectionsResult.value;
-
-        // Build connection data map
-        for (const connection of connections) {
-          const sourceUrl = connection.source.url?.value;
-          const targetUrl = connection.target.url?.value;
-
-          // Only include connections where both source and target are URLs
-          if (sourceUrl && targetUrl) {
-            connectionDataMap.set(connection.connectionId.getStringValue(), {
-              id: connection.connectionId.getStringValue(),
-              type: connection.type?.value,
-              note: connection.note?.value,
-              createdAt: connection.createdAt.toISOString(),
-              updatedAt: connection.updatedAt.toISOString(),
-              curatorId: connection.curatorId.value,
-              sourceUrl,
-              sourceUrlMetadata: connection.sourceUrlMetadata,
-              targetUrl,
-              targetUrlMetadata: connection.targetUrlMetadata,
-            });
-          }
-        }
+        // Hydrate typed endpoints (URL or annotation card); the shared
+        // annotation view and card author maps are extended in place
+        connectionDataMap = await hydrateConnectionFeedData(
+          connectionsResult.value,
+          this.cardQueryRepository,
+          profileEnricher,
+          annotationViewMap,
+          cardAuthorProfiles,
+          query.callingUserId,
+        );
 
         // Get unique curator IDs for connections
         const connectionCuratorIds = [
@@ -531,33 +524,6 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
         }
 
         connectionCuratorProfiles = connectionCuratorProfilesResult.value;
-
-        // Fetch URL library info for connection URLs
-        const connectionUrls = Array.from(
-          new Set([
-            ...Array.from(connectionDataMap.values()).map((c) => c.sourceUrl),
-            ...Array.from(connectionDataMap.values()).map((c) => c.targetUrl),
-          ]),
-        );
-
-        const connectionUrlLibraryInfoMap =
-          await this.cardQueryRepository.getBatchUrlLibraryInfo(
-            connectionUrls,
-            query.callingUserId,
-          );
-
-        // Build a map of URL to stats for easy lookup
-        connectionUrls.forEach((url) => {
-          const urlInfo = connectionUrlLibraryInfoMap.get(url);
-          if (urlInfo) {
-            connectionUrlStatsMap.set(url, {
-              urlLibraryCount: urlInfo.urlLibraryCount,
-              urlInLibrary: urlInfo.urlInLibrary,
-              urlConnectionCount: urlInfo.urlConnectionCount,
-              urlIsConnected: urlInfo.urlIsConnected,
-            });
-          }
-        });
       }
 
       // Transform activities to FeedItem in chronological order
@@ -572,46 +538,56 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
           // Handle CARD_COLLECTED activity
           const metadata = activity.metadata as CardCollectedMetadata;
           const cardView = cardDataMap.get(metadata.cardId);
+          // Collected annotation cards don't appear in the URL view map
+          const annotationView = cardView
+            ? undefined
+            : annotationViewMap.get(metadata.cardId);
 
-          if (!cardView) {
+          if (!cardView && !annotationView) {
             continue; // Skip if we can't hydrate required data
           }
 
           // Get card author
-          const cardAuthor = cardAuthorProfiles.get(cardView.authorId);
+          const cardAuthor = cardAuthorProfiles.get(
+            (cardView ?? annotationView)!.authorId,
+          );
           if (!cardAuthor) {
             continue; // Skip if we can't get card author
           }
 
-          // Transform UrlCardView to UrlCardDTO
-          const cardDTO = {
-            id: cardView.id,
-            type: 'URL' as const,
-            url: cardView.url,
-            uri: cardView.uri,
-            cardContent: {
-              url: cardView.cardContent.url,
-              title: cardView.cardContent.title,
-              description: cardView.cardContent.description,
-              author: cardView.cardContent.author,
-              publishedDate: cardView.cardContent.publishedDate?.toISOString(),
-              siteName: cardView.cardContent.siteName,
-              imageUrl: cardView.cardContent.imageUrl,
-              type: cardView.cardContent.type,
-              retrievedAt: cardView.cardContent.retrievedAt?.toISOString(),
-              doi: cardView.cardContent.doi,
-              isbn: cardView.cardContent.isbn,
-            },
-            libraryCount: cardView.libraryCount,
-            urlLibraryCount: cardView.urlLibraryCount,
-            urlInLibrary: cardView.urlInLibrary,
-            urlConnectionCount: cardView.urlConnectionCount,
-            urlIsConnected: cardView.urlIsConnected,
-            createdAt: cardView.createdAt.toISOString(),
-            updatedAt: cardView.updatedAt.toISOString(),
-            author: cardAuthor,
-            note: cardView.note,
-          };
+          // Transform UrlCardView to UrlCardDTO, or AnnotationCardView to
+          // the annotation card shape
+          const cardDTO = cardView
+            ? {
+                id: cardView.id,
+                type: 'URL' as const,
+                url: cardView.url,
+                uri: cardView.uri,
+                cardContent: {
+                  url: cardView.cardContent.url,
+                  title: cardView.cardContent.title,
+                  description: cardView.cardContent.description,
+                  author: cardView.cardContent.author,
+                  publishedDate:
+                    cardView.cardContent.publishedDate?.toISOString(),
+                  siteName: cardView.cardContent.siteName,
+                  imageUrl: cardView.cardContent.imageUrl,
+                  type: cardView.cardContent.type,
+                  retrievedAt: cardView.cardContent.retrievedAt?.toISOString(),
+                  doi: cardView.cardContent.doi,
+                  isbn: cardView.cardContent.isbn,
+                },
+                libraryCount: cardView.libraryCount,
+                urlLibraryCount: cardView.urlLibraryCount,
+                urlInLibrary: cardView.urlInLibrary,
+                urlConnectionCount: cardView.urlConnectionCount,
+                urlIsConnected: cardView.urlIsConnected,
+                createdAt: cardView.createdAt.toISOString(),
+                updatedAt: cardView.updatedAt.toISOString(),
+                author: cardAuthor,
+                note: cardView.note,
+              }
+            : toAnnotationCardDTO(annotationView!, cardAuthor);
 
           const collections = (metadata.collectionIds || [])
             .map((collectionId) => {
@@ -662,58 +638,6 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
             continue; // Skip if we can't get curator profile
           }
 
-          // Build UrlView for source and target
-          // Extract metadata props to avoid the value object wrapper
-          const sourceUrlStats = connectionUrlStatsMap.get(
-            connectionData.sourceUrl,
-          ) || {
-            urlLibraryCount: 0,
-            urlInLibrary: undefined,
-            urlConnectionCount: undefined,
-            urlIsConnected: undefined,
-          };
-
-          const targetUrlStats = connectionUrlStatsMap.get(
-            connectionData.targetUrl,
-          ) || {
-            urlLibraryCount: 0,
-            urlInLibrary: undefined,
-            urlConnectionCount: undefined,
-            urlIsConnected: undefined,
-          };
-
-          const sourceUrlView = {
-            url: connectionData.sourceUrl,
-            metadata: toUrlMetadataDTO({
-              ...(connectionData.sourceUrlMetadata?.props ||
-                connectionData.sourceUrlMetadata),
-              url:
-                connectionData.sourceUrlMetadata?.props?.url ||
-                connectionData.sourceUrlMetadata?.url ||
-                connectionData.sourceUrl,
-            }),
-            urlLibraryCount: sourceUrlStats.urlLibraryCount,
-            urlInLibrary: sourceUrlStats.urlInLibrary,
-            urlConnectionCount: sourceUrlStats.urlConnectionCount,
-            urlIsConnected: sourceUrlStats.urlIsConnected,
-          };
-
-          const targetUrlView = {
-            url: connectionData.targetUrl,
-            metadata: toUrlMetadataDTO({
-              ...(connectionData.targetUrlMetadata?.props ||
-                connectionData.targetUrlMetadata),
-              url:
-                connectionData.targetUrlMetadata?.props?.url ||
-                connectionData.targetUrlMetadata?.url ||
-                connectionData.targetUrl,
-            }),
-            urlLibraryCount: targetUrlStats.urlLibraryCount,
-            urlInLibrary: targetUrlStats.urlInLibrary,
-            urlConnectionCount: targetUrlStats.urlConnectionCount,
-            urlIsConnected: targetUrlStats.urlIsConnected,
-          };
-
           feedItems.push({
             id: activity.activityId.getStringValue(),
             activityType: 'CONNECTION_CREATED' as const,
@@ -728,10 +652,39 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
                 updatedAt: connectionData.updatedAt,
                 curator,
               },
-              source: sourceUrlView,
-              target: targetUrlView,
+              source: connectionData.source,
+              target: connectionData.target,
             },
           } as ConnectionCreatedFeedItem);
+        } else if (activity.userAnnotatedUrl) {
+          // Handle USER_ANNOTATED_URL activity — batched annotations on one URL
+          const metadata = activity.metadata as UserAnnotatedUrlMetadata;
+
+          const annotations = metadata.annotationIds
+            .map((annotationId) => {
+              const view = annotationViewMap.get(annotationId);
+              if (!view) return null;
+              const author = cardAuthorProfiles.get(view.authorId);
+              if (!author) return null;
+              return toAnnotationCardDTO(view, author);
+            })
+            .filter(
+              (annotation): annotation is NonNullable<typeof annotation> =>
+                annotation !== null,
+            );
+
+          if (annotations.length === 0) {
+            continue; // Skip if we can't hydrate any annotations
+          }
+
+          feedItems.push({
+            id: activity.activityId.getStringValue(),
+            activityType: ActivityTypeEnum.USER_ANNOTATED_URL,
+            user: actor,
+            createdAt: activity.createdAt,
+            url: metadata.url,
+            annotations,
+          } as UserAnnotatedUrlFeedItem);
         }
       }
 

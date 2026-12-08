@@ -2,6 +2,7 @@ import { IDomainEvent } from '../../domain/events/IDomainEvent';
 import { CardAddedToLibraryEvent } from '../../../modules/cards/domain/events/CardAddedToLibraryEvent';
 import { CardAddedToCollectionEvent } from '../../../modules/cards/domain/events/CardAddedToCollectionEvent';
 import { CardRemovedFromLibraryEvent } from '../../../modules/cards/domain/events/CardRemovedFromLibraryEvent';
+import { CardTypeEnum } from '../../../modules/cards/domain/value-objects/CardType';
 import { CardRemovedFromCollectionEvent } from '../../../modules/cards/domain/events/CardRemovedFromCollectionEvent';
 import { CollectionCreatedEvent } from '../../../modules/cards/domain/events/CollectionCreatedEvent';
 import { UrlCardMetadataUpdatedEvent } from '../../../modules/cards/domain/events/UrlCardMetadataUpdatedEvent';
@@ -10,6 +11,7 @@ import { UserUnfollowedTargetEvent } from '../../../modules/user/domain/events/U
 import { ConnectionCreatedEvent } from '../../../modules/cards/domain/events/ConnectionCreatedEvent';
 import { ConnectionRemovedEvent } from '../../../modules/cards/domain/events/ConnectionRemovedEvent';
 import { NoteCardUpdatedEvent } from '../../../modules/cards/domain/events/NoteCardUpdatedEvent';
+import { AnnotationCardUpdatedEvent } from '../../../modules/cards/domain/events/AnnotationCardUpdatedEvent';
 import { ConnectionUpdatedEvent } from '../../../modules/cards/domain/events/ConnectionUpdatedEvent';
 import { CollectionUpdatedEvent } from '../../../modules/cards/domain/events/CollectionUpdatedEvent';
 import { CardId } from '../../../modules/cards/domain/value-objects/CardId';
@@ -46,6 +48,11 @@ export interface SerializedCardRemovedFromLibraryEvent extends SerializedEvent {
   eventType: typeof EventNames.CARD_REMOVED_FROM_LIBRARY;
   cardId: string;
   curatorId: string;
+  removedCard?: {
+    cardType: string;
+    url?: string;
+    exactNormalized?: string[];
+  };
 }
 
 export interface SerializedCardRemovedFromCollectionEvent extends SerializedEvent {
@@ -104,6 +111,12 @@ export interface SerializedNoteCardUpdatedEvent extends SerializedEvent {
   curatorId: string;
 }
 
+export interface SerializedAnnotationCardUpdatedEvent extends SerializedEvent {
+  eventType: typeof EventNames.ANNOTATION_CARD_UPDATED;
+  cardId: string;
+  curatorId: string;
+}
+
 export interface SerializedConnectionUpdatedEvent extends SerializedEvent {
   eventType: typeof EventNames.CONNECTION_UPDATED;
   connectionId: string;
@@ -128,6 +141,7 @@ export type SerializedEventUnion =
   | SerializedConnectionCreatedEvent
   | SerializedConnectionRemovedEvent
   | SerializedNoteCardUpdatedEvent
+  | SerializedAnnotationCardUpdatedEvent
   | SerializedConnectionUpdatedEvent
   | SerializedCollectionUpdatedEvent;
 
@@ -163,6 +177,15 @@ export class EventMapper {
         dateTimeOccurred: event.dateTimeOccurred.toISOString(),
         cardId: event.cardId.getValue().toString(),
         curatorId: event.curatorId.value,
+        ...(event.removedCard
+          ? {
+              removedCard: {
+                cardType: event.removedCard.cardType,
+                url: event.removedCard.url,
+                exactNormalized: event.removedCard.exactNormalized,
+              },
+            }
+          : {}),
       };
     }
 
@@ -254,6 +277,16 @@ export class EventMapper {
       };
     }
 
+    if (event instanceof AnnotationCardUpdatedEvent) {
+      return {
+        eventType: EventNames.ANNOTATION_CARD_UPDATED,
+        aggregateId: event.getAggregateId().toString(),
+        dateTimeOccurred: event.dateTimeOccurred.toISOString(),
+        cardId: event.cardId.getValue().toString(),
+        curatorId: event.curatorId.value,
+      };
+    }
+
     if (event instanceof ConnectionUpdatedEvent) {
       return {
         eventType: EventNames.CONNECTION_UPDATED,
@@ -320,6 +353,13 @@ export class EventMapper {
           cardId,
           curatorId,
           dateTimeOccurred,
+          eventData.removedCard
+            ? {
+                cardType: eventData.removedCard.cardType as CardTypeEnum,
+                url: eventData.removedCard.url,
+                exactNormalized: eventData.removedCard.exactNormalized,
+              }
+            : undefined,
         ).unwrap();
       }
       case EventNames.CARD_REMOVED_FROM_COLLECTION: {
@@ -424,6 +464,16 @@ export class EventMapper {
         const curatorId = CuratorId.create(eventData.curatorId).unwrap();
         const dateTimeOccurred = new Date(eventData.dateTimeOccurred);
         return NoteCardUpdatedEvent.reconstruct(
+          cardId,
+          curatorId,
+          dateTimeOccurred,
+        ).unwrap();
+      }
+      case EventNames.ANNOTATION_CARD_UPDATED: {
+        const cardId = CardId.createFromString(eventData.cardId).unwrap();
+        const curatorId = CuratorId.create(eventData.curatorId).unwrap();
+        const dateTimeOccurred = new Date(eventData.dateTimeOccurred);
+        return AnnotationCardUpdatedEvent.reconstruct(
           cardId,
           curatorId,
           dateTimeOccurred,

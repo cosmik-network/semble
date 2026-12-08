@@ -6,6 +6,7 @@ import { Fragment, useState } from 'react';
 import { useSettings } from '@/providers/settings';
 import { useAuth } from '@/hooks/useAuth';
 import { CardSortField, UrlType } from '@semble/types';
+import { isUrlCard } from '@semble/types';
 import {
   Anchor,
   Box,
@@ -18,6 +19,7 @@ import {
 } from '@mantine/core';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
 import UrlCard from '@/features/cards/components/urlCard/UrlCard';
+import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import AddCardDrawer from '@/features/cards/components/addCardDrawer/AddCardDrawer';
 
 import { FiPlus } from 'react-icons/fi';
@@ -41,6 +43,8 @@ export default function CollectionContainerContent(props: Props) {
 
   const searchParams = useSearchParams();
   const selectedUrlType = searchParams.get('type') as UrlType;
+  // Annotation cards filter as a card type, not a URL type
+  const annotationOnly = searchParams.get('cardType') === 'ANNOTATION';
 
   const sortBy =
     (searchParams.get('sort') as CardSortField) ?? CardSortField.UPDATED_AT;
@@ -51,7 +55,8 @@ export default function CollectionContainerContent(props: Props) {
       handle: props.handle,
       sortBy: sortBy,
       sortOrder: getCardsSortParams(sortBy).sortOrder,
-      urlType: selectedUrlType,
+      urlType: annotationOnly ? undefined : selectedUrlType,
+      cardTypes: annotationOnly ? ['ANNOTATION'] : ['URL', 'ANNOTATION'],
     });
 
   const firstPage = data.pages[0];
@@ -90,30 +95,48 @@ export default function CollectionContainerContent(props: Props) {
                     lg: settings.cardView !== 'grid' ? 12 : 3,
                   }}
                 >
-                  <UrlCard
-                    id={card.id}
-                    url={card.url}
-                    uri={card.uri}
-                    cardContent={card.cardContent}
-                    authorHandle={card.author.handle}
-                    cardAuthor={card.author}
-                    note={card.note}
-                    urlLibraryCount={card.urlLibraryCount}
-                    urlIsInLibrary={card.urlInLibrary}
-                    urlConnectionCount={card.urlConnectionCount ?? 0}
-                    urlIsConnected={card.urlIsConnected}
-                    currentCollection={firstPage}
-                    viaCardId={card.id}
-                    showAuthor={props.handle !== card.author.handle}
-                    analyticsContext={{
-                      saveSource: CardSaveSource.COLLECTION,
-                      activeFilters: {
-                        urlType: selectedUrlType,
-                        sort: sortBy,
-                      },
-                      pagePath: pathname,
-                    }}
-                  />
+                  {isUrlCard(card) ? (
+                    <UrlCard
+                      id={card.id}
+                      url={card.url}
+                      uri={card.uri}
+                      cardContent={card.cardContent}
+                      authorHandle={card.author.handle}
+                      cardAuthor={card.author}
+                      note={card.note}
+                      urlLibraryCount={card.urlLibraryCount}
+                      urlIsInLibrary={card.urlInLibrary}
+                      urlConnectionCount={card.urlConnectionCount ?? 0}
+                      urlIsConnected={card.urlIsConnected}
+                      currentCollection={firstPage}
+                      viaCardId={card.id}
+                      showAuthor={props.handle !== card.author.handle}
+                      analyticsContext={{
+                        saveSource: CardSaveSource.COLLECTION,
+                        activeFilters: {
+                          urlType: selectedUrlType,
+                          sort: sortBy,
+                        },
+                        pagePath: pathname,
+                      }}
+                    />
+                  ) : (
+                    <AnnotationCard
+                      annotation={card}
+                      cardAuthor={card.author}
+                      showAuthor={props.handle !== card.author.handle}
+                      showActions
+                      linkToAnnotation
+                      analyticsContext={{
+                        saveSource: CardSaveSource.COLLECTION,
+                        activeFilters: {
+                          urlType: selectedUrlType,
+                          sort: sortBy,
+                        },
+                        pagePath: pathname,
+                      }}
+                    />
+                  )}
                 </Grid.Col>
               </Fragment>
             ))}
@@ -122,7 +145,13 @@ export default function CollectionContainerContent(props: Props) {
       ) : (
         <EmptyState
           icon={FaRegNoteSticky}
-          message={selectedUrlType ? `No ${selectedUrlType} cards` : 'No cards'}
+          message={
+            annotationOnly
+              ? 'No annotation cards'
+              : selectedUrlType
+                ? `No ${selectedUrlType} cards`
+                : 'No cards'
+          }
           button={
             !selectedUrlType && firstPage.author.handle == user?.handle ? (
               <Stack align="center" gap={'xs'}>

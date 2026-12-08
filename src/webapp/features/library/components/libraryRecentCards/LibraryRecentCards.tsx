@@ -3,6 +3,7 @@
 import AddCardDrawer from '@/features/cards/components/addCardDrawer/AddCardDrawer';
 import UrlCard from '@/features/cards/components/urlCard/UrlCard';
 import useMyCards from '@/features/cards/lib/queries/useMyCards';
+import { isUrlCard } from '@semble/types';
 import useMyProfile from '@/features/profile/lib/queries/useMyProfile';
 import { useNavbarContext } from '@/providers/navbar';
 import {
@@ -29,7 +30,10 @@ export default function LibraryRecentCards() {
   const [showAddDrawer, setShowAddDrawer] = useState(false);
   const { data: profile } = useMyProfile();
   const { data: myCardsData } = useMyCards({ limit: 4 });
-  const cards = myCardsData.pages.flatMap((page) => page.cards) ?? [];
+  // Only URL cards render in the recent list for now
+  const cards = (myCardsData.pages.flatMap((page) => page.cards) ?? []).filter(
+    isUrlCard,
+  );
 
   return (
     <Stack>

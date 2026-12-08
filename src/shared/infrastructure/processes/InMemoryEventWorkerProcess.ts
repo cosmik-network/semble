@@ -6,6 +6,7 @@ import {
 import { UseCaseFactory } from '../http/factories/UseCaseFactory';
 import { CardAddedToLibraryEventHandler as FeedCardAddedToLibraryEventHandler } from '../../../modules/feeds/application/eventHandlers/CardAddedToLibraryEventHandler';
 import { CardAddedToLibraryEventHandler as SearchCardAddedToLibraryEventHandler } from '../../../modules/search/application/eventHandlers/CardAddedToLibraryEventHandler';
+import { CardRemovedFromLibraryEventHandler as SearchCardRemovedFromLibraryEventHandler } from '../../../modules/search/application/eventHandlers/CardRemovedFromLibraryEventHandler';
 import { CardAddedToCollectionEventHandler } from '../../../modules/feeds/application/eventHandlers/CardAddedToCollectionEventHandler';
 import { CardAddedToLibraryEventHandler as MetadataCardAddedToLibraryEventHandler } from '../../../modules/cards/application/eventHandlers/CardAddedToLibraryEventHandler';
 import { ConnectionCreatedEventHandler as MetadataConnectionCreatedEventHandler } from '../../../modules/cards/application/eventHandlers/ConnectionCreatedEventHandler';
@@ -21,6 +22,9 @@ import { CollectionContributionBundleHandler } from '../../../modules/notificati
 import { SubscriptionBundleHandler } from '../../../modules/notifications/application/bundleHandlers/SubscriptionBundleHandler';
 import { UserFollowedTargetEventHandler } from '../../../modules/notifications/application/eventHandlers/UserFollowedTargetEventHandler';
 import { UserUnfollowedTargetEventHandler } from '../../../modules/notifications/application/eventHandlers/UserUnfollowedTargetEventHandler';
+import { AnnotationCreatedNotificationHandler } from '../../../modules/notifications/application/eventHandlers/AnnotationCreatedNotificationHandler';
+import { AnnotationCardUpdatedEventHandler } from '../../../modules/notifications/application/eventHandlers/AnnotationCardUpdatedEventHandler';
+import { DistributedLockServiceFactory } from '../locking/DistributedLockServiceFactory';
 import { EventNames } from '../events/EventConfig';
 import { IProcess } from '../../domain/IProcess';
 import { IEventSubscriber } from '../../application/events/IEventSubscriber';
@@ -77,6 +81,11 @@ export class InMemoryEventWorkerProcess implements IProcess {
       new SearchCardAddedToLibraryEventHandler(
         useCases.indexUrlForSearchUseCase,
         repositories.cardRepository,
+        useCases.indexAnnotationForSearchUseCase,
+      );
+    const searchCardRemovedFromLibraryHandler =
+      new SearchCardRemovedFromLibraryEventHandler(
+        useCases.deleteAnnotationFromSearchUseCase,
       );
 
     // Metadata enrichment handlers
@@ -170,6 +179,25 @@ export class InMemoryEventWorkerProcess implements IProcess {
     const notificationCardActivityBufferingHandler =
       new CardActivityBufferingHandler(notificationBundlingSaga);
 
+    // Annotation-created notifications batch by find-recent-and-merge (feed
+    // pattern), so they bypass the saga and consume the raw library event.
+    const annotationCreatedNotificationHandler =
+      new AnnotationCreatedNotificationHandler(
+        repositories.cardRepository,
+        repositories.cardQueryRepository,
+        repositories.followsRepository,
+        services.notificationService,
+        DistributedLockServiceFactory.create(),
+        mentionRecipientResolver,
+      );
+
+    const annotationCardUpdatedNotificationHandler =
+      new AnnotationCardUpdatedEventHandler(
+        repositories.cardRepository,
+        mentionRecipientResolver,
+        services.notificationService,
+      );
+
     const notificationCardLibraryRemovalCleanupHandler =
       new CardLibraryRemovalCleanupHandler(
         repositories.notificationRepository,
@@ -247,6 +275,10 @@ export class InMemoryEventWorkerProcess implements IProcess {
       EventNames.CARD_ADDED_TO_LIBRARY,
       searchCardAddedToLibraryHandler,
     );
+    await subscriber.subscribe(
+      EventNames.CARD_REMOVED_FROM_LIBRARY,
+      searchCardRemovedFromLibraryHandler,
+    );
 
     // Register metadata enrichment handlers
     await subscriber.subscribe(
@@ -271,6 +303,15 @@ export class InMemoryEventWorkerProcess implements IProcess {
     await subscriber.subscribe(
       EventNames.CARD_ADDED_TO_LIBRARY,
       notificationCardActivityBufferingHandler,
+    );
+    await subscriber.subscribe(
+      EventNames.CARD_ADDED_TO_LIBRARY,
+      annotationCreatedNotificationHandler,
+    );
+
+    await subscriber.subscribe(
+      EventNames.ANNOTATION_CARD_UPDATED,
+      annotationCardUpdatedNotificationHandler,
     );
     await subscriber.subscribe(
       EventNames.CARD_ADDED_TO_COLLECTION,

@@ -1,4 +1,4 @@
-import { GetUrlCardsUseCase } from '../../application/useCases/queries/GetUrlCardsUseCase';
+import { GetUrlCardsUseCase } from '../../application/useCases/queries/GetCardsUseCase';
 import { InMemoryCardQueryRepository } from '../utils/InMemoryCardQueryRepository';
 import { InMemoryCardRepository } from '../utils/InMemoryCardRepository';
 import { InMemoryCollectionRepository } from '../utils/InMemoryCollectionRepository';
@@ -8,10 +8,29 @@ import { CuratorId } from '../../domain/value-objects/CuratorId';
 import { Card } from '../../domain/Card';
 import { CardType, CardTypeEnum } from '../../domain/value-objects/CardType';
 import { CardContent } from '../../domain/value-objects/CardContent';
+import { Selector } from '../../domain/value-objects/selectors/Selector';
 import { UrlMetadata } from '../../domain/value-objects/UrlMetadata';
 import { URL } from '../../domain/value-objects/URL';
 import { CardSortField, SortOrder } from '../../domain/ICardQueryRepository';
 import { UniqueEntityID } from '../../../../shared/domain/UniqueEntityID';
+
+import { CardListItemDTO } from '../../application/useCases/queries/GetCardsUseCase';
+
+// Narrows the card-type union to the URL variant these URL-card fixtures produce
+const asUrlCard = (
+  card: CardListItemDTO | undefined,
+): Extract<CardListItemDTO, { type: CardTypeEnum.URL }> => {
+  expect(card?.type).toBe(CardTypeEnum.URL);
+  return card as Extract<CardListItemDTO, { type: CardTypeEnum.URL }>;
+};
+
+// Narrows the card-type union to the annotation variant
+const asAnnotationCard = (
+  card: CardListItemDTO | undefined,
+): Extract<CardListItemDTO, { type: CardTypeEnum.ANNOTATION }> => {
+  expect(card?.type).toBe(CardTypeEnum.ANNOTATION);
+  return card as Extract<CardListItemDTO, { type: CardTypeEnum.ANNOTATION }>;
+};
 
 describe('GetUrlCardsUseCase', () => {
   let useCase: GetUrlCardsUseCase;
@@ -165,15 +184,15 @@ describe('GetUrlCardsUseCase', () => {
       );
 
       expect(firstCard).toBeDefined();
-      expect(firstCard?.cardContent.title).toBe('First Article');
-      expect(firstCard?.cardContent.author).toBe('John Doe');
+      expect(asUrlCard(firstCard).cardContent.title).toBe('First Article');
+      expect(asUrlCard(firstCard).cardContent.author).toBe('John Doe');
       expect(firstCard?.libraryCount).toBe(1);
       expect(firstCard?.author.id).toBe(curatorId.value);
       expect(firstCard?.author.name).toBe('Test Curator');
       expect(firstCard?.author.handle).toBe('testcurator.bsky.social');
 
       expect(secondCard).toBeDefined();
-      expect(secondCard?.cardContent.title).toBe('Second Article');
+      expect(asUrlCard(secondCard).cardContent.title).toBe('Second Article');
       expect(secondCard?.libraryCount).toBe(1);
       expect(secondCard?.author.id).toBe(curatorId.value);
       expect(secondCard?.author.name).toBe('Test Curator');
@@ -327,7 +346,7 @@ describe('GetUrlCardsUseCase', () => {
       expect(result.isOk()).toBe(true);
       const response = result.unwrap();
       expect(response.cards).toHaveLength(1);
-      expect(response.cards[0]?.cardContent.title).toBe('My Article');
+      expect(asUrlCard(response.cards[0]).cardContent.title).toBe('My Article');
       expect(response.cards[0]?.author.id).toBe(curatorId.value);
       expect(response.cards[0]?.author.name).toBe('Test Curator');
     });
@@ -599,9 +618,15 @@ describe('GetUrlCardsUseCase', () => {
 
       expect(result.isOk()).toBe(true);
       const response = result.unwrap();
-      expect(response.cards[0]?.cardContent.title).toBe('Gamma Article'); // most recent
-      expect(response.cards[1]?.cardContent.title).toBe('Alpha Article');
-      expect(response.cards[2]?.cardContent.title).toBe('Beta Article'); // oldest
+      expect(asUrlCard(response.cards[0]).cardContent.title).toBe(
+        'Gamma Article',
+      ); // most recent
+      expect(asUrlCard(response.cards[1]).cardContent.title).toBe(
+        'Alpha Article',
+      );
+      expect(asUrlCard(response.cards[2]).cardContent.title).toBe(
+        'Beta Article',
+      ); // oldest
       // Verify all cards have author info
       response.cards.forEach((card) => {
         expect(card.author.id).toBe(curatorId.value);
@@ -620,9 +645,15 @@ describe('GetUrlCardsUseCase', () => {
 
       expect(result.isOk()).toBe(true);
       const response = result.unwrap();
-      expect(response.cards[0]?.cardContent.title).toBe('Alpha Article'); // oldest
-      expect(response.cards[1]?.cardContent.title).toBe('Beta Article');
-      expect(response.cards[2]?.cardContent.title).toBe('Gamma Article'); // newest
+      expect(asUrlCard(response.cards[0]).cardContent.title).toBe(
+        'Alpha Article',
+      ); // oldest
+      expect(asUrlCard(response.cards[1]).cardContent.title).toBe(
+        'Beta Article',
+      );
+      expect(asUrlCard(response.cards[2]).cardContent.title).toBe(
+        'Gamma Article',
+      ); // newest
       // Verify all cards have author info
       response.cards.forEach((card) => {
         expect(card.author.id).toBe(curatorId.value);
@@ -679,10 +710,23 @@ describe('GetUrlCardsUseCase', () => {
         getBatchUrlStats: jest.fn(),
         getUsersForUrls: jest.fn(),
         getUrlsSavedByUser: jest.fn(),
+        getUrlTypes: jest.fn().mockResolvedValue(new Map()),
+        getAnnotationCardsByPassages: jest.fn().mockResolvedValue(new Map()),
+        searchAnnotations: jest
+          .fn()
+          .mockResolvedValue({ items: [], totalCount: 0, hasMore: false }),
         getBatchUserActivityStats: jest.fn(),
         searchUrls: jest.fn(),
         getProfileCardStats: jest.fn(),
         getBatchLatestCardCreatedAt: jest.fn(),
+        getAnnotationsForUrl: jest.fn(),
+        getAnnotationCardById: jest.fn().mockResolvedValue(null),
+        getBatchAnnotationCardViews: jest.fn().mockResolvedValue(new Map()),
+        getMatchingAnnotationCardIds: jest.fn().mockResolvedValue([]),
+        getNotesForAnnotation: jest.fn(),
+        getLibrariesForAnnotation: jest.fn(),
+        getCardUrlsByIds: jest.fn().mockResolvedValue(new Map()),
+        getAnnotationPassageByCid: jest.fn().mockResolvedValue(null),
       };
 
       const errorUseCase = new GetUrlCardsUseCase(
@@ -741,10 +785,12 @@ describe('GetUrlCardsUseCase', () => {
       expect(result.isOk()).toBe(true);
       const response = result.unwrap();
       expect(response.cards).toHaveLength(1);
-      expect(response.cards[0]?.cardContent.title).toBeUndefined();
-      expect(response.cards[0]?.cardContent.description).toBeUndefined();
-      expect(response.cards[0]?.cardContent.author).toBeUndefined();
-      expect(response.cards[0]?.cardContent.imageUrl).toBeUndefined();
+      expect(asUrlCard(response.cards[0]).cardContent.title).toBeUndefined();
+      expect(
+        asUrlCard(response.cards[0]).cardContent.description,
+      ).toBeUndefined();
+      expect(asUrlCard(response.cards[0]).cardContent.author).toBeUndefined();
+      expect(asUrlCard(response.cards[0]).cardContent.imageUrl).toBeUndefined();
       expect(response.cards[0]?.author.id).toBe(curatorId.value);
       expect(response.cards[0]?.author.name).toBe('Test Curator');
     });
@@ -795,6 +841,68 @@ describe('GetUrlCardsUseCase', () => {
       // Collections are no longer included in the URL cards response
       expect(response.cards[0]?.author.id).toBe(curatorId.value);
       expect(response.cards[0]?.author.name).toBe('Test Curator');
+    });
+  });
+
+  describe('Annotation cards', () => {
+    const createAnnotationCard = async () => {
+      const url = URL.create('https://example.com/annotated').unwrap();
+      const selector = Selector.createTextQuote({
+        exact: 'the quoted passage',
+        prefix: 'as we have argued, ',
+        suffix: ' appears three times',
+      }).unwrap();
+      const cardContent = CardContent.createAnnotationContent(
+        [selector],
+        'a note on the passage',
+      ).unwrap();
+
+      const cardResult = Card.create(
+        {
+          curatorId: curatorId,
+          type: CardType.create(CardTypeEnum.ANNOTATION).unwrap(),
+          content: cardContent,
+          url: url,
+          libraryMemberships: [{ curatorId: curatorId, addedAt: new Date() }],
+          libraryCount: 1,
+          createdAt: new Date('2023-01-01'),
+          updatedAt: new Date('2023-01-01'),
+        },
+        new UniqueEntityID(),
+      );
+
+      if (cardResult.isErr()) {
+        throw cardResult.error;
+      }
+
+      await cardRepo.save(cardResult.value);
+      return cardResult.value;
+    };
+
+    it('returns annotation cards when cardTypes includes ANNOTATION', async () => {
+      await createAnnotationCard();
+
+      const result = await useCase.execute({
+        userId: curatorId.value,
+        cardTypes: [CardTypeEnum.URL, CardTypeEnum.ANNOTATION],
+      });
+
+      expect(result.isOk()).toBe(true);
+      const response = result.unwrap();
+      expect(response.cards).toHaveLength(1);
+      const card = asAnnotationCard(response.cards[0]);
+      expect(card.url).toBe('https://example.com/annotated');
+      expect(card.selectors[0]?.exact).toBe('the quoted passage');
+      expect(card.note).toBe('a note on the passage');
+    });
+
+    it('excludes annotation cards by default (URL-only)', async () => {
+      await createAnnotationCard();
+
+      const result = await useCase.execute({ userId: curatorId.value });
+
+      expect(result.isOk()).toBe(true);
+      expect(result.unwrap().cards).toHaveLength(0);
     });
   });
 });

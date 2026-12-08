@@ -109,14 +109,16 @@ export async function createTestSchema(db: PostgresJsDatabase) {
     // Sync statuses table (no dependencies)
     sql`CREATE TABLE IF NOT EXISTS sync_statuses (
       id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-      curator_id TEXT NOT NULL UNIQUE,
+      curator_id TEXT NOT NULL,
+      sync_type TEXT NOT NULL DEFAULT 'account',
       sync_state TEXT NOT NULL,
       last_synced_at TIMESTAMP WITH TIME ZONE,
       last_sync_attempt_at TIMESTAMP WITH TIME ZONE,
       sync_error_message TEXT,
       records_processed INTEGER,
       created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+      updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+      CONSTRAINT sync_statuses_curator_id_sync_type_key UNIQUE (curator_id, sync_type)
     )`,
 
     // Firehose cursors table (no dependencies)
@@ -230,6 +232,21 @@ export async function createTestSchema(db: PostgresJsDatabase) {
       shared_at TIMESTAMP WITH TIME ZONE,
       created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+    )`,
+
+    // Annotation selectors table (canonical storage for annotation card selectors;
+    // ANNOTATION card content_data holds only the note)
+    sql`CREATE TABLE IF NOT EXISTS annotation_selectors (
+      id UUID PRIMARY KEY,
+      card_id UUID NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+      selector_type TEXT NOT NULL,
+      ordinal INTEGER NOT NULL,
+      exact TEXT NOT NULL,
+      exact_normalized TEXT NOT NULL,
+      annotation_cid TEXT NOT NULL,
+      prefix TEXT,
+      suffix TEXT,
+      created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
     )`,
   ];
 
@@ -497,5 +514,15 @@ export async function createTestSchema(db: PostgresJsDatabase) {
   `);
   await db.execute(sql`
     CREATE UNIQUE INDEX IF NOT EXISTS canvases_share_token_idx ON canvases(share_token);
+  `);
+
+  // Annotation selectors table indexes
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS annotation_selectors_card_ordinal_uniq
+    ON annotation_selectors(card_id, ordinal);
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_annotation_selectors_cid
+    ON annotation_selectors(annotation_cid);
   `);
 }

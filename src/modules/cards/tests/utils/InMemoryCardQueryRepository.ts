@@ -5,19 +5,30 @@ import {
   CollectionCardQueryResultDTO,
   UrlCardViewDTO,
   UrlCardView,
+  WithCollections,
   PaginatedQueryResult,
   CardSortField,
   SortOrder,
   LibraryForUrlDTO,
   NoteCardForUrlRawDTO,
+  AnnotationCardView,
+  AnnotationView,
+  ANNOTATION_CARDS_PREVIEW_LIMIT,
+  NoteForAnnotationRawDTO,
+  LibraryForAnnotationDTO,
   UrlLibraryInfo,
   UrlStats,
   UrlConnectionCounts,
   UserActivityStats,
   SearchUrlsOptions,
+  SearchAnnotationsOptions,
   UrlSearchResultDTO,
 } from '../../domain/ICardQueryRepository';
 import { CardTypeEnum } from '../../domain/value-objects/CardType';
+import { UrlType } from '../../domain/value-objects/UrlType';
+import { SelectorTypeEnum } from '../../domain/value-objects/selectors/SelectorType';
+import { annotationPassageKey } from '../../domain/value-objects/selectors/normalizeQuotedText';
+import { computeAnnotationCID } from '@semble/types';
 import { InMemoryCardRepository } from './InMemoryCardRepository';
 import { InMemoryCollectionRepository } from './InMemoryCollectionRepository';
 import { IConnectionRepository } from '../../domain/IConnectionRepository';
@@ -25,7 +36,12 @@ import { Card } from '../../domain/Card';
 import { CollectionId } from '../../domain/value-objects/CollectionId';
 import { CuratorId } from '../../domain/value-objects/CuratorId';
 import { UrlOrCardId } from '../../domain/value-objects/UrlOrCardId';
+import { Connection } from '../../domain/Connection';
 import { URL } from '../../domain/value-objects/URL';
+
+// The in-memory fake only produces URL cards; UrlCardQueryResultDTO is now a
+// card-type union, so the URL-only shape gets its own name here
+type UrlCardOnlyQueryResultDTO = UrlCardView & WithCollections;
 
 export class InMemoryCardQueryRepository implements ICardQueryRepository {
   constructor(
@@ -40,27 +56,49 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     callingUserId?: string,
   ): Promise<PaginatedQueryResult<UrlCardQueryResultDTO>> {
     try {
-      // Get all cards and filter by user's library membership
+      // Get all cards and filter by user's library membership — cardTypes
+      // defaults to URL only for backwards compatibility, matching the
+      // Drizzle implementation
+      const cardTypes = options.cardTypes ?? [CardTypeEnum.URL];
       const allCards = this.cardRepository.getAllCards();
       let userCards = allCards.filter(
         (card) =>
-          card.isUrlCard && card.isInLibrary(CuratorId.create(userId).unwrap()),
+          cardTypes.includes(card.type.value) &&
+          card.isInLibrary(CuratorId.create(userId).unwrap()),
       );
 
-      // Filter by urlType if specified
+      // Filter by urlType if specified (URL cards only — annotations carry
+      // no urlType, matching the Drizzle implementation where their column
+      // is null)
       if (options.urlType) {
         userCards = userCards.filter(
           (card) => card.content.urlContent?.metadata?.type === options.urlType,
         );
       }
 
-      // Filter by tokenized searchText across title, description, and URL
+      // Filter by tokenized searchText across title, description, and URL —
+      // annotations match on note, passage, and URL, matching the Drizzle
+      // implementation
       if (options.searchText && options.searchText.trim().length > 0) {
         const searchWords = options.searchText
           .trim()
           .toLowerCase()
           .split(/\s+/);
         userCards = userCards.filter((card) => {
+          if (card.isAnnotationCard) {
+            const note =
+              card.content.annotationContent?.note?.toLowerCase() || '';
+            const passage = (
+              card.content.annotationContent?.textQuoteSelector?.exact || ''
+            ).toLowerCase();
+            const url = card.url?.value.toLowerCase() || '';
+            return searchWords.every(
+              (word) =>
+                note.includes(word) ||
+                passage.includes(word) ||
+                url.includes(word),
+            );
+          }
           const title =
             card.content.urlContent?.metadata?.title?.toLowerCase() || '';
           const description =
@@ -97,7 +135,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
 
       const userCardResults = await Promise.all(
         userCards.map((card) =>
-          this.cardToUrlCardQueryResult(card, callingUserId),
+          this.cardToListQueryResult(card, callingUserId),
         ),
       );
 
@@ -141,7 +179,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
           comparison = a.updatedAt.getTime() - b.updatedAt.getTime();
           break;
         case CardSortField.LIBRARY_COUNT:
-          comparison = a.libraryCount - b.libraryCount;
+          comparison = this.listLibrarySortKey(a) - this.listLibrarySortKey(b);
           break;
         default:
           comparison = 0;
@@ -153,16 +191,37 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     return sorted;
   }
 
-  private async cardToUrlCardQueryResult(
+  // LIBRARY_COUNT sort key for list items — URL cards carry urlLibraryCount;
+  // annotations sort by their source URL's count, matching the Drizzle
+  // implementation
+  private listLibrarySortKey(
+    card: CollectionCardQueryResultDTO | UrlCardQueryResultDTO,
+  ): number {
+    return 'urlLibraryCount' in card
+      ? card.urlLibraryCount
+      : this.getUrlLibraryCount(card.url);
+  }
+
+  // Maps a card to its list DTO variant — URL cards get URL metadata and
+  // engagement, annotation cards get selectors and passage-level counts;
+  // both carry their collections
+  private async cardToListQueryResult(
     card: Card,
     callingUserId?: string,
   ): Promise<UrlCardQueryResultDTO> {
-    if (!card.isUrlCard || !card.content.urlContent) {
-      throw new Error('Card is not a URL card');
+    if (card.isAnnotationCard) {
+      const view = await this.toAnnotationView(card);
+      return { ...view, collections: this.getCollectionsForCard(card) };
     }
+    return this.cardToUrlCardQueryResult(card, callingUserId);
+  }
 
-    // Find collections this card belongs to by querying the collection repository
-    const allCollections = this.collectionRepository.getAllCollections();
+  private getCollectionsForCard(card: Card): {
+    id: string;
+    name: string;
+    authorId: string;
+    accessType: string;
+  }[] {
     const collections: {
       id: string;
       name: string;
@@ -170,7 +229,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
       accessType: string;
     }[] = [];
 
-    for (const collection of allCollections) {
+    for (const collection of this.collectionRepository.getAllCollections()) {
       if (
         collection.cardIds.some(
           (cardId) => cardId.getStringValue() === card.cardId.getStringValue(),
@@ -184,6 +243,20 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         });
       }
     }
+
+    return collections;
+  }
+
+  private async cardToUrlCardQueryResult(
+    card: Card,
+    callingUserId?: string,
+  ): Promise<UrlCardOnlyQueryResultDTO> {
+    if (!card.isUrlCard || !card.content.urlContent) {
+      throw new Error('Card is not a URL card');
+    }
+
+    // Find collections this card belongs to by querying the collection repository
+    const collections = this.getCollectionsForCard(card);
 
     // Find note card by the same author with matching parent card ID
     const allCards = this.cardRepository.getAllCards();
@@ -226,11 +299,13 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         author: card.content.urlContent.metadata?.author,
         imageUrl: card.content.urlContent.metadata?.imageUrl,
       },
-      libraryCount: this.getLibraryCountForCard(card.cardId.getStringValue()),
+      // Entity-level: mirrors urlLibraryCount until it is phased out
+      libraryCount: this.getUrlLibraryCount(url),
       urlLibraryCount: this.getUrlLibraryCount(url),
       urlInLibrary,
       urlConnectionCount,
       urlIsConnected,
+      connectionCount: urlConnectionCount,
       createdAt: card.createdAt,
       updatedAt: card.updatedAt,
       authorId: card.curatorId.value,
@@ -275,13 +350,17 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     );
   }
 
-  // URL↔URL connections only, matching the Drizzle implementation
+  // A connection counts toward a URL when the counted endpoint is the URL
+  // itself or an ANNOTATION card anchored on that URL, matching the Drizzle
+  // implementation
   private async getUrlConnectionCounts(
     url: string,
   ): Promise<UrlConnectionCounts> {
     const counts: UrlConnectionCounts = {
+      total: 0,
       forwardTotal: 0,
       backwardTotal: 0,
+      byType: new Map(),
       forwardByType: new Map(),
       backwardByType: new Map(),
     };
@@ -297,21 +376,48 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     if (urlOrCardIdResult.isErr()) {
       return counts;
     }
-    const urlOrCardId = urlOrCardIdResult.value;
 
-    const [sourceResult, targetResult] = await Promise.all([
-      this.connectionRepository.findBySource(urlOrCardId),
-      this.connectionRepository.findByTarget(urlOrCardId),
-    ]);
-    const forward = (sourceResult.isOk() ? sourceResult.value : []).filter(
-      (conn) => conn.target.isUrl,
-    );
-    const backward = (targetResult.isOk() ? targetResult.value : []).filter(
-      (conn) => conn.source.isUrl,
-    );
+    // Endpoints that anchor connections to this URL: the URL itself plus
+    // its annotation cards
+    const endpoints = [urlOrCardIdResult.value];
+    for (const card of this.cardRepository.getAllCards()) {
+      if (card.isAnnotationCard && card.url?.value === url) {
+        const endpointResult = UrlOrCardId.createFromCard(card.cardId);
+        if (endpointResult.isOk()) {
+          endpoints.push(endpointResult.value);
+        }
+      }
+    }
+
+    const forward: Connection[] = [];
+    const backward: Connection[] = [];
+    for (const endpoint of endpoints) {
+      const [sourceResult, targetResult] = await Promise.all([
+        this.connectionRepository.findBySource(endpoint),
+        this.connectionRepository.findByTarget(endpoint),
+      ]);
+      if (sourceResult.isOk()) forward.push(...sourceResult.value);
+      if (targetResult.isOk()) backward.push(...targetResult.value);
+    }
 
     counts.forwardTotal = forward.length;
     counts.backwardTotal = backward.length;
+    // A connection anchored on both sides to the same URL appears in both
+    // the forward and backward lists — count it once for the total and
+    // by-type maps
+    const seenIds = new Set<string>();
+    for (const conn of [...forward, ...backward]) {
+      const id = conn.connectionId.getStringValue();
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      if (conn.type) {
+        counts.byType.set(
+          conn.type.value,
+          (counts.byType.get(conn.type.value) ?? 0) + 1,
+        );
+      }
+    }
+    counts.total = seenIds.size;
     for (const conn of forward) {
       if (conn.type) {
         const type = conn.type.value;
@@ -335,7 +441,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
 
   private async getUrlConnectionCount(url: string): Promise<number> {
     const counts = await this.getUrlConnectionCounts(url);
-    return counts.forwardTotal + counts.backwardTotal;
+    return counts.total;
   }
 
   private async isUrlConnectedByUser(
@@ -362,13 +468,29 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
 
       const connections = connectionsResult.value;
 
-      // Check if any connection involves this URL (as source or target)
-      // URL↔URL connections only, matching the Drizzle implementation
+      // Check if any connection is anchored on this URL (as source or
+      // target): the URL itself or an annotation card of it, matching the
+      // Drizzle implementation
+      const annotationCardIds = new Set(
+        this.cardRepository
+          .getAllCards()
+          .filter((card) => card.isAnnotationCard && card.url?.value === url)
+          .map((card) => card.cardId.getStringValue()),
+      );
+      const endpointAnchoredOnUrl = (endpoint: {
+        isUrl: boolean;
+        url?: { value: string } | null;
+        isCard: boolean;
+        cardId: { getStringValue(): string } | null;
+      }): boolean =>
+        (endpoint.isUrl && endpoint.url?.value === url) ||
+        (endpoint.isCard &&
+          annotationCardIds.has(endpoint.cardId?.getStringValue() ?? ''));
+
       return connections.some(
         (conn) =>
-          conn.source.isUrl &&
-          conn.target.isUrl &&
-          (conn.source.url?.value === url || conn.target.url?.value === url),
+          endpointAnchoredOnUrl(conn.source) ||
+          endpointAnchoredOnUrl(conn.target),
       );
     } catch (error) {
       return false;
@@ -403,17 +525,22 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         };
       }
 
-      // Get cards that are in this collection
+      // Get cards that are in this collection — cardTypes defaults to URL
+      // only for backwards compatibility, matching the Drizzle implementation
+      const cardTypes = options.cardTypes ?? [CardTypeEnum.URL];
       const allCards = this.cardRepository.getAllCards();
       const collectionCardIds = new Set(
         collection.cardIds.map((id) => id.getStringValue()),
       );
       let collectionCards = allCards.filter(
         (card) =>
-          collectionCardIds.has(card.cardId.getStringValue()) && card.isUrlCard,
+          collectionCardIds.has(card.cardId.getStringValue()) &&
+          cardTypes.includes(card.type.value),
       );
 
-      // Filter by urlType if specified
+      // Filter by urlType if specified (URL cards only — annotations carry
+      // no urlType, matching the Drizzle implementation where their column
+      // is null)
       if (options.urlType) {
         collectionCards = collectionCards.filter(
           (card) => card.content.urlContent?.metadata?.type === options.urlType,
@@ -421,10 +548,8 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
       }
 
       const collectionCardResults = await Promise.all(
-        collectionCards.map(async (card) =>
-          this.toCollectionCardQueryResult(
-            await this.cardToUrlCardQueryResult(card, callingUserId),
-          ),
+        collectionCards.map((card) =>
+          this.cardToListQueryResult(card, callingUserId),
         ),
       );
 
@@ -435,10 +560,17 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         options.sortOrder,
       );
 
-      // Apply pagination
+      // Apply pagination; strip the collections payload from URL cards —
+      // collection members can't nest their collections
       const startIndex = (options.page - 1) * options.limit;
       const endIndex = startIndex + options.limit;
-      const paginatedCards = sortedCards.slice(startIndex, endIndex);
+      const paginatedCards = sortedCards
+        .slice(startIndex, endIndex)
+        .map((card) =>
+          card.type === CardTypeEnum.ANNOTATION
+            ? card
+            : this.toCollectionCardQueryResult(card),
+        );
 
       return {
         items: paginatedCards,
@@ -468,8 +600,9 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
           comparison = a.updatedAt.getTime() - b.updatedAt.getTime();
           break;
         case CardSortField.LIBRARY_COUNT:
-          // Sort by URL library count instead of card library count
-          comparison = a.urlLibraryCount - b.urlLibraryCount;
+          // Sort by URL library count instead of card library count;
+          // annotations fall back to their source URL's count
+          comparison = this.listLibrarySortKey(a) - this.listLibrarySortKey(b);
           break;
         default:
           comparison = 0;
@@ -481,9 +614,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     return sorted;
   }
 
-  private toCollectionCardQueryResult(
-    card: UrlCardQueryResultDTO,
-  ): CollectionCardQueryResultDTO {
+  private toCollectionCardQueryResult(card: UrlCardView): UrlCardView {
     return {
       id: card.id,
       type: CardTypeEnum.URL,
@@ -590,11 +721,12 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         author: card.content.urlContent!.metadata?.author,
         imageUrl: card.content.urlContent!.metadata?.imageUrl,
       },
-      libraryCount: this.getLibraryCountForCard(card.cardId.getStringValue()),
+      libraryCount: this.getUrlLibraryCount(url),
       urlLibraryCount: this.getUrlLibraryCount(url),
       urlInLibrary,
       urlConnectionCount,
       urlIsConnected,
+      connectionCount: urlConnectionCount,
       createdAt: card.createdAt,
       updatedAt: card.updatedAt,
       authorId: card.curatorId.value,
@@ -653,9 +785,8 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
                 author: card.content.urlContent.metadata?.author,
                 imageUrl: card.content.urlContent.metadata?.imageUrl,
               },
-              libraryCount: this.getLibraryCountForCard(
-                card.cardId.getStringValue(),
-              ),
+              // Entity-level: mirrors urlLibraryCount until it is phased out
+              libraryCount: urlLibraryCount,
               urlLibraryCount,
               urlInLibrary: true,
               createdAt: card.createdAt,
@@ -790,6 +921,405 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     return sorted;
   }
 
+  private async toAnnotationView(card: Card): Promise<AnnotationCardView> {
+    const annotationContent = card.content.annotationContent;
+    const url = card.url?.value ?? '';
+    const normalizedExact =
+      annotationContent?.textQuoteSelector?.normalizedExact;
+
+    // Entity-level counts across all cards matching this passage
+    const libraryCount = normalizedExact
+      ? this.getMatchingAnnotationLibraryCount(url, normalizedExact)
+      : card.libraryCount;
+    const connectionCount = normalizedExact
+      ? await this.getMatchingAnnotationConnectionCount(url, normalizedExact)
+      : 0;
+
+    return {
+      id: card.cardId.getStringValue(),
+      type: CardTypeEnum.ANNOTATION,
+      url,
+      uri: card.publishedRecordId?.uri,
+      // The passage's stable content ID — same derivation as the persisted
+      // annotation_selectors.annotation_cid column
+      cid: computeAnnotationCID(url, normalizedExact ?? ''),
+      libraryCount,
+      connectionCount,
+      selectors: (annotationContent?.selectors ?? []).map((selector) => ({
+        type: 'TextQuoteSelector',
+        exact: selector.textQuoteSelector?.exact ?? '',
+        prefix: selector.textQuoteSelector?.prefix,
+        suffix: selector.textQuoteSelector?.suffix,
+      })),
+      note: annotationContent?.note,
+      createdAt: card.createdAt,
+      updatedAt: card.updatedAt,
+      authorId: card.curatorId.value,
+    };
+  }
+
+  private getMatchingAnnotationLibraryCount(
+    url: string,
+    exactNormalized: string,
+  ): number {
+    const uniqueUsers = new Set<string>();
+    for (const card of this.getMatchingAnnotationCards(url, exactNormalized)) {
+      for (const membership of card.libraryMemberships) {
+        uniqueUsers.add(membership.curatorId.value);
+      }
+    }
+    return uniqueUsers.size;
+  }
+
+  private async getMatchingAnnotationConnectionCount(
+    url: string,
+    exactNormalized: string,
+  ): Promise<number> {
+    if (!this.connectionRepository) {
+      return 0;
+    }
+
+    let count = 0;
+    for (const card of this.getMatchingAnnotationCards(url, exactNormalized)) {
+      const endpoint = UrlOrCardId.createFromCard(card.cardId).unwrap();
+      const [sourceResult, targetResult] = await Promise.all([
+        this.connectionRepository.findBySource(endpoint),
+        this.connectionRepository.findByTarget(endpoint),
+      ]);
+      count +=
+        (sourceResult.isOk() ? sourceResult.value.length : 0) +
+        (targetResult.isOk() ? targetResult.value.length : 0);
+    }
+    return count;
+  }
+
+  // Passage views sort by the passage's own timestamps and counts
+  private sortAnnotationViews(
+    views: AnnotationView[],
+    sortBy: CardSortField,
+    sortOrder: SortOrder,
+  ): AnnotationView[] {
+    const sorted = [...views].sort((a, b) => {
+      let comparison = 0;
+
+      switch (sortBy) {
+        case CardSortField.CREATED_AT:
+          comparison = a.createdAt.getTime() - b.createdAt.getTime();
+          break;
+        case CardSortField.UPDATED_AT:
+          comparison = a.updatedAt.getTime() - b.updatedAt.getTime();
+          break;
+        case CardSortField.LIBRARY_COUNT:
+          comparison = a.libraryCount - b.libraryCount;
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return sortOrder === SortOrder.DESC ? -comparison : comparison;
+    });
+
+    return sorted;
+  }
+
+  private sortAnnotationCards(
+    cards: Card[],
+    sortBy: CardSortField,
+    sortOrder: SortOrder,
+  ): Card[] {
+    const sorted = [...cards].sort((a, b) => {
+      let comparison = 0;
+
+      switch (sortBy) {
+        case CardSortField.CREATED_AT:
+          comparison = a.createdAt.getTime() - b.createdAt.getTime();
+          break;
+        case CardSortField.UPDATED_AT:
+          comparison = a.updatedAt.getTime() - b.updatedAt.getTime();
+          break;
+        case CardSortField.LIBRARY_COUNT:
+          comparison = a.libraryCount - b.libraryCount;
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return sortOrder === SortOrder.DESC ? -comparison : comparison;
+    });
+
+    return sorted;
+  }
+
+  private getMatchingAnnotationCards(
+    url: string,
+    exactNormalized: string,
+  ): Card[] {
+    return this.cardRepository
+      .getAllCards()
+      .filter(
+        (card) =>
+          card.isAnnotationCard &&
+          card.url?.value === url &&
+          (card.content.annotationContent?.selectors ?? []).some(
+            (selector) =>
+              selector.type === SelectorTypeEnum.TEXT_QUOTE &&
+              selector.textQuoteSelector?.normalizedExact === exactNormalized,
+          ),
+      );
+  }
+
+  async getAnnotationsForUrl(
+    url: string,
+    options: CardQueryOptions,
+  ): Promise<PaginatedQueryResult<AnnotationView>> {
+    // One entry per unique passage (url + normalized exact), not per card —
+    // matching the Drizzle implementation. The author filter is card-level:
+    // a passage survives if any of its cards is by a listed author.
+    const annotationCards = this.cardRepository
+      .getAllCards()
+      .filter((card) => card.isAnnotationCard && card.url?.value === url)
+      .filter(
+        (card) =>
+          !options.authorIds ||
+          options.authorIds.length === 0 ||
+          options.authorIds.includes(card.curatorId.value),
+      );
+
+    const passages = new Map<
+      string,
+      { cards: Card[]; createdAt: Date; updatedAt: Date }
+    >();
+    for (const card of annotationCards) {
+      const key =
+        card.content.annotationContent?.textQuoteSelector?.normalizedExact ??
+        '';
+      let passage = passages.get(key);
+      if (!passage) {
+        passage = {
+          cards: [],
+          createdAt: card.createdAt,
+          updatedAt: card.updatedAt,
+        };
+        passages.set(key, passage);
+      }
+      passage.cards.push(card);
+      if (card.createdAt < passage.createdAt) {
+        passage.createdAt = card.createdAt;
+      }
+      if (card.updatedAt > passage.updatedAt) {
+        passage.updatedAt = card.updatedAt;
+      }
+    }
+
+    // The representative card — the passage's most recently updated — carries
+    // the selectors and the passage's entity-level counts
+    const views: AnnotationView[] = await Promise.all(
+      [...passages.values()].map(async (passage) => {
+        const representative = [...passage.cards].sort(
+          (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
+        )[0]!;
+        const cardView = await this.toAnnotationView(representative);
+        return {
+          id: cardView.id,
+          url: cardView.url,
+          cid: cardView.cid,
+          selectors: cardView.selectors,
+          libraryCount: cardView.libraryCount,
+          connectionCount: cardView.connectionCount,
+          createdAt: passage.createdAt,
+          updatedAt: passage.updatedAt,
+          // Who saved the passage and their notes — a capped preview, notes
+          // first then most recently created
+          annotationCards: [...passage.cards]
+            .sort((a, b) => {
+              const aNote = a.content.annotationContent?.note;
+              const bNote = b.content.annotationContent?.note;
+              if (!!bNote !== !!aNote) return bNote ? 1 : -1;
+              return b.createdAt.getTime() - a.createdAt.getTime();
+            })
+            .slice(0, ANNOTATION_CARDS_PREVIEW_LIMIT)
+            .map((card) => ({
+              cardId: card.cardId.getStringValue(),
+              userId: card.curatorId.value,
+              note: card.content.annotationContent?.note,
+              createdAt: card.createdAt,
+            })),
+        };
+      }),
+    );
+
+    const sorted = this.sortAnnotationViews(
+      views,
+      options.sortBy,
+      options.sortOrder,
+    );
+
+    const startIndex = (options.page - 1) * options.limit;
+    const endIndex = startIndex + options.limit;
+
+    return {
+      items: sorted.slice(startIndex, endIndex),
+      totalCount: sorted.length,
+      hasMore: endIndex < sorted.length,
+    };
+  }
+
+  async getAnnotationCardById(
+    cardId: string,
+  ): Promise<AnnotationCardView | null> {
+    const card = this.cardRepository
+      .getAllCards()
+      .find((c) => c.isAnnotationCard && c.cardId.getStringValue() === cardId);
+    return card ? this.toAnnotationView(card) : null;
+  }
+
+  async getBatchAnnotationCardViews(
+    cardIds: string[],
+  ): Promise<Map<string, AnnotationCardView>> {
+    const cardIdSet = new Set(cardIds);
+    const viewMap = new Map<string, AnnotationCardView>();
+    for (const card of this.cardRepository.getAllCards()) {
+      const id = card.cardId.getStringValue();
+      if (card.isAnnotationCard && cardIdSet.has(id)) {
+        viewMap.set(id, await this.toAnnotationView(card));
+      }
+    }
+    return viewMap;
+  }
+
+  async getAnnotationCardsByPassages(
+    passages: { url: string; exactNormalized: string }[],
+  ): Promise<Map<string, AnnotationCardView[]>> {
+    const viewMap = new Map<string, AnnotationCardView[]>();
+    const seen = new Set<string>();
+    for (const passage of passages) {
+      const key = annotationPassageKey(passage.url, passage.exactNormalized);
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+
+      const matching = await Promise.all(
+        this.getMatchingAnnotationCards(
+          passage.url,
+          passage.exactNormalized,
+        ).map((card) => this.toAnnotationView(card)),
+      );
+      if (matching.length > 0) {
+        viewMap.set(key, matching);
+      }
+    }
+    return viewMap;
+  }
+
+  async getMatchingAnnotationCardIds(
+    url: string,
+    exactNormalized: string,
+  ): Promise<string[]> {
+    return this.getMatchingAnnotationCards(url, exactNormalized).map((card) =>
+      card.cardId.getStringValue(),
+    );
+  }
+
+  async getAnnotationPassageByCid(cid: string): Promise<{
+    url: string;
+    exactNormalized: string;
+    exact: string;
+  } | null> {
+    // Mirrors the Drizzle implementation: any selector row whose passage
+    // hashes to the CID resolves it back to the passage
+    for (const card of this.cardRepository.getAllCards()) {
+      if (!card.isAnnotationCard || !card.url) continue;
+      for (const selector of card.content.annotationContent?.selectors ?? []) {
+        const textQuote = selector.textQuoteSelector;
+        if (!textQuote) continue;
+        if (
+          computeAnnotationCID(card.url.value, textQuote.normalizedExact) ===
+          cid
+        ) {
+          return {
+            url: card.url.value,
+            exactNormalized: textQuote.normalizedExact,
+            exact: textQuote.exact,
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  async getNotesForAnnotation(
+    url: string,
+    exactNormalized: string,
+    options: CardQueryOptions,
+  ): Promise<PaginatedQueryResult<NoteForAnnotationRawDTO>> {
+    const noteCards = this.getMatchingAnnotationCards(url, exactNormalized)
+      .filter((card) => (card.content.annotationContent?.note ?? '') !== '')
+      .map((card) => ({
+        id: card.cardId.getStringValue(),
+        note: card.content.annotationContent?.note ?? '',
+        authorId: card.curatorId.value,
+        createdAt: card.createdAt,
+        updatedAt: card.updatedAt,
+      }));
+
+    const sortedNotes = this.sortNoteCards(
+      noteCards,
+      options.sortBy,
+      options.sortOrder,
+    );
+
+    const startIndex = (options.page - 1) * options.limit;
+    const endIndex = startIndex + options.limit;
+
+    return {
+      items: sortedNotes.slice(startIndex, endIndex),
+      totalCount: sortedNotes.length,
+      hasMore: endIndex < sortedNotes.length,
+    };
+  }
+
+  async getLibrariesForAnnotation(
+    url: string,
+    exactNormalized: string,
+    options: CardQueryOptions,
+  ): Promise<PaginatedQueryResult<LibraryForAnnotationDTO>> {
+    const annotationCards = this.sortAnnotationCards(
+      this.getMatchingAnnotationCards(url, exactNormalized),
+      options.sortBy,
+      options.sortOrder,
+    );
+
+    const libraries: LibraryForAnnotationDTO[] = await Promise.all(
+      annotationCards.flatMap((card) =>
+        card.libraryMemberships.map(async (link) => ({
+          userId: link.curatorId.value,
+          card: await this.toAnnotationView(card),
+        })),
+      ),
+    );
+
+    const startIndex = (options.page - 1) * options.limit;
+    const endIndex = startIndex + options.limit;
+
+    return {
+      items: libraries.slice(startIndex, endIndex),
+      totalCount: libraries.length,
+      hasMore: endIndex < libraries.length,
+    };
+  }
+
+  async getCardUrlsByIds(cardIds: string[]): Promise<Map<string, string>> {
+    const urlMap = new Map<string, string>();
+    for (const card of this.cardRepository.getAllCards()) {
+      const id = card.cardId.getStringValue();
+      if (cardIds.includes(id) && card.url) {
+        urlMap.set(id, card.url.value);
+      }
+    }
+    return urlMap;
+  }
+
   async getBatchUrlCardViews(
     cardIds: string[],
     callingUserId?: string,
@@ -882,6 +1412,18 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         (card) => card.isNoteCard && card.url?.value === url,
       ).length;
 
+      // Unique annotations (passages) on this URL — its Annotations tab
+      // list. Many users saving the same passage count once.
+      const annotationCount = new Set(
+        allCards
+          .filter((card) => card.isAnnotationCard && card.url?.value === url)
+          .map(
+            (card) =>
+              card.content.annotationContent?.textQuoteSelector
+                ?.normalizedExact ?? '',
+          ),
+      ).size;
+
       const collectionCount = allCollections.filter((collection) =>
         collection.cardLinks.some((link) =>
           urlCardIds.has(link.cardId.getStringValue()),
@@ -892,6 +1434,7 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
         libraryCount: this.getUrlLibraryCount(url),
         noteCount,
         collectionCount,
+        annotationCount,
         connections: await this.getUrlConnectionCounts(url),
         urlInLibrary: callingUserId
           ? this.isUrlInUserLibrary(url, callingUserId)
@@ -963,6 +1506,21 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     });
 
     return savedUrls;
+  }
+
+  async getUrlTypes(urls: string[]): Promise<Map<string, UrlType>> {
+    const urlSet = new Set(urls);
+    const urlTypes = new Map<string, UrlType>();
+    const allCards = this.cardRepository.getAllCards();
+
+    allCards.forEach((card) => {
+      const type = card.content.urlContent?.metadata?.type;
+      if (card.isUrlCard && card.url && urlSet.has(card.url.value) && type) {
+        urlTypes.set(card.url.value, type);
+      }
+    });
+
+    return urlTypes;
   }
 
   async getBatchUserActivityStats(
@@ -1042,6 +1600,84 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
     });
 
     return resultMap;
+  }
+
+  async searchAnnotations(
+    options: SearchAnnotationsOptions,
+  ): Promise<PaginatedQueryResult<AnnotationCardView>> {
+    const { searchQuery, page, limit, sortBy, sortOrder, urlType, authorDid } =
+      options;
+
+    let annotationCards = this.cardRepository
+      .getAllCards()
+      .filter((card) => card.isAnnotationCard);
+
+    if (authorDid) {
+      annotationCards = annotationCards.filter(
+        (card) => card.curatorId.value === authorDid.value,
+      );
+    }
+
+    // Annotations carry no urlType — resolve through the URL's URL cards
+    if (urlType) {
+      const urlsOfType = new Set(
+        this.cardRepository
+          .getAllCards()
+          .filter(
+            (card) =>
+              card.isUrlCard &&
+              card.url &&
+              card.content.urlContent?.metadata?.type === urlType,
+          )
+          .map((card) => card.url!.value),
+      );
+      annotationCards = annotationCards.filter(
+        (card) => card.url && urlsOfType.has(card.url.value),
+      );
+    }
+
+    const searchWords = searchQuery.trim().toLowerCase().split(/\s+/);
+
+    const matchingCards = annotationCards.filter((card) => {
+      const note = card.content.annotationContent?.note?.toLowerCase() || '';
+      const passage = (
+        card.content.annotationContent?.textQuoteSelector?.exact || ''
+      ).toLowerCase();
+      const url = card.url?.value.toLowerCase() || '';
+
+      return searchWords.every(
+        (word) =>
+          note.includes(word) || passage.includes(word) || url.includes(word),
+      );
+    });
+
+    // Sort
+    const sorted = [...matchingCards].sort((a, b) => {
+      let comparison = 0;
+      switch (sortBy) {
+        case CardSortField.CREATED_AT:
+          comparison = a.createdAt.getTime() - b.createdAt.getTime();
+          break;
+        case CardSortField.LIBRARY_COUNT:
+          comparison = a.libraryCount - b.libraryCount;
+          break;
+        default:
+          comparison = a.updatedAt.getTime() - b.updatedAt.getTime();
+      }
+      return sortOrder === SortOrder.ASC ? comparison : -comparison;
+    });
+
+    const offset = (page - 1) * limit;
+    const pageCards = sorted.slice(offset, offset + limit);
+    const items = await Promise.all(
+      pageCards.map((card) => this.toAnnotationView(card)),
+    );
+
+    return {
+      items,
+      totalCount: sorted.length,
+      hasMore: offset + items.length < sorted.length,
+    };
   }
 
   async searchUrls(
@@ -1208,16 +1844,21 @@ export class InMemoryCardQueryRepository implements ICardQueryRepository {
 
   async getProfileCardStats(authorId: string): Promise<{
     urlCardCount: number;
+    annotationCardCount: number;
   }> {
     const allCards = this.cardRepository.getAllCards();
 
-    // Count URL cards authored by this user
-    const urlCardCount = allCards.filter(
-      (c) => c.type.value === 'URL' && c.curatorId.value === authorId,
+    // Count URL and annotation cards authored by this user — the two types
+    // the profile Cards tab lists. NOTE cards are excluded.
+    const authored = allCards.filter((c) => c.curatorId.value === authorId);
+    const urlCardCount = authored.filter((c) => c.type.value === 'URL').length;
+    const annotationCardCount = authored.filter(
+      (c) => c.type.value === 'ANNOTATION',
     ).length;
 
     return {
       urlCardCount,
+      annotationCardCount,
     };
   }
 

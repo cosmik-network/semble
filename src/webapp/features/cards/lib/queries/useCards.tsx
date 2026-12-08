@@ -11,6 +11,8 @@ interface Props {
   urlType?: UrlType;
   uncollected?: boolean;
   query?: string;
+  /** Card types to include — defaults to URL only (backend default) */
+  cardTypes?: ('URL' | 'ANNOTATION')[];
 }
 
 export default function useCards(props: Props) {
@@ -25,6 +27,7 @@ export default function useCards(props: Props) {
       props.urlType,
       props.uncollected,
       props.query,
+      props.cardTypes,
     ),
     initialPageParam: 1,
     queryFn: ({ pageParam = 1 }) => {
@@ -36,6 +39,7 @@ export default function useCards(props: Props) {
         urlType: props.urlType,
         uncollected: props.uncollected,
         searchText: props.query,
+        cardTypes: props.cardTypes,
       });
     },
     getNextPageParam: (lastPage) => {

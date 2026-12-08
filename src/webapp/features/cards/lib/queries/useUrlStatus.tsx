@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { getUrlMetadata } from '../dal';
+import { getUrlMetadata, getAnnotationFromMyLibrary } from '../dal';
 import { cardKeys } from '../cardKeys';
+import type { GetAnnotationStatusForMyLibraryResponse } from '@semble/types';
 
 /**
  * What a card in a list shows about a URL: how many people saved or connected
@@ -40,5 +41,24 @@ export default function useUrlStatus(props: Props) {
       };
     },
     initialData: props.initialData,
+  });
+}
+
+/**
+ * Whether the reader has saved this passage (url + exact text) as an
+ * annotation, and which of their collections hold it. Requires a session —
+ * only call it behind authenticated UI.
+ */
+export function useAnnotationStatus(props: {
+  url: string;
+  exact: string;
+  /** False skips the fetch — the query needs a session */
+  enabled?: boolean;
+}) {
+  return useQuery({
+    queryKey: cardKeys.annotationStatus(props.url, props.exact),
+    queryFn: (): Promise<GetAnnotationStatusForMyLibraryResponse> =>
+      getAnnotationFromMyLibrary(props.url, props.exact),
+    enabled: props.enabled ?? true,
   });
 }

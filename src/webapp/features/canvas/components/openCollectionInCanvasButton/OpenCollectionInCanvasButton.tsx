@@ -1,17 +1,8 @@
 'use client';
 
-import { ActionIcon, Menu, Tooltip } from '@mantine/core';
-import Link from 'next/link';
 import { Suspense } from 'react';
-import { TfiBlackboard } from 'react-icons/tfi';
-import { FiPlus } from 'react-icons/fi';
 import useCollection from '@/features/collections/lib/queries/useCollection';
-import {
-  RECENT_CANVASES_LIMIT,
-  canvasHref,
-  seededCanvasHref,
-} from '../../lib/constants';
-import useCanvases from '../../lib/queries/useCanvases';
+import OpenInCanvasMenu from '../openInCanvasMenu/OpenInCanvasMenu';
 
 interface Props {
   handle: string;
@@ -22,59 +13,13 @@ interface Props {
 export default function OpenCollectionInCanvasButton(props: Props) {
   return (
     <Suspense fallback={null}>
-      <OpenInCanvasMenu handle={props.handle} rkey={props.rkey} />
+      <CollectionCanvasMenu handle={props.handle} rkey={props.rkey} />
     </Suspense>
   );
 }
 
-function OpenInCanvasMenu(props: Props) {
-  const { data: canvases } = useCanvases();
+function CollectionCanvasMenu(props: Props) {
   // The query the collection's header has already loaded
   const { data } = useCollection({ rkey: props.rkey, handle: props.handle });
-  const seed = { collectionId: data.pages[0].id };
-  const recent = (canvases ?? []).slice(0, RECENT_CANVASES_LIMIT);
-
-  return (
-    <Menu position="bottom-end" shadow="sm" withinPortal>
-      <Menu.Target>
-        <Tooltip label="Open in canvas" withArrow position="top">
-          <ActionIcon
-            variant="light"
-            color="gray"
-            size={36}
-            radius="xl"
-            aria-label="Open in canvas"
-          >
-            <TfiBlackboard />
-          </ActionIcon>
-        </Tooltip>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item
-          component={Link}
-          href={seededCanvasHref(seed)}
-          prefetch={false}
-          leftSection={<FiPlus />}
-        >
-          New canvas
-        </Menu.Item>
-        {recent.length > 0 && (
-          <>
-            <Menu.Divider />
-            <Menu.Label>Add to a canvas</Menu.Label>
-            {recent.map((canvas) => (
-              <Menu.Item
-                key={canvas.id}
-                component={Link}
-                href={canvasHref(canvas.id, seed)}
-                prefetch={false}
-              >
-                {canvas.name}
-              </Menu.Item>
-            ))}
-          </>
-        )}
-      </Menu.Dropdown>
-    </Menu>
-  );
+  return <OpenInCanvasMenu seed={{ collectionId: data.pages[0].id }} />;
 }

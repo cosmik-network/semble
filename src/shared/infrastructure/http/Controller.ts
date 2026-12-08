@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import {
   AuthenticationError,
+  PdsScopeMissingError,
   PdsUnavailableError,
 } from '../../core/AuthenticationError';
 
@@ -81,6 +82,17 @@ export abstract class Controller {
       return res
         .status(503)
         .json({ message: error.message, code: 'PDS_UNAVAILABLE' });
+    }
+    // Must precede the AuthenticationError check (it is a subclass). The PDS
+    // refused the write for a scope the session never got (granted scopes are
+    // fixed at sign-in): the user is authenticated, so a 403 with a distinct
+    // code lets the frontend prompt a re-connect instead of logging them out.
+    if (error instanceof PdsScopeMissingError) {
+      return res.status(403).json({
+        message: error.message,
+        code: 'PDS_SCOPE_MISSING',
+        ...(error.scope ? { scope: error.scope } : {}),
+      });
     }
     if (error instanceof AuthenticationError) {
       // AuthenticationError originates from PDS agent authentication (the

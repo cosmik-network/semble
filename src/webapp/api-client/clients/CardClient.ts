@@ -3,6 +3,8 @@ import { unwrap } from '../unwrap';
 import {
   AddUrlToLibraryRequest,
   AddUrlToLibraryResponse,
+  AddAnnotationToLibraryRequest,
+  AddAnnotationToLibraryResponse,
   AddCardToLibraryRequest,
   AddCardToLibraryResponse,
   AddCardToCollectionRequest,
@@ -11,6 +13,8 @@ import {
   UpdateNoteCardResponse,
   UpdateUrlCardAssociationsRequest,
   UpdateUrlCardAssociationsResponse,
+  UpdateAnnotationCardAssociationsRequest,
+  UpdateAnnotationCardAssociationsResponse,
   RemoveCardFromLibraryRequest,
   RemoveCardFromLibraryResponse,
   RemoveCardFromCollectionRequest,
@@ -23,6 +27,15 @@ export class CardClient extends BaseClient {
   ): Promise<AddUrlToLibraryResponse> {
     const res = await this.client.cards.addUrlToLibrary({ body: request });
     return unwrap<AddUrlToLibraryResponse>(res);
+  }
+
+  async addAnnotationToLibrary(
+    request: AddAnnotationToLibraryRequest,
+  ): Promise<AddAnnotationToLibraryResponse> {
+    const res = await this.client.cards.addAnnotationToLibrary({
+      body: request,
+    });
+    return unwrap<AddAnnotationToLibraryResponse>(res);
   }
 
   async addCardToLibrary(
@@ -53,6 +66,15 @@ export class CardClient extends BaseClient {
   ): Promise<UpdateUrlCardAssociationsResponse> {
     const res = await this.client.cards.urlCardAssociations({ body: request });
     return unwrap<UpdateUrlCardAssociationsResponse>(res);
+  }
+
+  async updateAnnotationAssociations(
+    request: UpdateAnnotationCardAssociationsRequest,
+  ): Promise<UpdateAnnotationCardAssociationsResponse> {
+    const res = await this.client.cards.annotationCardAssociations({
+      body: request,
+    });
+    return unwrap<UpdateAnnotationCardAssociationsResponse>(res);
   }
 
   async removeCardFromLibrary(

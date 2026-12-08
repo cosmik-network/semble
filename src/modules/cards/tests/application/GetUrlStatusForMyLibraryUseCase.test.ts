@@ -538,6 +538,7 @@ describe('GetUrlStatusForMyLibraryUseCase', () => {
         findById: jest.fn(),
         delete: jest.fn(),
         findUsersNoteCardByUrl: jest.fn(),
+        findUsersAnnotationCardsByUrl: jest.fn(),
       };
 
       const errorUseCase = new GetUrlStatusForMyLibraryUseCase(
@@ -600,6 +601,7 @@ describe('GetUrlStatusForMyLibraryUseCase', () => {
         getProfileCollectionCount: jest.fn(),
         getCollectionsForUrlsByAuthor: jest.fn(),
         getOpenCollectionsForUrls: jest.fn(),
+        getCollectionsContainingCards: jest.fn(),
       };
 
       const errorUseCase = new GetUrlStatusForMyLibraryUseCase(

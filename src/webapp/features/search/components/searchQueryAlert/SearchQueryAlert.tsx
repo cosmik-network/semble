@@ -2,8 +2,6 @@ import { Alert, Text } from '@mantine/core';
 
 interface Props {
   query: string;
-  count?: number;
-  handle?: string;
 }
 
 export default function SearchQueryAlert(props: Props) {

@@ -10,6 +10,7 @@ import {
 export type SembleTab =
   | 'similar'
   | 'collections'
+  | 'annotations'
   | 'mentions'
   | 'connections'
   | 'notes'

@@ -18,7 +18,14 @@ export default function LibraryRecommendations() {
       `https://bsky.app/profile/${profile?.handle}`,
     limit: 6,
   });
-  const cards = similarCardsData.pages.flatMap((page) => page.urls) ?? [];
+  // Recommendations grid renders URL cards — annotation hits surface via search
+  const cards =
+    similarCardsData.pages.flatMap((page) =>
+      (page.results ?? []).filter(
+        (result): result is Extract<typeof result, { cardType: 'URL' }> =>
+          result.cardType === 'URL',
+      ),
+    ) ?? [];
 
   return (
     <Stack>

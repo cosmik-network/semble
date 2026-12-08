@@ -2,6 +2,7 @@ import { Result, ok, err } from 'src/shared/core/Result';
 import { SyncStatus } from '../../domain/SyncStatus';
 import { ISyncStatusRepository } from '../../domain/repositories/ISyncStatusRepository';
 import { DID } from 'src/modules/user/domain/value-objects/DID';
+import { SyncType } from '../../domain/value-objects/SyncType';
 
 export class InMemorySyncStatusRepository implements ISyncStatusRepository {
   private static instance: InMemorySyncStatusRepository;
@@ -17,26 +18,35 @@ export class InMemorySyncStatusRepository implements ISyncStatusRepository {
     return InMemorySyncStatusRepository.instance;
   }
 
-  async findByCuratorId(curatorId: DID): Promise<Result<SyncStatus | null>> {
+  async findByCuratorIdAndSyncType(
+    curatorId: DID,
+    syncType: SyncType,
+  ): Promise<Result<SyncStatus | null>> {
     try {
-      const syncStatus = this.syncStatuses.get(curatorId.value);
+      const syncStatus = this.syncStatuses.get(
+        `${curatorId.value}:${syncType.value}`,
+      );
       return ok(syncStatus || null);
     } catch (error: any) {
       return err(error);
     }
   }
 
-  async findAndLockByCuratorId(
+  async findAndLockByCuratorIdAndSyncType(
     curatorId: DID,
+    syncType: SyncType,
   ): Promise<Result<SyncStatus | null>> {
     // In-memory implementation doesn't need actual locking
     // since tests run in a single thread
-    return this.findByCuratorId(curatorId);
+    return this.findByCuratorIdAndSyncType(curatorId, syncType);
   }
 
   async save(syncStatus: SyncStatus): Promise<Result<void>> {
     try {
-      this.syncStatuses.set(syncStatus.curatorId.value, syncStatus);
+      this.syncStatuses.set(
+        `${syncStatus.curatorId.value}:${syncStatus.syncType.value}`,
+        syncStatus,
+      );
       return ok(undefined);
     } catch (error: any) {
       return err(error);

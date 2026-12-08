@@ -1,0 +1,31 @@
+/* Column-reverse puts the control, which Mantine renders first, under the
+   note, as on annotation cards */
+.root {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Mantine reserves room below the note for an absolute control */
+.root[data-has-spoiler] {
+  margin-bottom: 0;
+}
+
+.content {
+  align-self: stretch;
+}
+
+/* Fades the last visible line while the note is clamped */
+.root:has(.control[aria-expanded='false']) .content {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 1lh),
+    rgb(0 0 0 / 0.15)
+  );
+}
+
+.control {
+  position: static;
+  font-size: var(--mantine-font-size-sm);
+}

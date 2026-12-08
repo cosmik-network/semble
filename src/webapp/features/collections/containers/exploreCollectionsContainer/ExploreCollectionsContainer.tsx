@@ -34,11 +34,7 @@ export default function ExploreCollectionsContainer() {
           <Group gap="xs">
             {/* Sort, access and author only appear alongside search: the
                 recommendation endpoint accepts none of them. */}
-            <CollectionFilters.Root
-              width={280}
-              value={filters}
-              onChange={setFilters}
-            >
+            <CollectionFilters.Root value={filters} onChange={setFilters}>
               {search.isSearching && (
                 <>
                   <CollectionFilters.SortSelect />

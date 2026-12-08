@@ -9,12 +9,18 @@ import {
   ConnectionCreateSource,
 } from '@/features/analytics/types';
 import type { ConnectionType } from '@semble/types';
+import type { AnnotationDisplay } from '@/features/cards/lib/annotation';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   createSource: ConnectionCreateSource;
   sourceUrl?: string;
+  /**
+   * A fixed annotation source. Takes precedence over sourceUrl; the target
+   * stays a searchable URL for now.
+   */
+  sourceAnnotation?: AnnotationDisplay;
   sourceInLibrary?: boolean;
   targetUrl?: string;
   defaultConnectionType?: ConnectionType;
@@ -45,6 +51,7 @@ export default function AddConnectionModal(props: Props) {
           onClose={props.onClose}
           createSource={props.createSource}
           sourceUrl={props.sourceUrl}
+          sourceAnnotation={props.sourceAnnotation}
           sourceInLibrary={props.sourceInLibrary}
           targetUrl={props.targetUrl}
           defaultConnectionType={props.defaultConnectionType}

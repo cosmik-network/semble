@@ -3,6 +3,7 @@
 import { Suspense } from 'react';
 import useCards from '@/features/cards/lib/queries/useCards';
 import UrlCard from '@/features/cards/components/urlCard/UrlCard';
+import { isUrlCard } from '@semble/types';
 import { CardSaveSource } from '@/features/analytics/types';
 import useCardCandidates from '../../lib/queries/useCardCandidates';
 import CardScroller from '../cardScroller/CardScroller';
@@ -33,8 +34,10 @@ function ConnectRow(props: Props) {
   const { candidates, isPending } = useCardCandidates();
 
   const own =
-    cards.data?.pages.flatMap((page) => page.cards).slice(0, VISIBLE_CARDS) ??
-    [];
+    cards.data?.pages
+      .flatMap((page) => page.cards)
+      .filter(isUrlCard)
+      .slice(0, VISIBLE_CARDS) ?? [];
 
   // A pick from the card stage that has since been saved is in both lists.
   const ownUrls = new Set(own.map((card) => card.url));

@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { type AnnotationCard, isUrlCard } from '@semble/types';
 import { searchUrls } from '@/features/connections/lib/dal';
 import type { SearchScope } from '@/features/search/lib/searchScope';
 import { cardKeys } from '../cardKeys';
@@ -16,8 +17,15 @@ export interface LinkResult {
   isRecent: boolean;
 }
 
+export interface AnnotationResult {
+  annotation: AnnotationCard;
+  inLibrary?: boolean;
+  isRecent: boolean;
+}
+
 interface LinkPage {
   links: LinkResult[];
+  annotations: AnnotationResult[];
   nextPage?: number;
 }
 
@@ -27,9 +35,10 @@ export default function useScopedLinkSearch(
   scope: SearchScope,
   query: string,
   enabled: boolean,
+  allowAnnotations = false,
 ) {
   const search = useInfiniteQuery({
-    queryKey: cardKeys.linkSearch(scope, query),
+    queryKey: cardKeys.linkSearch(scope, query, allowAnnotations),
     initialPageParam: 1,
     queryFn: async ({ pageParam }): Promise<LinkPage> => {
       if (scope === 'mine') {
@@ -37,32 +46,57 @@ export default function useScopedLinkSearch(
           page: pageParam,
           limit: RESULTS,
           searchText: query || undefined,
+          cardTypes: allowAnnotations ? ['URL', 'ANNOTATION'] : undefined,
         });
         return {
-          links: cards.map((card) => ({
+          links: cards.filter(isUrlCard).map((card) => ({
             url: card.url,
             title: card.cardContent.title,
             imageUrl: card.cardContent.imageUrl,
             inLibrary: true,
             isRecent: !query,
           })),
+          annotations: allowAnnotations
+            ? cards
+                .filter(
+                  (card): card is AnnotationCard => card.type === 'ANNOTATION',
+                )
+                .map((annotation) => ({
+                  annotation,
+                  inLibrary: true,
+                  isRecent: !query,
+                }))
+            : [],
           nextPage: pagination.hasMore ? pageParam + 1 : undefined,
         };
       }
-      if (!query) return { links: [] };
-      const { urls, pagination } = await searchUrls({
+      if (!query) return { links: [], annotations: [] };
+      const { results, pagination } = await searchUrls({
         searchQuery: query,
         page: pageParam,
         limit: RESULTS,
+        cardType: allowAnnotations ? 'ALL' : 'URL',
       });
       return {
-        links: urls.map((link) => ({
-          url: link.url,
-          title: link.metadata.title,
-          imageUrl: link.metadata.imageUrl,
-          inLibrary: link.urlInLibrary,
-          isRecent: false,
-        })),
+        links: results.flatMap((link) =>
+          link.cardType === 'URL'
+            ? [
+                {
+                  url: link.url,
+                  title: link.metadata.title,
+                  imageUrl: link.metadata.imageUrl,
+                  inLibrary: link.urlInLibrary,
+                  isRecent: false,
+                },
+              ]
+            : [],
+        ),
+        // A hit is the latest card for the passage, not necessarily the viewer's
+        annotations: results.flatMap((hit) =>
+          hit.cardType === 'ANNOTATION'
+            ? [{ annotation: hit as AnnotationCard, isRecent: false }]
+            : [],
+        ),
         nextPage: pagination.hasMore ? pageParam + 1 : undefined,
       };
     },
@@ -79,6 +113,14 @@ export default function useScopedLinkSearch(
   const data = search.data?.pages
     .flatMap((page) => page.links)
     .filter((link) => !seen.has(link.url) && !!seen.add(link.url));
+  const seenAnnotations = new Set<string>();
+  const annotations = search.data?.pages
+    .flatMap((page) => page.annotations)
+    .filter(
+      (result) =>
+        !seenAnnotations.has(result.annotation.id) &&
+        !!seenAnnotations.add(result.annotation.id),
+    );
 
-  return { ...search, data };
+  return { ...search, data, annotations };
 }

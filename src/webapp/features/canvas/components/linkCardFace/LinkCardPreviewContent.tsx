@@ -30,7 +30,7 @@ import {
 
 interface Props {
   metadata: UrlMetadata;
-  preview: Exclude<LinkCardPreview, { kind: 'plain' }>;
+  preview: Exclude<LinkCardPreview, { kind: 'plain' | 'annotation' }>;
   mediaRevealed: boolean;
 }
 

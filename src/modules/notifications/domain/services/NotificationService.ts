@@ -359,6 +359,152 @@ export class NotificationService implements DomainService {
     }
   }
 
+  async createUserConnectedYourAnnotationNotification(
+    recipientUserId: CuratorId,
+    actorUserId: CuratorId,
+    connectionId: ConnectionId,
+  ): Promise<Result<Notification, NotificationServiceError>> {
+    try {
+      // Don't create notification if user is connecting their own annotations
+      if (recipientUserId.equals(actorUserId)) {
+        return err(
+          new NotificationServiceError(
+            'Cannot notify user about their own action',
+          ),
+        );
+      }
+
+      const notificationResult = Notification.createUserConnectedYourAnnotation(
+        recipientUserId,
+        actorUserId,
+        connectionId,
+      );
+
+      if (notificationResult.isErr()) {
+        return err(
+          new NotificationServiceError(notificationResult.error.message),
+        );
+      }
+
+      const notification = notificationResult.value;
+      const saveResult = await this.notificationRepository.save(notification);
+
+      if (saveResult.isErr()) {
+        return err(
+          new NotificationServiceError(
+            `Failed to save notification: ${saveResult.error.message}`,
+          ),
+        );
+      }
+
+      return ok(notification);
+    } catch (error) {
+      return err(
+        new NotificationServiceError(
+          `Unexpected error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        ),
+      );
+    }
+  }
+
+  /**
+   * Create a batched annotation notification (USER_ANNOTATED_YOUR_URL or
+   * SUBSCRIBED_USER_ANNOTATED_URL), or append the annotation to the actor's
+   * existing batch of that type for the same URL if one was created within
+   * `batchWindowMs`. Batching keeps one notification per (recipient, actor,
+   * url, type) instead of one per annotation.
+   */
+  async createOrAppendUserAnnotatedYourUrlNotification(
+    recipientUserId: CuratorId,
+    actorUserId: CuratorId,
+    url: string,
+    annotationId: CardId,
+    batchWindowMs: number,
+    type:
+      | 'USER_ANNOTATED_YOUR_URL'
+      | 'SUBSCRIBED_USER_ANNOTATED_URL' = 'USER_ANNOTATED_YOUR_URL',
+  ): Promise<Result<Notification, NotificationServiceError>> {
+    try {
+      if (recipientUserId.equals(actorUserId)) {
+        return err(
+          new NotificationServiceError(
+            'Cannot notify user about their own action',
+          ),
+        );
+      }
+
+      const since = new Date(Date.now() - batchWindowMs);
+      const recentResult =
+        await this.notificationRepository.findByRecipientAndActorSince(
+          recipientUserId,
+          actorUserId,
+          type,
+          since,
+        );
+
+      if (recentResult.isOk()) {
+        // Same (recipient, actor, url) within the window — append (a no-op
+        // if the annotation is already in the batch) rather than duplicate
+        const existing = recentResult.value.find(
+          (notification) => (notification.metadata as any)?.url === url,
+        );
+
+        if (existing) {
+          existing.addAnnotationToBatch(annotationId);
+          const saveResult = await this.notificationRepository.save(existing);
+          if (saveResult.isErr()) {
+            return err(
+              new NotificationServiceError(
+                `Failed to save notification: ${saveResult.error.message}`,
+              ),
+            );
+          }
+          return ok(existing);
+        }
+      }
+
+      const notificationResult =
+        type === 'SUBSCRIBED_USER_ANNOTATED_URL'
+          ? Notification.createSubscribedUserAnnotatedUrl(
+              recipientUserId,
+              actorUserId,
+              url,
+              [annotationId.getStringValue()],
+            )
+          : Notification.createUserAnnotatedYourUrl(
+              recipientUserId,
+              actorUserId,
+              url,
+              [annotationId.getStringValue()],
+            );
+
+      if (notificationResult.isErr()) {
+        return err(
+          new NotificationServiceError(notificationResult.error.message),
+        );
+      }
+
+      const notification = notificationResult.value;
+      const saveResult = await this.notificationRepository.save(notification);
+
+      if (saveResult.isErr()) {
+        return err(
+          new NotificationServiceError(
+            `Failed to save notification: ${saveResult.error.message}`,
+          ),
+        );
+      }
+
+      return ok(notification);
+    } catch (error) {
+      return err(
+        new NotificationServiceError(
+          `Unexpected error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        ),
+      );
+    }
+  }
+
   async createUserConnectedYourPostNotification(
     recipientUserId: CuratorId,
     actorUserId: CuratorId,
@@ -655,12 +801,13 @@ export class NotificationService implements DomainService {
     source:
       | { mentionSource: 'NOTE'; cardId: CardId }
       | { mentionSource: 'CONNECTION'; connectionId: ConnectionId }
-      | { mentionSource: 'COLLECTION'; collectionId: CollectionId },
+      | { mentionSource: 'COLLECTION'; collectionId: CollectionId }
+      | { mentionSource: 'ANNOTATION'; cardId: CardId },
     recipientUserIds: CuratorId[],
   ): Promise<Result<void, NotificationServiceError>> {
     try {
       const itemKey =
-        source.mentionSource === 'NOTE'
+        source.mentionSource === 'NOTE' || source.mentionSource === 'ANNOTATION'
           ? { cardId: source.cardId.getStringValue() }
           : source.mentionSource === 'CONNECTION'
             ? { connectionId: source.connectionId.getStringValue() }
