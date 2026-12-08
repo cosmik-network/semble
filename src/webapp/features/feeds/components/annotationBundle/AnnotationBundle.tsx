@@ -37,7 +37,7 @@ export default function AnnotationBundle(props: Props) {
   if (rest.length === 0) return renderCard(first);
 
   return (
-    <Stack gap={0} align="stretch">
+    <Stack gap={0} align="stretch" className={styles.root}>
       <Box className={styles.top}>{renderCard(first)}</Box>
 
       {/* List view draws cards without borders, so there is no deck to stack */}

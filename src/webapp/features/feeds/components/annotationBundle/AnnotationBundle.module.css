@@ -1,3 +1,8 @@
+/* Keeps the stack's layers inside the bundle, under sticky page chrome */
+.root {
+  isolation: isolate;
+}
+
 .top {
   position: relative;
   z-index: 2;
