@@ -47,7 +47,9 @@ export default function SimilarCardsContainer(props: Props) {
     useSimilarCards({
       url: props.url,
       urlType: selectedUrlType,
-      cardType: annotationOnly ? 'ANNOTATION' : undefined,
+      // Without an explicit URL filter the server mixes in annotation hits that
+      // the grid drops, leaving short or empty pages
+      cardType: annotationOnly ? 'ANNOTATION' : 'URL',
     });
 
   // Without the annotation filter the grid renders URL cards only —

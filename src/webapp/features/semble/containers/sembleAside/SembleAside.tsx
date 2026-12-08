@@ -30,7 +30,9 @@ export default function SembleAside(props: Props) {
   } = useSimilarCards({
     url: props.url,
     urlType: selectedUrlType,
-    cardType: annotationOnly ? 'ANNOTATION' : undefined,
+    // Without an explicit URL filter the server mixes in annotation hits that
+    // the list drops, leaving short or empty pages
+    cardType: annotationOnly ? 'ANNOTATION' : 'URL',
   });
 
   // The annotation filter swaps the grid to annotation cards entirely
