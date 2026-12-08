@@ -18,6 +18,7 @@ import ConnectionsContainerSkeleton from '@/features/connections/containers/conn
 import AnnotationNotesContainer from '../../containers/annotationNotesContainer/AnnotationNotesContainer';
 import useAnnotation from '@/features/cards/lib/queries/useAnnotation';
 import TabCount from '@/components/tabCount/TabCount';
+import SimilarCardsContainerSkeleton from '@/features/cards/containers/similarCardsContainer/Skeleton.SimilarCardsContainer';
 
 export type AnnotationTab = 'similar' | 'collections' | 'connections' | 'notes';
 
@@ -75,7 +76,7 @@ export default function AnnotationTabs(props: Props) {
           <Container px={'xs'} size={'xl'}>
             <TabsList style={{ flexWrap: 'nowrap' }}>
               <Scroller>
-                <Tabs.Tab value="similar">Similar links</Tabs.Tab>
+                <Tabs.Tab value="similar">Similar cards</Tabs.Tab>
                 <Tabs.Tab
                   value="collections"
                   rightSection={
@@ -108,8 +109,11 @@ export default function AnnotationTabs(props: Props) {
 
       <Container px={'xs'} size={'xl'} mt="md">
         <TabsPanel value="similar">
-          <Suspense fallback={<TabSkeleton />} key={props.exact}>
-            <AnnotationSimilarContainer exact={props.exact} />
+          <Suspense
+            fallback={<SimilarCardsContainerSkeleton />}
+            key={props.exact}
+          >
+            <AnnotationSimilarContainer exact={props.exact} cid={props.cid} />
           </Suspense>
         </TabsPanel>
 
