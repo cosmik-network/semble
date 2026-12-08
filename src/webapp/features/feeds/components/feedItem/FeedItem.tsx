@@ -40,6 +40,7 @@ export default function FeedItem(props: Props) {
                 }
               : undefined
           }
+          note={isBundle ? undefined : first?.note}
         />
         <AnnotationBundle
           annotations={props.item.annotations}

@@ -29,6 +29,7 @@ export default function AnnotationBundle(props: Props) {
       annotation={annotation}
       showActions
       linkToAnnotation
+      notesOpen={expanded}
       analyticsContext={props.analyticsContext}
     />
   );
@@ -56,6 +57,8 @@ export default function AnnotationBundle(props: Props) {
       <Collapse
         id={restId}
         expanded={expanded}
+        // Cards kept mounted while hidden don't open their notes on expand
+        keepMounted={false}
         animateOpacity={false}
         transitionDuration={150}
       >

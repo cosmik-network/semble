@@ -30,11 +30,17 @@ interface Props {
   analyticsContext?: CardSaveAnalyticsContext;
   modalZIndex?: number;
   linkToAnnotation?: boolean;
+  notesOpen?: boolean;
 }
 
 export default function AnnotationCard(props: Props) {
   const { settings } = useSettings();
-  const [showNotes, setShowNotes] = useState(false);
+  const [showNotes, setShowNotes] = useState(props.notesOpen ?? false);
+  const [prevNotesOpen, setPrevNotesOpen] = useState(props.notesOpen);
+  if (props.notesOpen !== prevNotesOpen) {
+    setPrevNotesOpen(props.notesOpen);
+    setShowNotes(props.notesOpen ?? false);
+  }
 
   const quote = annotationQuote(props.annotation);
   const notes = annotationNotes(props.annotation);
