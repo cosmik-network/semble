@@ -13,7 +13,7 @@ export interface TextIndex {
   offsetAt: number[];
 }
 
-const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
+export const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 // A selection's text breaks lines between blocks and at <br>, which the
 // DOM's own text doesn't, so a space stands in for each

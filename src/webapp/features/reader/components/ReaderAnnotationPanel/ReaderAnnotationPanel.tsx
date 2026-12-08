@@ -66,6 +66,8 @@ interface Props {
   group?: AnnotationGroup;
   /** The shown strokes' groups, in reading order */
   groups: AnnotationGroup[];
+  /** Passages whose quote isn't in the article */
+  unanchored: AnnotationGroup[];
   text: string;
   myId?: string;
   articleUrl: string;
@@ -149,7 +151,12 @@ function PanelContent(props: ContentProps) {
       >
         <LuArrowLeft size={18} />
       </ActionIcon>
-      {heading('Annotations', 'This passage')}
+      {heading(
+        'Annotations',
+        props.unanchored.includes(props.group)
+          ? 'Not found on this page'
+          : 'This passage',
+      )}
     </Group>
   ) : (
     heading('Annotations', getDomain(props.articleUrl))
@@ -200,6 +207,7 @@ function PanelContent(props: ContentProps) {
   ) : (
     <PageAnnotationList
       groups={props.groups}
+      unanchored={props.unanchored}
       text={props.text}
       isFiltered={!props.visibility.mine || !props.visibility.others}
       onSelect={props.onSelect}
@@ -289,6 +297,7 @@ export default function ReaderAnnotationPanel(props: Props) {
       opened={props.opened}
       group={props.group}
       groups={props.groups}
+      unanchored={props.unanchored}
       text={props.text}
       myId={props.myId}
       articleUrl={props.articleUrl}

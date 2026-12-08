@@ -1,19 +1,12 @@
 'use client';
 
-import {
-  Box,
-  Group,
-  SegmentedControl,
-  Stack,
-  Text,
-  UnstyledButton,
-} from '@mantine/core';
+import { SegmentedControl, Stack, Text } from '@mantine/core';
 import type {
   AnnotationGroup,
   AnnotationVisibility,
 } from '../../lib/annotationGroups';
-import { passageColor } from '../ReaderAnnotationLayer/ReaderAnnotationLayer';
-import styles from './PageAnnotationList.module.css';
+import { annotationQuote } from '@/features/cards/lib/annotation';
+import PassageRow from './PassageRow';
 
 type Filter = 'all' | 'mine' | 'others';
 
@@ -54,9 +47,13 @@ export function AnnotationFilter(props: FilterProps) {
   );
 }
 
+const LIST_STYLE = { listStyle: 'none' } as const;
+
 interface Props {
   /** The shown strokes' groups, in reading order */
   groups: AnnotationGroup[];
+  /** Passages whose quote isn't in the article */
+  unanchored: AnnotationGroup[];
   /** The article's normalized text, for quoting each passage */
   text: string;
   /** Hiding yours or other people's */
@@ -66,7 +63,7 @@ interface Props {
 
 /** Every annotated passage on the page, each opening its annotations */
 export default function PageAnnotationList(props: Props) {
-  if (props.groups.length === 0) {
+  if (props.groups.length === 0 && props.unanchored.length === 0) {
     return (
       <Text c="dimmed" size="sm" py="xs">
         {props.isFiltered
@@ -77,39 +74,49 @@ export default function PageAnnotationList(props: Props) {
   }
 
   return (
-    <Stack gap="xs" component="ul" m={0} p={0} style={{ listStyle: 'none' }}>
-      {props.groups.map((group) => (
-        <li key={group.id}>
-          <UnstyledButton
-            display="block"
-            w="100%"
-            p="sm"
-            bd="1px solid var(--mantine-color-default-border)"
-            style={{ borderRadius: 'var(--mantine-radius-lg)' }}
-            className={styles.row}
-            onClick={() => props.onSelect(group.id)}
-          >
-            <Stack gap={6}>
-              <Group gap={8} wrap="nowrap" align="stretch">
-                <Box
-                  aria-hidden
-                  w={3}
-                  flex="none"
-                  bg={passageColor(group.isMine)}
-                  style={{ borderRadius: 2 }}
-                />
-                <Text size="sm" c="bright" lineClamp={3}>
-                  {props.text.slice(group.start, group.end)}
-                </Text>
-              </Group>
-              <Text size="xs" c="dimmed">
-                {group.count} {group.count === 1 ? 'annotation' : 'annotations'}
-                {group.isMine && ' · Including yours'}
-              </Text>
-            </Stack>
-          </UnstyledButton>
-        </li>
-      ))}
+    <Stack gap="lg">
+      {props.groups.length > 0 && (
+        <Stack gap="xs" component="ul" m={0} p={0} style={LIST_STYLE}>
+          {props.groups.map((group) => (
+            <PassageRow
+              key={group.id}
+              group={group}
+              quote={props.text.slice(group.start, group.end)}
+              onSelect={props.onSelect}
+            />
+          ))}
+        </Stack>
+      )}
+      {props.unanchored.length > 0 && (
+        <Stack
+          gap="sm"
+          pt={props.groups.length > 0 ? 'lg' : 0}
+          style={
+            props.groups.length > 0
+              ? { borderTop: '1px solid var(--mantine-color-default-border)' }
+              : undefined
+          }
+        >
+          <Stack gap={2} px={4}>
+            <Text size="sm" fw={600}>
+              Not found on this page
+            </Text>
+            <Text size="xs" c="dimmed">
+              The page may have changed since these were made.
+            </Text>
+          </Stack>
+          <Stack gap="xs" component="ul" m={0} p={0} style={LIST_STYLE}>
+            {props.unanchored.map((group) => (
+              <PassageRow
+                key={group.id}
+                group={group}
+                quote={annotationQuote(group.passages[0].view)}
+                onSelect={props.onSelect}
+              />
+            ))}
+          </Stack>
+        </Stack>
+      )}
     </Stack>
   );
 }

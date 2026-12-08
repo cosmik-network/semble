@@ -122,7 +122,8 @@ function People(props: Props & { onOpen: (cid: string) => void }) {
                     style={{ borderRadius: 2 }}
                   />
                   <Text size="xs" c="dimmed" lineClamp={1}>
-                    {props.text.slice(row.passage.start, row.passage.end)}
+                    {props.text.slice(row.passage.start, row.passage.end) ||
+                      annotationQuote(row.passage.view)}
                   </Text>
                 </Group>
               </Stack>

@@ -74,6 +74,8 @@ interface AnnotationLayout {
   /** The article's normalized text */
   text: string;
   strokes: Stroke[];
+  /** Passages not found in the article, listed apart in the panel */
+  unanchored: AnnotationGroup[];
   ticks: RailTick[];
   /** Whether the margin beside the text fits the rail */
   hasRailRoom: boolean;
@@ -82,6 +84,7 @@ interface AnnotationLayout {
 const EMPTY_LAYOUT: AnnotationLayout = {
   text: '',
   strokes: [],
+  unanchored: [],
   ticks: [],
   hasRailRoom: false,
 };
@@ -170,7 +173,7 @@ export default function ReaderArticle(props: Props) {
       return;
     }
     const index = buildTextIndex(container);
-    const groups = groupAnnotations(
+    const { groups, unanchored } = groupAnnotations(
       index,
       props.annotations,
       myId,
@@ -197,7 +200,7 @@ export default function ReaderArticle(props: Props) {
 
     const viewport = viewportRef.current;
     if (!viewport) {
-      setLayout({ ...EMPTY_LAYOUT, text: index.text, strokes });
+      setLayout({ ...EMPTY_LAYOUT, text: index.text, strokes, unanchored });
       return;
     }
     const viewportBox = viewport.getBoundingClientRect();
@@ -224,6 +227,7 @@ export default function ReaderArticle(props: Props) {
     setLayout({
       text: index.text,
       strokes,
+      unanchored,
       ticks,
       hasRailRoom: box.left - viewportBox.left >= RAIL_WIDTH,
     });
@@ -317,9 +321,17 @@ export default function ReaderArticle(props: Props) {
     : undefined;
   const panelStroke = panel.opened ? shownPanelStroke : undefined;
   const panelTarget = panelStroke && panelCids ? { cids: panelCids } : null;
+  // A passage not found in the article opens with no stroke to point at
+  const shownPanelGroup =
+    shownPanelStroke?.group ??
+    (panelCids
+      ? layout.unanchored.find((group) =>
+          group.passages.some((p) => panelCids.includes(p.view.cid)),
+        )
+      : undefined);
   // A stroke that's gone leaves the panel on the page's list, forgotten so
   // the panel can't jump back to it when the stroke returns
-  const isPanelStrokeGone = !!panelCids && !shownPanelStroke;
+  const isPanelStrokeGone = !!panelCids && !shownPanelGroup;
   useEffect(() => {
     if (isPanelStrokeGone) setPanel((current) => ({ ...current, cids: null }));
   }, [isPanelStrokeGone, setPanel]);
@@ -355,6 +367,15 @@ export default function ReaderArticle(props: Props) {
     if (stroke) {
       changePanel({ cids: stroke.group.passages.map((p) => p.view.cid) });
     }
+  };
+
+  const selectFromList = (id: string) => {
+    const unanchored = layout.unanchored.find((group) => group.id === id);
+    if (unanchored) {
+      changePanel({ cids: unanchored.passages.map((p) => p.view.cid) });
+      return;
+    }
+    selectTick(id);
   };
 
   const strokeAt = (
@@ -678,15 +699,16 @@ export default function ReaderArticle(props: Props) {
       </ScrollArea>
       <ReaderAnnotationPanel
         opened={panel.opened}
-        targetKey={`${shownPanelStroke ? panelCids?.[0] : 'page'}:${panel.seq}`}
-        group={shownPanelStroke?.group}
+        targetKey={`${shownPanelGroup ? panelCids?.[0] : 'page'}:${panel.seq}`}
+        group={shownPanelGroup}
         groups={layout.strokes.map((stroke) => stroke.group)}
+        unanchored={layout.unanchored}
         text={layout.text}
         myId={myId}
         articleUrl={articleUrl}
         visibility={props.annotationVisibility}
         onVisibilityChange={props.onAnnotationVisibilityChange}
-        onSelect={selectTick}
+        onSelect={selectFromList}
         onBack={showPageList}
         onClose={() => changePanel(null)}
         onFocusPassage={(cid) =>

@@ -1,5 +1,5 @@
 import type { AnnotationView } from '@semble/types';
-import { anchorTextQuote, type TextIndex } from './anchorTextQuote';
+import { anchorTextQuote, normalize, type TextIndex } from './anchorTextQuote';
 
 export interface AnnotationVisibility {
   mine: boolean;
@@ -25,13 +25,22 @@ export interface AnnotationGroup {
   count: number;
 }
 
+export interface GroupedAnnotations {
+  /** Strokes on the article, in reading order */
+  groups: AnnotationGroup[];
+  /** Passages whose quote isn't in the article, merged by quote, with no
+   * place in its text */
+  unanchored: AnnotationGroup[];
+}
+
 export function groupAnnotations(
   index: TextIndex,
   views: AnnotationView[],
   myId: string | undefined,
   visibility: AnnotationVisibility,
-): AnnotationGroup[] {
+): GroupedAnnotations {
   const passages: AnchoredPassage[] = [];
+  const unanchored = new Map<string, AnnotationGroup>();
   for (const view of views) {
     const selector = view.selectors.find((s) => s.type === 'TextQuoteSelector');
     if (!selector) continue;
@@ -46,7 +55,29 @@ export function groupAnnotations(
     const match = anchorTextQuote(index, selector);
     // With yours hidden, a shared passage shows as others' only
     const myCardId = showMine ? ownCardId : undefined;
-    if (match) passages.push({ view, ...match, myCardId });
+    if (match) {
+      passages.push({ view, ...match, myCardId });
+      continue;
+    }
+    // Same quote, different context: one row, as overlaps make one stroke
+    const quote = normalize(selector.exact);
+    const passage = { view, start: 0, end: 0, myCardId };
+    const same = unanchored.get(quote);
+    if (same) {
+      same.passages.push(passage);
+      same.isMine ||= !!myCardId;
+      same.count += view.libraryCount;
+      same.id += `+${view.cid}`;
+    } else {
+      unanchored.set(quote, {
+        id: view.cid,
+        start: 0,
+        end: 0,
+        passages: [passage],
+        isMine: !!myCardId,
+        count: view.libraryCount,
+      });
+    }
   }
 
   passages.sort((a, b) => a.start - b.start || a.end - b.end);
@@ -71,5 +102,5 @@ export function groupAnnotations(
       });
     }
   }
-  return groups;
+  return { groups, unanchored: Array.from(unanchored.values()) };
 }
