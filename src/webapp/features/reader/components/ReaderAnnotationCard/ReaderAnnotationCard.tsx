@@ -2,20 +2,32 @@
 
 import { Suspense, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { Skeleton, Stack, Text } from '@mantine/core';
+import Link from 'next/link';
+import {
+  ActionIcon,
+  Box,
+  Group,
+  Skeleton,
+  Stack,
+  Text,
+  Tooltip,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { BsExclamation } from 'react-icons/bs';
+import { MdOpenInNew } from 'react-icons/md';
 import AnnotationCardActions from '@/features/cards/components/annotationCardActions/AnnotationCardActions';
 import AnnotationPassage from '@/features/cards/components/annotationPassage/AnnotationPassage';
 import { annotationQuote } from '@/features/cards/lib/annotation';
 import useAnnotationLibraries from '@/features/cards/lib/queries/useAnnotationLibraries';
 import useRemoveCardFromLibrary from '@/features/cards/lib/mutations/useRemoveCardFromLibrary';
 import { CardSaveSource } from '@/features/analytics/types';
+import { getAnnotationHref } from '@/lib/utils/link';
 import type {
   AnchoredPassage,
   AnnotationGroup,
 } from '../../lib/annotationGroups';
 import AnnotationNoteForm from '../AnnotationNoteForm/AnnotationNoteForm';
+import { useCloseReader } from '../ReaderShell/ReaderShell';
 import AnnotatorThread from './AnnotatorThread';
 import MergedPassageFeed from './MergedPassageFeed';
 
@@ -38,6 +50,7 @@ function PassageDetails(props: PassageProps) {
   const libraries = useAnnotationLibraries({ url: view.url, exact });
   const removeAnnotation = useRemoveCardFromLibrary();
   const [isEditing, setIsEditing] = useState(false);
+  const closeReader = useCloseReader();
 
   const entries = libraries.data.pages.flatMap((page) => page.libraries);
   // You first, then everyone else in the order the server gives
@@ -86,12 +99,29 @@ function PassageDetails(props: PassageProps) {
       onRemove={remove}
       isRemoving={removeAnnotation.isPending}
       actions={
-        <AnnotationCardActions
-          annotation={view}
-          analyticsContext={{ saveSource: CardSaveSource.READER }}
-          modalZIndex={MODAL_Z_INDEX}
-          menuWithinPortal={false}
-        />
+        <Group gap="xs" wrap="nowrap">
+          <Box flex={1} miw={0}>
+            <AnnotationCardActions
+              annotation={view}
+              analyticsContext={{ saveSource: CardSaveSource.READER }}
+              modalZIndex={MODAL_Z_INDEX}
+              menuWithinPortal={false}
+            />
+          </Box>
+          <Tooltip label="Open annotation page" withArrow>
+            <ActionIcon
+              component={Link}
+              href={getAnnotationHref(view.cid)}
+              onClick={closeReader}
+              variant="light"
+              color="gray"
+              radius="xl"
+              aria-label="Open annotation page"
+            >
+              <MdOpenInNew size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
       }
     />
   );

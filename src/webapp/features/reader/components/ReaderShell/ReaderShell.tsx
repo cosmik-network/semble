@@ -43,6 +43,10 @@ interface Props extends ReaderBodyProps {
 
 const EscapeHoldContext = createContext<(delta: number) => void>(() => {});
 const ToolbarInsetContext = createContext<(px: number) => void>(() => {});
+const CloseReaderContext = createContext<() => void>(() => {});
+
+/** Closes the reader, for links inside it that leave the page */
+export const useCloseReader = () => useContext(CloseReaderContext);
 
 /**
  * Keeps the toolbar centred over the reading column while a side panel
@@ -148,11 +152,13 @@ export default function ReaderShell(props: Props) {
           },
         }}
       >
-        <EscapeHoldContext value={adjustEscapeHolds}>
-          <ToolbarInsetContext value={setToolbarInset}>
-            {props.children}
-          </ToolbarInsetContext>
-        </EscapeHoldContext>
+        <CloseReaderContext value={close}>
+          <EscapeHoldContext value={adjustEscapeHolds}>
+            <ToolbarInsetContext value={setToolbarInset}>
+              {props.children}
+            </ToolbarInsetContext>
+          </EscapeHoldContext>
+        </CloseReaderContext>
 
         <ReaderToolbar
           settings={props.settings}
