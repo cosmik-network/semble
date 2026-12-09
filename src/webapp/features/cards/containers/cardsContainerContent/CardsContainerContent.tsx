@@ -146,7 +146,6 @@ export default function CardsContainerContent(props: Props) {
                 <AnnotationCard
                   annotation={card}
                   cardAuthor={card.author}
-                  showAuthor
                   showActions
                   linkToAnnotation
                   analyticsContext={{
