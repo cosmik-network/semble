@@ -106,13 +106,14 @@ interface ActivePassage {
   savedCid?: string;
 }
 
-// Relative to the article, so the anchor scrolls with the text
-function rectWithin(range: Range, container: HTMLElement) {
+// Relative to the stroke layer, whose box the anchor is positioned in, so
+// the anchor scrolls with the text
+function rectWithin(range: Range, layer: HTMLElement) {
   const rect = range.getBoundingClientRect();
-  const containerRect = container.getBoundingClientRect();
+  const layerRect = layer.getBoundingClientRect();
   return {
-    top: rect.top - containerRect.top,
-    left: rect.left - containerRect.left,
+    top: rect.top - layerRect.top,
+    left: rect.left - layerRect.left,
     width: rect.width,
     height: rect.height,
   };
@@ -156,6 +157,9 @@ export default function ReaderArticle(props: Props) {
   );
 
   const articleRef = useRef<HTMLDivElement>(null);
+  // Strokes and the anchor are positioned in this box, so they're measured
+  // from it rather than from the article
+  const layerRef = useRef<HTMLDivElement>(null);
   const passageCount = useRef(0);
   const [active, setActive] = useState<ActivePassage | null>(null);
   const addAnnotation = useAddAnnotation();
@@ -168,7 +172,8 @@ export default function ReaderArticle(props: Props) {
   const [layout, setLayout] = useState(EMPTY_LAYOUT);
   const measure = useEffectEvent(() => {
     const container = articleRef.current;
-    if (!container || !props.annotations?.length) {
+    const layer = layerRef.current;
+    if (!container || !layer || !props.annotations?.length) {
       setLayout(EMPTY_LAYOUT);
       return;
     }
@@ -179,7 +184,7 @@ export default function ReaderArticle(props: Props) {
       myId,
       props.annotationVisibility,
     );
-    const box = container.getBoundingClientRect();
+    const box = layer.getBoundingClientRect();
     const toLocal = (start: number, end: number) =>
       textRects(index, start, end).map((rect) => ({
         top: rect.top - box.top,
@@ -259,11 +264,11 @@ export default function ReaderArticle(props: Props) {
 
   const scrollToStroke = (id: string, at: number) => {
     const viewport = viewportRef.current;
-    const container = articleRef.current;
+    const layer = layerRef.current;
     const stroke = layout.strokes.find((s) => s.group.id === id);
-    if (!viewport || !container || !stroke?.rects.length) return;
+    if (!viewport || !layer || !stroke?.rects.length) return;
     const contentTop =
-      container.getBoundingClientRect().top -
+      layer.getBoundingClientRect().top -
       viewport.getBoundingClientRect().top +
       viewport.scrollTop;
     const reduceMotion = window.matchMedia(
@@ -382,9 +387,9 @@ export default function ReaderArticle(props: Props) {
     clientX: number,
     clientY: number,
   ): (StrokeTarget & { id: string }) | null => {
-    const container = articleRef.current;
-    if (!container) return null;
-    const box = container.getBoundingClientRect();
+    const layer = layerRef.current;
+    if (!layer) return null;
+    const box = layer.getBoundingClientRect();
     const x = clientX - box.left;
     const y = clientY - box.top;
     for (const stroke of layout.strokes) {
@@ -430,7 +435,8 @@ export default function ReaderArticle(props: Props) {
   // Font size and width changes reflow the text out from under the anchor
   useEffect(() => {
     const container = articleRef.current;
-    if (!container || activeId === undefined) return;
+    const layer = layerRef.current;
+    if (!container || !layer || activeId === undefined) return;
     const observer = new ResizeObserver(() => {
       setActive(
         (current) =>
@@ -438,7 +444,7 @@ export default function ReaderArticle(props: Props) {
             ...current,
             passage: {
               ...current.passage,
-              rect: rectWithin(current.passage.range, container),
+              rect: rectWithin(current.passage.range, layer),
             },
           },
       );
@@ -467,7 +473,8 @@ export default function ReaderArticle(props: Props) {
 
     const selection = document.getSelection();
     const container = articleRef.current;
-    if (!selection || !container) return;
+    const layer = layerRef.current;
+    if (!selection || !container || !layer) return;
 
     const selector = textQuoteSelectorFromSelection(selection, container);
     if (!selector) {
@@ -483,7 +490,7 @@ export default function ReaderArticle(props: Props) {
         id: passageCount.current,
         selector,
         range,
-        rect: rectWithin(range, container),
+        rect: rectWithin(range, layer),
       },
     });
   };
@@ -609,6 +616,7 @@ export default function ReaderArticle(props: Props) {
                 styles don't reach its buttons */}
               <Box pos="relative" mt="1.5rem">
                 <ReaderAnnotationLayer
+                  ref={layerRef}
                   strokes={layout.strokes}
                   freshId={freshGroupId}
                   onFreshEnd={() => setFreshCardId(null)}

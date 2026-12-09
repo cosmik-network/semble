@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState, type RefObject } from 'react';
+import { Suspense, useEffect, useState, type Ref, type RefObject } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import { Avatar, Group, Skeleton, Text, Tooltip } from '@mantine/core';
@@ -34,7 +34,11 @@ export const passageColor = (isMine: boolean) =>
 export const strokeClass = (isMine: boolean) =>
   isMine ? styles.mine : styles.others;
 
-export default function ReaderAnnotationLayer(props: {
+export default function ReaderAnnotationLayer({
+  ref,
+  ...props
+}: {
+  ref?: Ref<HTMLDivElement>;
   strokes: Stroke[];
   /** A stroke whose card is pinned or whose panel is open, painted solid */
   pinnedId?: string;
@@ -49,7 +53,7 @@ export default function ReaderAnnotationLayer(props: {
   focusedCid?: string | null;
 }) {
   return (
-    <div className={styles.layer} aria-hidden>
+    <div ref={ref} className={styles.layer} aria-hidden>
       {props.strokes.map((stroke) => {
         const last = stroke.rects.at(-1);
         const isFlashing = stroke.group.id === props.flash?.id;
