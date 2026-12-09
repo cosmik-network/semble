@@ -178,7 +178,6 @@ export default function NotificationItem(props: Props) {
           <AnnotationCard
             annotation={first}
             cardAuthor={first.author}
-            showAuthor
             showActions
             linkToAnnotation
             analyticsContext={props.analyticsContext}
@@ -202,7 +201,6 @@ export default function NotificationItem(props: Props) {
                     key={annotation.id}
                     annotation={annotation}
                     cardAuthor={annotation.author}
-                    showAuthor
                     showActions
                     linkToAnnotation
                     analyticsContext={props.analyticsContext}
@@ -233,7 +231,6 @@ function NotificationCardPreview(props: {
       <AnnotationCard
         annotation={props.card}
         cardAuthor={props.card.author}
-        showAuthor
         showActions
         linkToAnnotation
         analyticsContext={props.analyticsContext}
