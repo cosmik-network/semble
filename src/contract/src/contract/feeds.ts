@@ -14,8 +14,15 @@ const FeedQuery = z.object({
   limit: z.coerce.number().optional(),
   urlType: UrlTypeSchema.optional(),
   source: ActivitySourceSchema.optional(),
-  activityTypes: z.array(z.string()).optional(),
-  actorIds: z.array(z.string()).optional(),
+  // Accept a single value or an array; normalize to an array
+  activityTypes: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => (val === undefined ? undefined : [val].flat())),
+  actorIds: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => (val === undefined ? undefined : [val].flat())),
   includeKnownBots: z.coerce.boolean().optional(),
 });
 
