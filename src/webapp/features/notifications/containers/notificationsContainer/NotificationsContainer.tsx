@@ -81,7 +81,7 @@ export default function NotificationsContainer() {
   return (
     <Container p="xs" size="xl">
       {unreadData.unreadCount > 0 && (
-        <Group justify="end" mb="md">
+        <Group justify="end" mb="xl" mx={'auto'} maw={600} w={'100%'}>
           <Button
             onClick={handleMarkAllAsRead}
             variant="light"
