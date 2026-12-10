@@ -398,6 +398,7 @@ export class QueryClient extends BaseClient {
         sortOrder: params.sortOrder,
         threshold: params.threshold,
         urlType: params.urlType as any,
+        cardType: params.cardType,
       },
     });
     return unwrap<GetSimilarCardsForUrlResponse>(res);
