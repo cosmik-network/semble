@@ -98,6 +98,22 @@ const limit = z
 
 const page = z.number().int().optional().describe('Page number (default 1)');
 
+const cardTypes = z
+  .array(z.enum(['URL', 'ANNOTATION']))
+  .optional()
+  .describe(
+    'Which card types to include: URL, ANNOTATION, or both (array). Omitted = URL cards only',
+  );
+
+const cardTypeFilter = z
+  .enum(['URL', 'ANNOTATION'])
+  .optional()
+  .describe('Restrict results to URL cards or annotation passages');
+
+const exact = z
+  .string()
+  .describe('The exact text of the annotated passage (TextQuoteSelector)');
+
 export const tools: McpTool[] = [
   // -------------------------------------------------------------------------
   // Cards & notes
@@ -224,13 +240,16 @@ export const tools: McpTool[] = [
     name: 'search_library',
     title: 'Search My Library',
     description:
-      "Use when the user asks to list, browse, or search the cards in their OWN Semble library. Returns a paginated list of the authenticated user's URL cards, filterable by text, URL type, and whether they're uncollected.",
+      "Use when the user asks to list, browse, or search the cards in their OWN Semble library. Returns a paginated list of the authenticated user's cards — URL cards by default, plus annotation cards when cardTypes includes ANNOTATION — filterable by text, URL type, and whether they're uncollected.",
     inputSchema: z.object({
       searchText: z
         .string()
         .optional()
-        .describe('Filter cards by title, description, or URL'),
+        .describe(
+          'Filter cards by title, description, URL, note, or highlighted passage',
+        ),
       urlType: urlType.optional(),
+      cardTypes,
       uncollected: z
         .boolean()
         .optional()
@@ -244,6 +263,7 @@ export const tools: McpTool[] = [
       const result = await client.get('/network.cosmik.card.listMine', {
         searchText: args.searchText,
         urlType: args.urlType,
+        cardTypes: args.cardTypes,
         uncollected: args.uncollected,
         sortBy: args.sortBy,
         sortOrder: args.sortOrder,
@@ -257,12 +277,18 @@ export const tools: McpTool[] = [
     name: 'search_network',
     title: 'Search the Network',
     description:
-      'Use when the user asks to find or search for cards across the whole Semble network (everyone, not just their own library) by keyword. Searches titles, descriptions, and URLs.',
+      'Use when the user asks to find or search for cards across the whole Semble network (everyone, not just their own library) by keyword. Searches titles, descriptions, and URLs, plus annotation notes and highlighted passages. Results blend URL cards and annotations; pass cardType to restrict to one kind.',
     inputSchema: z.object({
       searchQuery: z
         .string()
         .describe('Search query — keywords or natural-language phrase'),
       urlType: urlType.optional(),
+      cardType: z
+        .enum(['URL', 'ANNOTATION', 'ALL'])
+        .optional()
+        .describe(
+          'URL cards only, annotations only, or ALL (blended, the default)',
+        ),
       sortBy: cardSortBy.optional(),
       sortOrder: sortOrder.optional(),
       page,
@@ -272,6 +298,7 @@ export const tools: McpTool[] = [
       const result = await client.get('/network.cosmik.card.search', {
         searchQuery: args.searchQuery,
         urlType: args.urlType,
+        cardType: args.cardType,
         sortBy: args.sortBy,
         sortOrder: args.sortOrder,
         page: args.page ?? 1,
@@ -284,10 +311,11 @@ export const tools: McpTool[] = [
     name: 'list_user_cards',
     title: "List a User's Cards",
     description:
-      "Use when the user asks to see another specific user's saved cards. Takes the user's handle or DID as identifier. Returns that user's public URL cards.",
+      "Use when the user asks to see another specific user's saved cards. Takes the user's handle or DID as identifier. Returns that user's public cards — URL cards by default, plus annotation cards when cardTypes includes ANNOTATION.",
     inputSchema: z.object({
       identifier: z.string().describe("The user's handle or DID"),
       urlType: urlType.optional(),
+      cardTypes,
       uncollected: z
         .boolean()
         .optional()
@@ -295,7 +323,9 @@ export const tools: McpTool[] = [
       searchText: z
         .string()
         .optional()
-        .describe('Filter by title, description, or URL'),
+        .describe(
+          'Filter by title, description, URL, note, or highlighted passage',
+        ),
       sortBy: cardSortBy.optional(),
       sortOrder: sortOrder.optional(),
       page,
@@ -305,6 +335,7 @@ export const tools: McpTool[] = [
       const result = await client.get('/network.cosmik.card.listByUser', {
         identifier: args.identifier,
         urlType: args.urlType,
+        cardTypes: args.cardTypes,
         uncollected: args.uncollected,
         searchText: args.searchText,
         sortBy: args.sortBy,
@@ -323,7 +354,7 @@ export const tools: McpTool[] = [
     name: 'get_url_metadata',
     title: 'Get URL Metadata',
     description:
-      "Use to fetch a URL's metadata (title, description, etc.) and, with includeStats, its Semble network stats: libraryCount, noteCount, collectionCount, and connection counts by type. Good first call when exploring an arbitrary URL.",
+      "Use to fetch a URL's metadata (title, description, etc.) and, with includeStats, its Semble network stats: libraryCount, noteCount, annotationCount, collectionCount, and connection counts by type. Good first call when exploring an arbitrary URL.",
     inputSchema: z.object({
       url: z.string().describe('The URL to inspect'),
       includeStats: z
@@ -433,13 +464,13 @@ export const tools: McpTool[] = [
     name: 'get_card_network_context',
     title: 'Get Full Network Context for a URL',
     description:
-      'Coarse-grained: fetches the full picture around a URL in one call — metadata + stats, who saved it, which collections contain it, notes left on it, and its connections. Use when the user wants a rich overview of how a URL sits in the network.',
+      'Coarse-grained: fetches the full picture around a URL in one call — metadata + stats, who saved it, which collections contain it, notes left on it, passages annotated on it, and its connections. Use when the user wants a rich overview of how a URL sits in the network.',
     inputSchema: z.object({
       url: z.string().describe('The URL to explore'),
     }),
     handler: async (args, client) => {
       const url = args.url as string;
-      const [metadata, savers, collections, notes, connections] =
+      const [metadata, savers, collections, notes, annotations, connections] =
         await Promise.all([
           client
             .get('/network.cosmik.card.getUrlMetadata', {
@@ -457,6 +488,12 @@ export const tools: McpTool[] = [
             .get('/network.cosmik.card.getNoteCardsForUrl', { url, limit: 10 })
             .catch((e) => ({ error: String(e) })),
           client
+            .get('/network.cosmik.card.getAnnotationsForUrl', {
+              url,
+              limit: 10,
+            })
+            .catch((e) => ({ error: String(e) })),
+          client
             .get('/network.cosmik.connection.getForUrl', {
               url,
               direction: 'both',
@@ -464,7 +501,315 @@ export const tools: McpTool[] = [
             })
             .catch((e) => ({ error: String(e) })),
         ]);
-      return asText({ metadata, savers, collections, notes, connections });
+      return asText({
+        metadata,
+        savers,
+        collections,
+        notes,
+        annotations,
+        connections,
+      });
+    },
+  },
+
+  // -------------------------------------------------------------------------
+  // Annotations (passage highlights)
+  // -------------------------------------------------------------------------
+  {
+    name: 'save_annotation',
+    title: 'Save Annotation to Library',
+    description:
+      'Use when the user asks to save, highlight, or annotate a specific passage of a page. Takes the exact passage text (optionally with prefix/suffix context for disambiguation), an optional note (markdown), and collections to file it under. Returns the annotationCardId and annotationCid (the passage stable content ID). The source URL is saved to the library if it is not already.',
+    inputSchema: z.object({
+      url: z.string().describe('The URL the passage appears on'),
+      exact,
+      prefix: z
+        .string()
+        .optional()
+        .describe('Text immediately before the passage (disambiguation)'),
+      suffix: z
+        .string()
+        .optional()
+        .describe('Text immediately after the passage (disambiguation)'),
+      note: z
+        .string()
+        .optional()
+        .describe('An optional note (markdown) to attach to the annotation'),
+      collectionIds: z
+        .array(z.string())
+        .optional()
+        .describe('IDs of collections to add the annotation card to'),
+      viaCardId: z
+        .string()
+        .optional()
+        .describe(
+          'ID of the card you discovered this annotation through (attribution / notification hook)',
+        ),
+    }),
+    handler: async (args, client) => {
+      const result = await client.post('/network.cosmik.card.addAnnotation', {
+        url: args.url,
+        selectors: [
+          {
+            type: 'TextQuoteSelector',
+            exact: args.exact,
+            prefix: args.prefix,
+            suffix: args.suffix,
+          },
+        ],
+        note: args.note,
+        collectionIds: args.collectionIds,
+        viaCardId: args.viaCardId,
+      });
+      return asText(result);
+    },
+  },
+  {
+    name: 'update_annotation_associations',
+    title: 'Update Annotation Associations',
+    description:
+      "Use when the user asks to change a saved annotation's note, or add/remove it from collections. Operates on an existing annotation card by ID. Omit note to leave it unchanged; pass an empty or whitespace-only string to clear it.",
+    inputSchema: z.object({
+      cardId: z.string().describe('The annotation card ID'),
+      note: z
+        .string()
+        .optional()
+        .describe(
+          'Replacement note (markdown). Omit to leave unchanged; empty string clears it',
+        ),
+      addToCollections: z
+        .array(z.string())
+        .optional()
+        .describe('Collection IDs to add the annotation card to'),
+      removeFromCollections: z
+        .array(z.string())
+        .optional()
+        .describe('Collection IDs to remove the annotation card from'),
+      viaCardId: z
+        .string()
+        .optional()
+        .describe(
+          'Attribution: the card this annotation was discovered through',
+        ),
+    }),
+    handler: async (args, client) => {
+      const result = await client.post(
+        '/network.cosmik.card.updateAnnotationAssociations',
+        {
+          cardId: args.cardId,
+          note: args.note,
+          addToCollections: args.addToCollections,
+          removeFromCollections: args.removeFromCollections,
+          viaCardId: args.viaCardId,
+        },
+      );
+      return asText(result);
+    },
+  },
+  {
+    name: 'get_annotation_library_status',
+    title: 'Get My Library Status for an Annotation',
+    description:
+      'Use to check whether the authenticated user has already saved a given passage, and which of their collections it is in. Also reports isConnected (whether the user has a connection with a passage-matching card as an endpoint).',
+    inputSchema: z.object({
+      url: z.string().describe('The URL the passage appears on'),
+      exact,
+    }),
+    handler: async (args, client) => {
+      const result = await client.get(
+        '/network.cosmik.card.getAnnotationLibraryStatus',
+        {
+          url: args.url,
+          exact: args.exact,
+        },
+      );
+      return asText(result);
+    },
+  },
+  {
+    name: 'get_url_annotations',
+    title: 'Get Annotations for a URL',
+    description:
+      'Use to list the annotated passages on a given URL — one entry per unique passage (not per user), with entity-level counts and a preview of who saved it and their notes. Pass authorIds to restrict to cards by those authors.',
+    inputSchema: z.object({
+      url: z.string().describe('The URL'),
+      authorIds: z
+        .array(z.string())
+        .optional()
+        .describe('Restrict to annotation cards by these authors (user DIDs)'),
+      sortBy: cardSortBy.optional(),
+      sortOrder: sortOrder.optional(),
+      page,
+      limit,
+    }),
+    handler: async (args, client) => {
+      const result = await client.get(
+        '/network.cosmik.card.getAnnotationsForUrl',
+        {
+          url: args.url,
+          authorIds: args.authorIds,
+          sortBy: args.sortBy,
+          sortOrder: args.sortOrder,
+          page: args.page ?? 1,
+          limit: args.limit ?? 10,
+        },
+      );
+      return asText(result);
+    },
+  },
+  {
+    name: 'get_annotation',
+    title: 'Get Annotation',
+    description:
+      'Use when the user asks about a specific annotated passage — looked up either by its stable content ID (cid, e.g. from a /annotation/{cid} link) or by the URL plus the exact passage text. Returns the annotation view (selectors, counts, who saved it) and the passage collection/note counts.',
+    inputSchema: z
+      .object({
+        cid: z
+          .string()
+          .optional()
+          .describe(
+            'The passage content ID — takes precedence over url + exact',
+          ),
+        url: z.string().optional().describe('The URL the passage appears on'),
+        exact: exact.optional(),
+      })
+      .refine(
+        (v) => !!v.cid || (v.url !== undefined && v.exact !== undefined),
+        {
+          message: 'Provide either cid, or both url and exact',
+        },
+      ),
+    handler: async (args, client) => {
+      const result = await client.get('/network.cosmik.card.getAnnotation', {
+        cid: args.cid,
+        url: args.url,
+        exact: args.exact,
+      });
+      return asText(result);
+    },
+  },
+  {
+    name: 'get_annotation_notes',
+    title: 'Get Notes for an Annotation',
+    description:
+      'Use to read the notes users have written on a specific annotated passage, each with its author. Whitespace differences in the passage text are ignored when matching.',
+    inputSchema: z.object({
+      url: z.string().describe('The URL the passage appears on'),
+      exact,
+      sortBy: cardSortBy.optional(),
+      sortOrder: sortOrder.optional(),
+      page,
+      limit,
+    }),
+    handler: async (args, client) => {
+      const result = await client.get(
+        '/network.cosmik.card.getNotesForAnnotation',
+        {
+          url: args.url,
+          exact: args.exact,
+          sortBy: args.sortBy,
+          sortOrder: args.sortOrder,
+          page: args.page ?? 1,
+          limit: args.limit ?? 10,
+        },
+      );
+      return asText(result);
+    },
+  },
+  {
+    name: 'get_annotation_savers',
+    title: 'Get Users Who Saved an Annotation',
+    description:
+      'Use to find which users have saved a given annotated passage to their library. Returns each user with their annotation card.',
+    inputSchema: z.object({
+      url: z.string().describe('The URL the passage appears on'),
+      exact,
+      sortBy: cardSortBy.optional(),
+      sortOrder: sortOrder.optional(),
+      page,
+      limit,
+    }),
+    handler: async (args, client) => {
+      const result = await client.get(
+        '/network.cosmik.card.getLibrariesForAnnotation',
+        {
+          url: args.url,
+          exact: args.exact,
+          sortBy: args.sortBy,
+          sortOrder: args.sortOrder,
+          page: args.page ?? 1,
+          limit: args.limit ?? 10,
+        },
+      );
+      return asText(result);
+    },
+  },
+  {
+    name: 'get_annotation_collections',
+    title: 'Get Collections Containing an Annotation',
+    description:
+      'Use to find which collections contain a given annotated passage across the network.',
+    inputSchema: z.object({
+      url: z.string().describe('The URL the passage appears on'),
+      exact,
+      sortBy: collectionSortBy.optional(),
+      sortOrder: sortOrder.optional(),
+      page,
+      limit,
+    }),
+    handler: async (args, client) => {
+      const result = await client.get(
+        '/network.cosmik.collection.getForAnnotation',
+        {
+          url: args.url,
+          exact: args.exact,
+          sortBy: args.sortBy,
+          sortOrder: args.sortOrder,
+          page: args.page ?? 1,
+          limit: args.limit ?? 10,
+        },
+      );
+      return asText(result);
+    },
+  },
+  {
+    name: 'get_annotation_connections',
+    title: 'Get Connections for an Annotation',
+    description:
+      'Use to see the typed connections (incoming, outgoing, or both) for a given annotated passage. The matching annotation card is normalized to always be the source endpoint; the opposite endpoint is the target (a URL or another annotation card).',
+    inputSchema: z.object({
+      url: z.string().describe('The URL the passage appears on'),
+      exact,
+      direction: z
+        .enum(['forward', 'backward', 'both'])
+        .optional()
+        .describe(
+          'forward (annotation is the source), backward (annotation is the target), or both',
+        ),
+      connectionTypes: z
+        .array(connectionType)
+        .optional()
+        .describe('Filter to specific connection types'),
+      sortBy: connectionSortBy.optional(),
+      sortOrder: sortOrder.optional(),
+      page,
+      limit,
+    }),
+    handler: async (args, client) => {
+      const result = await client.get(
+        '/network.cosmik.connection.getForAnnotation',
+        {
+          url: args.url,
+          exact: args.exact,
+          direction: args.direction,
+          connectionTypes: args.connectionTypes,
+          sortBy: args.sortBy,
+          sortOrder: args.sortOrder,
+          page: args.page ?? 1,
+          limit: args.limit ?? 10,
+        },
+      );
+      return asText(result);
     },
   },
 
@@ -556,10 +901,11 @@ export const tools: McpTool[] = [
     name: 'get_collection',
     title: 'Get Collection',
     description:
-      'Use when the user asks to open or read a specific collection by ID. Returns the collection plus its URL cards.',
+      'Use when the user asks to open or read a specific collection by ID. Returns the collection plus its cards (URL cards by default, plus annotation cards when cardTypes includes ANNOTATION — both arrive in the urlCards field).',
     inputSchema: z.object({
       collectionId: z.string().describe('The collection ID'),
       urlType: urlType.optional(),
+      cardTypes,
       sortBy: cardSortBy.optional(),
       sortOrder: sortOrder.optional(),
       page,
@@ -569,6 +915,7 @@ export const tools: McpTool[] = [
       const result = await client.get('/network.cosmik.collection.get', {
         collectionId: args.collectionId,
         urlType: args.urlType,
+        cardTypes: args.cardTypes,
         sortBy: args.sortBy,
         sortOrder: args.sortOrder,
         page: args.page ?? 1,
@@ -581,11 +928,12 @@ export const tools: McpTool[] = [
     name: 'get_collection_by_aturi',
     title: 'Get Collection by AT URI',
     description:
-      'Use to open a collection identified by a handle + record key (its AT Protocol URI). Returns the collection plus its URL cards.',
+      'Use to open a collection identified by a handle + record key (its AT Protocol URI). Returns the collection plus its cards (URL cards by default, plus annotation cards when cardTypes includes ANNOTATION — both arrive in the urlCards field).',
     inputSchema: z.object({
       handle: z.string().describe("The owner's handle"),
       recordKey: z.string().describe('The collection record key'),
       urlType: urlType.optional(),
+      cardTypes,
       sortBy: cardSortBy.optional(),
       sortOrder: sortOrder.optional(),
       page,
@@ -596,6 +944,7 @@ export const tools: McpTool[] = [
         handle: args.handle,
         recordKey: args.recordKey,
         urlType: args.urlType,
+        cardTypes: args.cardTypes,
         sortBy: args.sortBy,
         sortOrder: args.sortOrder,
         page: args.page ?? 1,
@@ -807,13 +1156,19 @@ export const tools: McpTool[] = [
     name: 'get_url_connections',
     title: 'Get Connections for a URL',
     description:
-      'Use to see the typed connections (incoming, outgoing, or both) for a given URL — each with its type, note, curator, and the source/target.',
+      'Use to see the typed connections (incoming, outgoing, or both) for a given URL — each with its type, note, curator, and the source/target. Includes connections where an annotation card on the URL is an endpoint; pass anchorType to restrict to one anchor kind.',
     inputSchema: z.object({
       url: z.string().describe('The URL'),
       direction: z
         .enum(['forward', 'backward', 'both'])
         .optional()
         .describe('forward (outgoing), backward (incoming), or both'),
+      anchorType: z
+        .enum(['URL', 'ANNOTATION'])
+        .optional()
+        .describe(
+          'Which endpoint anchors the connection to the URL: the URL itself (URL) or an annotation card on it (ANNOTATION). Omitted = both',
+        ),
       connectionTypes: z
         .array(connectionType)
         .optional()
@@ -827,6 +1182,7 @@ export const tools: McpTool[] = [
       const result = await client.get('/network.cosmik.connection.getForUrl', {
         url: args.url,
         direction: args.direction,
+        anchorType: args.anchorType,
         connectionTypes: args.connectionTypes,
         sortBy: args.sortBy,
         sortOrder: args.sortOrder,
@@ -928,7 +1284,7 @@ export const tools: McpTool[] = [
     name: 'get_global_feed',
     title: 'Get Global Feed',
     description:
-      'Use for general discovery of recent activity across all of Semble. Activities are CARD_COLLECTED or CONNECTION_CREATED. Filter by urlType, source (margin/semble), and activity types.',
+      'Use for general discovery of recent activity across all of Semble. Activities are CARD_COLLECTED, CONNECTION_CREATED, or USER_ANNOTATED_URL. Filter by urlType, source (margin/semble), and activity types.',
     inputSchema: z.object({
       urlType: urlType.optional(),
       source: z
@@ -936,7 +1292,13 @@ export const tools: McpTool[] = [
         .optional()
         .describe('Activity source'),
       activityTypes: z
-        .array(z.string())
+        .array(
+          z.enum([
+            'CARD_COLLECTED',
+            'CONNECTION_CREATED',
+            'USER_ANNOTATED_URL',
+          ]),
+        )
         .optional()
         .describe('Filter to specific activity types'),
       includeKnownBots: z.boolean().optional(),
@@ -1194,10 +1556,11 @@ export const tools: McpTool[] = [
     name: 'semantic_search',
     title: 'Semantic Search',
     description:
-      'Use when the user asks a conceptual or natural-language question to find related saved URLs across Semble (not just keyword matches). Optionally scope to a user or URL type.',
+      'Use when the user asks a conceptual or natural-language question to find related saved content across Semble (not just keyword matches). Returns URLs and annotation passages merged by similarity; pass cardType to restrict to one kind. Optionally scope to a user or URL type.',
     inputSchema: z.object({
       query: z.string().describe('Natural-language search query'),
       urlType: urlType.optional(),
+      cardType: cardTypeFilter,
       identifier: z
         .string()
         .optional()
@@ -1215,6 +1578,7 @@ export const tools: McpTool[] = [
       const result = await client.get('/network.cosmik.search.semantic', {
         query: args.query,
         urlType: args.urlType,
+        cardType: args.cardType,
         identifier: args.identifier,
         threshold: args.threshold,
         sortBy: args.sortBy,
@@ -1227,12 +1591,13 @@ export const tools: McpTool[] = [
   },
   {
     name: 'find_similar_urls',
-    title: 'Find Similar URLs',
+    title: 'Find Similar Cards',
     description:
-      'Use when the user wants content similar/related to a specific URL (semantic recommendations). Returns URLs similar to the given one.',
+      'Use when the user wants content similar/related to a specific URL (semantic recommendations). Returns URLs and annotation passages similar to the given one, merged by similarity; pass cardType to restrict to one kind.',
     inputSchema: z.object({
       url: z.string().describe('The reference URL'),
       urlType: urlType.optional(),
+      cardType: cardTypeFilter,
       threshold: z
         .number()
         .optional()
@@ -1246,6 +1611,7 @@ export const tools: McpTool[] = [
       const result = await client.get('/network.cosmik.search.getSimilarUrls', {
         url: args.url,
         urlType: args.urlType,
+        cardType: args.cardType,
         threshold: args.threshold,
         sortBy: args.sortBy,
         sortOrder: args.sortOrder,
