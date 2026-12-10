@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import { LuPencil, LuTrash2 } from 'react-icons/lu';
 import type { GetLibrariesForAnnotationResponse, User } from '@semble/types';
+import RichTextRenderer from '@/components/contentDisplay/richTextRenderer/RichTextRenderer';
 import { getRelativeTime } from '@/lib/utils/time';
 import styles from './AnnotatorThread.module.css';
 
@@ -112,9 +113,10 @@ export default function AnnotatorThread(props: Props) {
                 control: styles.control,
               }}
             >
-              <Text size="sm" fw={500} fs="italic" c="gray">
-                {entry.card.note}
-              </Text>
+              <RichTextRenderer
+                text={entry.card.note}
+                textProps={{ size: 'sm', fw: 500, fs: 'italic', c: 'gray' }}
+              />
             </Spoiler>
           )}
         </Stack>
