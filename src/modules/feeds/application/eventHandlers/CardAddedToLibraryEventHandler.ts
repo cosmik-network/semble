@@ -3,11 +3,21 @@ import { IEventHandler } from '../../../../shared/application/events/IEventSubsc
 import { Result, ok, err } from '../../../../shared/core/Result';
 import { AddActivityToFeedUseCase } from '../useCases/commands/AddActivityToFeedUseCase';
 import { ActivityTypeEnum } from '../../../feeds/domain/value-objects/ActivityType';
+import { isHistoricalEvent } from '../isHistoricalEvent';
 
 export class CardAddedToLibraryEventHandler implements IEventHandler<CardAddedToLibraryEvent> {
   constructor(private addActivityToFeedUseCase: AddActivityToFeedUseCase) {}
 
   async handle(event: CardAddedToLibraryEvent): Promise<Result<void>> {
+    // Backfill replays carry the record's historical timestamp — don't
+    // fan them out into followers' feeds
+    if (isHistoricalEvent(event.addedAt)) {
+      console.log(
+        `[FEEDS] Skipping historical library activity event (addedAt: ${event.addedAt.toISOString()}) - cardId: ${event.cardId.getStringValue()}`,
+      );
+      return ok(undefined);
+    }
+
     const result = await this.addActivityToFeedUseCase.execute({
       type: ActivityTypeEnum.CARD_COLLECTED,
       actorId: event.curatorId.value,
