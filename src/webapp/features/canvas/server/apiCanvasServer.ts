@@ -2,6 +2,7 @@ import {
   addAnnotationToLibrary,
   getAnnotation,
   getAnnotationFromMyLibrary,
+  getAnnotationsForUrl,
   getCardFromMyLibrary,
   getMyUrlCards,
   getUrlMetadata,
@@ -283,7 +284,26 @@ async function orNotFound(
   }
 }
 
+const ANNOTATIONS_PAGE_SIZE = 100;
+
+async function getAnnotations(url: string) {
+  const pages: string[] = [];
+  for (let page = 1; ; page++) {
+    const response = await getAnnotationsForUrl(url, {
+      page,
+      limit: ANNOTATIONS_PAGE_SIZE,
+    });
+    pages.push(
+      ...response.annotations.map((annotation) =>
+        getAnnotationPageUrl(annotation.cid),
+      ),
+    );
+    if (!response.pagination.hasMore) return pages;
+  }
+}
+
 export const apiCanvasServer: CanvasServer = {
+  getAnnotations,
   async getLinks(urls) {
     const links = new Map<string, LinkInfo>();
     await Promise.all(

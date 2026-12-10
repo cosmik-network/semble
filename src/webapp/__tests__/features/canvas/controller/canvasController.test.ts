@@ -2088,6 +2088,38 @@ describe('placing connected links round any card', () => {
     expect(urls.filter((url) => url === neighbours[0])).toHaveLength(1);
     expect(urls).toEqual(expect.arrayContaining(neighbours.slice(1, 9)));
   });
+
+  it("should place the link's annotations outside its connected links, leaving out any on the board", async () => {
+    // Arrange
+    const server = new FakeServer();
+    server.connections = [connection('c1', neighbours[0], A)];
+    const notes = ['bafy1', 'bafy2', 'bafy3'].map((cid) =>
+      getAnnotationPageUrl(cid),
+    );
+    server.annotations.set(A, notes);
+    board = await createTestBoard({ server });
+    await board.dropUrl(A, { x: 2000, y: 2000 });
+    await vi.waitFor(() =>
+      expect(board.linkSeed.unplaced(cardOf(A).id)).toHaveLength(1),
+    );
+    await board.linkSeed.placeMore(cardOf(A).id);
+    await board.dropUrl(notes[0], { x: 0, y: 0 });
+
+    // Act
+    await board.linkSeed.placeAnnotations(cardOf(A).id);
+
+    // Assert
+    const urls = board.linkCards().map((card) => card.props.url);
+    expect(urls.filter((url) => url === notes[0])).toHaveLength(1);
+    expect(urls).toEqual(expect.arrayContaining(notes));
+    expect(board.linkSeed.notOnBoard(notes)).toEqual([]);
+    const middle = board.editor.getShapePageBounds(cardOf(A))!.center;
+    const distanceOf = (url: string) =>
+      board.editor.getShapePageBounds(cardOf(url))!.center.dist(middle);
+    expect(distanceOf(notes[1])).toBeGreaterThan(distanceOf(neighbours[0]));
+    board.editor.undo();
+    expect(board.linkSeed.notOnBoard(notes)).toEqual(notes.slice(1));
+  });
 });
 
 describe('open in canvas from a collection', () => {

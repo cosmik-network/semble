@@ -35,6 +35,7 @@ import { attachConnections } from './connections';
 import { attachCopies } from './copies';
 import { attachLinkCards, type LinkCardsDeps } from './linkCards';
 import { attachLinkSeed, type SeedProgress } from './linkSeed';
+import { annotationsQuery } from '../server/canvasServer';
 import { createMediaReveals } from './mediaReveals';
 import { attachQuickAdd } from './quickAdd';
 import { createPopupCard } from './popupCard';
@@ -248,11 +249,14 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
     editor,
     fetchLinks: links.fetchLinks,
     linkOf: links.linkOf,
+    annotationsOf: (url) =>
+      deps.queryClient.fetchQuery(annotationsQuery(deps.server, url)),
     cardHeight: links.cardHeight,
     placeLinks: links.placeLinks,
     urlsOnBoard: ends.urls,
     rename: renameIfUnnamed,
     onFailed: seedFailed,
+    onServerError: deps.onServerError,
     onProgress: deps.onSeedProgress,
     canPlace,
   });

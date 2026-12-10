@@ -164,6 +164,8 @@ export class FakeServer implements CanvasServer {
   library: Searchable[] = [];
   // Cards saved by anyone on Semble
   everyone: Searchable[] = [];
+  // The annotation pages of each link
+  annotations = new Map<string, string[]>();
   // Each collection by id
   collections = new Map<string, TestCollection>();
   // getLinks fails while set, as when the network is down
@@ -211,6 +213,11 @@ export class FakeServer implements CanvasServer {
     if (held) await new Promise<void>((respond) => held.push(respond));
     if (failing) throw new Error('Network down');
     return links;
+  }
+
+  async getAnnotations(url: string) {
+    this.calls.push({ method: 'getAnnotations', args: [url] });
+    return this.annotations.get(url) ?? [];
   }
 
   async getCollection(

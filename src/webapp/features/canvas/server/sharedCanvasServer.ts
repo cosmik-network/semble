@@ -83,6 +83,8 @@ export const sharedCanvasServer: CanvasServer = {
     );
     return links;
   },
+  // A shared board places nothing
+  getAnnotations: async () => [],
   getCollection: (collectionId, page) =>
     apiCanvasServer.getCollection(collectionId, page),
   getCollectionAt: (address, page) =>

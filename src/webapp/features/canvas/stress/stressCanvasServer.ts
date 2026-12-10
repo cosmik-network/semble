@@ -16,6 +16,7 @@ export function stressCanvasServer(viewerDid: string): CanvasServer {
         }),
       );
     },
+    getAnnotations: async () => [],
     searchLibrary: async () => ({ results: [], hasMore: false }),
     searchEveryone: async () => ({ results: [], hasMore: false }),
     async getCollection() {

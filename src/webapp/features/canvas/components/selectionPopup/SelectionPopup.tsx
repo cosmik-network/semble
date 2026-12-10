@@ -2,9 +2,10 @@ import { ActionIcon, Tooltip } from '@mantine/core';
 import Link from 'next/link';
 import { FiPlus } from 'react-icons/fi';
 import { IoMdCheckmark } from 'react-icons/io';
-import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { LuEye, LuEyeOff, LuHighlighter } from 'react-icons/lu';
 import { MdOpenInNew } from 'react-icons/md';
 import { TbPlugConnected, TbTopologyStar3 } from 'react-icons/tb';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useEditor, useValue, type Computed, type TLShapeId } from 'tldraw';
 import {
@@ -12,13 +13,14 @@ import {
   getSembleHref,
   isAnnotationPage,
 } from '@/lib/utils/link';
-import type { LinkInfo } from '../../server/canvasServer';
+import { annotationsQuery, type LinkInfo } from '../../server/canvasServer';
 import type { LinkSeed } from '../../controller/linkSeed';
 import type { PopupCard } from '../../controller/popupCard';
 import {
   useMediaRevealed,
   useMediaReveals,
 } from '../../lib/canvasMediaRevealsContext';
+import { useCanvasServer } from '../../lib/canvasServerContext';
 import useCanvasLink from '../../lib/queries/useCanvasLink';
 import { linkCardPreview } from '../../model/linkCards';
 import BoardPopup, {
@@ -181,10 +183,10 @@ function LinkPopup(props: PopupProps) {
     // Counted again when the link's connections refresh
     [props.linkSeed, props.card.id, link],
   );
-  const hasRings = useValue(
-    'has rings',
-    () => props.linkSeed.ringsOf(props.card.id) !== null,
-    [props.linkSeed, props.card.id],
+  const placedSome = useValue(
+    'placed some connected links',
+    () => unplaced < props.linkSeed.connectedCount(props.card.id),
+    [props.linkSeed, props.card.id, unplaced, link],
   );
   const [placingMore, setPlacingMore] = useState(false);
   if (!position) return null;
@@ -197,7 +199,7 @@ function LinkPopup(props: PopupProps) {
       setPlacingMore(false);
     }
   };
-  const placeMoreLabel = hasRings
+  const placeMoreLabel = placedSome
     ? `Place more connected links (${unplaced} left)`
     : `Place connected links (${unplaced})`;
 
@@ -227,8 +229,51 @@ function LinkPopup(props: PopupProps) {
           </ActionIcon>
         </Tooltip>
       )}
+      {!isAnnotationPage(props.card.url) && (
+        <AnnotationsButton card={props.card} linkSeed={props.linkSeed} />
+      )}
       <OpenPageButton href={pageHref(props.card.url, link)} />
     </BoardPopup>
+  );
+}
+
+function AnnotationsButton(props: { card: PopupCard; linkSeed: LinkSeed }) {
+  const server = useCanvasServer();
+  const { data: annotations } = useQuery(
+    annotationsQuery(server, props.card.url),
+  );
+  const unplaced = useValue(
+    'unplaced annotations',
+    () => props.linkSeed.notOnBoard(annotations ?? []).length,
+    [props.linkSeed, annotations],
+  );
+  const [placing, setPlacing] = useState(false);
+  if (unplaced === 0) return null;
+
+  const place = async () => {
+    setPlacing(true);
+    try {
+      await props.linkSeed.placeAnnotations(props.card.id);
+    } finally {
+      setPlacing(false);
+    }
+  };
+  const label =
+    unplaced < (annotations?.length ?? 0)
+      ? `Place more annotations (${unplaced} left)`
+      : `Place annotations (${unplaced})`;
+
+  return (
+    <Tooltip label={label} withArrow withinPortal={false}>
+      <ActionIcon
+        {...ICON_PROPS}
+        aria-label={label}
+        loading={placing}
+        onClick={place}
+      >
+        <LuHighlighter size={16} />
+      </ActionIcon>
+    </Tooltip>
   );
 }
 

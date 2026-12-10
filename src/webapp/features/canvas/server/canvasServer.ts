@@ -114,6 +114,8 @@ const NO_LINKS: LinkSearchPage = { results: [], hasMore: false };
 export interface CanvasServer {
   // Links it couldn't load are left out
   getLinks(urls: string[]): Promise<Map<string, LinkInfo>>;
+  // The pages of the passages annotated on a link, one per passage
+  getAnnotations(url: string): Promise<string[]>;
   // The viewer's most recent cards, or those matching the query. Pages count
   // from 1.
   searchLibrary(query: string, page: number): Promise<LinkSearchPage>;
@@ -207,6 +209,14 @@ export function linkQuery(server: CanvasServer, url: string) {
     queryKey: canvasKeys.link(url),
     queryFn: () => loadLink(server, url),
     meta: { linkUrl: url },
+    staleTime: 60_000,
+  });
+}
+
+export function annotationsQuery(server: CanvasServer, url: string) {
+  return queryOptions({
+    queryKey: canvasKeys.annotations(url),
+    queryFn: () => server.getAnnotations(url),
     staleTime: 60_000,
   });
 }
