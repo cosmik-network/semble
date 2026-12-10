@@ -239,16 +239,11 @@ export function CardFiltersCardTypeSelect() {
 }
 
 // type filter
-interface TypeFilterProps {
-  /** For lists that can't filter annotations by URL type */
-  disabledForAnnotations?: boolean;
-}
-
-export function CardFiltersTypeFilter(props: TypeFilterProps) {
+export function CardFiltersTypeFilter() {
   const ctx = useFilterContext();
   const [opened, setOpened] = useState(false);
-  const disabled =
-    !!props.disabledForAnnotations && ctx.value.cardType === 'ANNOTATION';
+  // Annotations carry no url_type, so lists ignore it while they're selected
+  const disabled = ctx.value.cardType === 'ANNOTATION';
 
   // The list ignores the URL type while disabled, so the pill reads All types
   const active = disabled ? null : (ctx.value.type ?? null);

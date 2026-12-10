@@ -37,7 +37,7 @@ export default function CardsContainer(props: Props) {
         >
           <CardFiltersRoot>
             <CardFiltersCardTypeSelect />
-            <CardFiltersTypeFilter disabledForAnnotations />
+            <CardFiltersTypeFilter />
             <CardFiltersSortSelect />
             <CardFiltersUncollectedToggle />
             <CardFiltersViewToggle />

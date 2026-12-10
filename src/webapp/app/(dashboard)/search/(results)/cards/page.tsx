@@ -14,7 +14,8 @@ interface Props {
 }
 
 export default async function Page(props: Props) {
-  const { query, handle, urlType, cardType } = await props.searchParams;
+  const { query, handle, cardType, ...rest } = await props.searchParams;
+  const urlType = cardType === 'ANNOTATION' ? undefined : rest.urlType;
 
   return (
     <Suspense

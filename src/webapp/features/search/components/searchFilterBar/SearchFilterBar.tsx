@@ -16,6 +16,8 @@ export default function SearchFilterBar() {
   const searchParams = useSearchParams();
   const filters = useSearchFilterParams();
   const tab = filters.tab;
+  // Annotations carry no url_type, so results ignore it while they're selected
+  const urlTypeDisabled = filters.cardType === 'ANNOTATION';
 
   if (tab === 'profiles' || !searchParams.get('query')) return null;
 
@@ -72,10 +74,13 @@ export default function SearchFilterBar() {
 
           {tab === 'cards' && (
             <UrlTypeSelect
-              value={filters.urlType}
+              value={urlTypeDisabled ? null : filters.urlType}
               onChange={(type) => filters.setFilter('urlType', type)}
               position="bottom-end"
-              buttonProps={filterButtonProps(!!filters.urlType)}
+              buttonProps={{
+                ...filterButtonProps(!urlTypeDisabled && !!filters.urlType),
+                disabled: urlTypeDisabled,
+              }}
             />
           )}
 

@@ -16,12 +16,16 @@ interface Props {
 
 export default function SembleAside(props: Props) {
   const searchParams = useSearchParams();
-  const selectedUrlType = searchParams.get('type') as UrlType;
   const cardTypeParam = searchParams.get('cardType');
   const cardType =
     cardTypeParam === 'URL' || cardTypeParam === 'ANNOTATION'
       ? cardTypeParam
       : undefined;
+  // Annotations carry no url_type, so the list can't filter them by it
+  const selectedUrlType =
+    cardType === 'ANNOTATION'
+      ? undefined
+      : ((searchParams.get('type') as UrlType | null) ?? undefined);
 
   const {
     data,

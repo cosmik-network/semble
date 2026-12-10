@@ -32,7 +32,7 @@ export default async function Page(props: Props) {
         <Group justify="space-between" gap="xs" px="xs" pt="xs">
           <CardFiltersRoot>
             <CardFiltersCardTypeSelect />
-            <CardFiltersTypeFilter disabledForAnnotations />
+            <CardFiltersTypeFilter />
             <CardFiltersSortSelect />
             <CardFiltersViewToggle />
           </CardFiltersRoot>
