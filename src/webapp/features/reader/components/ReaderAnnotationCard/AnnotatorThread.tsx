@@ -43,6 +43,8 @@ interface Props {
 /** One row per person who annotated a passage, with their note */
 export default function AnnotatorThread(props: Props) {
   const [showAll, setShowAll] = useState(false);
+  // Remove asks in the row first, like the save modal's delete
+  const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
   const withNotes = props.people.filter((entry) => entry.card.note);
   const mine = props.people.find((entry) => entry.user.id === props.myId);
   // Your row always shows, for its edit and remove; with no notes at all,
@@ -72,7 +74,7 @@ export default function AnnotatorThread(props: Props) {
                 {getRelativeTime(entry.card.createdAt)}
               </Text>
             </Group>
-            {entry.user.id === props.myId && (
+            {entry.user.id === props.myId && !isConfirmingRemove && (
               <Group gap={4} wrap="nowrap" style={{ flex: 'none' }}>
                 <Tooltip label="Edit note" withArrow>
                   <ActionIcon
@@ -93,8 +95,7 @@ export default function AnnotatorThread(props: Props) {
                     size="md"
                     radius="xl"
                     aria-label="Remove annotation"
-                    loading={props.isRemoving}
-                    onClick={props.onRemove}
+                    onClick={() => setIsConfirmingRemove(true)}
                   >
                     <LuTrash2 size={16} />
                   </ActionIcon>
@@ -102,6 +103,42 @@ export default function AnnotatorThread(props: Props) {
               </Group>
             )}
           </Group>
+          {entry.user.id === props.myId && isConfirmingRemove && (
+            <Group justify="space-between" gap="xs" wrap="nowrap">
+              <Stack gap={0} miw={0}>
+                <Text size="sm" fw={500} c="red">
+                  Remove annotation?
+                </Text>
+                {entry.card.note && (
+                  <Text size="xs" c="dimmed">
+                    Your note goes with it.
+                  </Text>
+                )}
+              </Stack>
+              <Group gap="xs" wrap="nowrap" style={{ flex: 'none' }}>
+                <Button
+                  variant="light"
+                  color="gray"
+                  size="xs"
+                  radius="xl"
+                  autoFocus
+                  disabled={props.isRemoving}
+                  onClick={() => setIsConfirmingRemove(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  color="red"
+                  size="xs"
+                  radius="xl"
+                  loading={props.isRemoving}
+                  onClick={props.onRemove}
+                >
+                  Remove
+                </Button>
+              </Group>
+            </Group>
+          )}
           {entry.card.note && (
             <Spoiler
               maxHeight={CLAMPED_HEIGHT}

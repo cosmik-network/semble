@@ -1,19 +1,37 @@
 'use client';
 
-import { SegmentedControl, Stack, Text } from '@mantine/core';
+import { Box, Group, SegmentedControl, Stack, Text } from '@mantine/core';
+import type { ReactNode } from 'react';
 import type {
   AnnotationGroup,
   AnnotationVisibility,
 } from '../../lib/annotationGroups';
 import { annotationQuote } from '@/features/cards/lib/annotation';
+import { passageColor } from '../ReaderAnnotationLayer/ReaderAnnotationLayer';
 import PassageRow from './PassageRow';
 
 type Filter = 'all' | 'mine' | 'others';
 
-const FILTERS: { label: string; value: Filter }[] = [
+// A swatch on Yours and Others doubles as the key to the strokes' colours
+function Swatch(props: { isMine: boolean; children: ReactNode }) {
+  return (
+    <Group gap={6} wrap="nowrap" justify="center">
+      <Box
+        aria-hidden
+        w={8}
+        h={8}
+        bg={passageColor(props.isMine)}
+        style={{ borderRadius: 2, flex: 'none' }}
+      />
+      {props.children}
+    </Group>
+  );
+}
+
+const FILTERS: { label: ReactNode; value: Filter }[] = [
   { label: 'All', value: 'all' },
-  { label: 'Yours', value: 'mine' },
-  { label: 'Others', value: 'others' },
+  { label: <Swatch isMine>Yours</Swatch>, value: 'mine' },
+  { label: <Swatch isMine={false}>Others</Swatch>, value: 'others' },
 ];
 
 const toFilter = (visibility: AnnotationVisibility): Filter =>
