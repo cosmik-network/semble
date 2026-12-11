@@ -5,10 +5,12 @@ import { notifications } from '@mantine/notifications';
 import { useSearchParams } from 'next/navigation';
 import { MdIosShare } from 'react-icons/md';
 import { BiCopy } from 'react-icons/bi';
+import { FaBluesky } from 'react-icons/fa6';
 import { useQuery } from '@tanstack/react-query';
 import { getAnnotationPageUrl, getSembleHref } from '@/lib/utils/link';
 import { getAnnotation } from '@/features/cards/lib/dal';
 import { cardKeys } from '@/features/cards/lib/cardKeys';
+import { blueskyShareHref } from '@/features/reader/lib/blueskyShareHref';
 
 interface Props {
   // On an annotation's page, which names it by cid rather than ?id=
@@ -29,6 +31,7 @@ export default function ShareHeaderButton(props: Props) {
   if (!rawId) return null;
 
   const isAnnotation = !!props.annotationCid;
+  const quote = annotation.data?.exact;
 
   const shareLink = props.annotationCid
     ? getAnnotationPageUrl(props.annotationCid)
@@ -80,6 +83,17 @@ export default function ShareHeaderButton(props: Props) {
             </Menu.Item>
           )}
         </CopyButton>
+        {props.annotationCid && quote && (
+          <Menu.Item
+            component="a"
+            href={blueskyShareHref(quote, props.annotationCid)}
+            target="_blank"
+            rel="noopener noreferrer"
+            leftSection={<FaBluesky />}
+          >
+            Share via Bluesky
+          </Menu.Item>
+        )}
       </Menu.Dropdown>
     </Menu>
   );
