@@ -1,11 +1,10 @@
 import { ImageResponse } from 'next/og';
 import { BG_IMAGE_BASE_64, loadGoogleFont } from '../../lib/utils';
 import { SembleLogoFull } from './SembleLogo';
-import { abbreviateNumber, truncateText } from '@/lib/utils/text';
+import { truncateText } from '@/lib/utils/text';
 
 interface Props {
   name: string;
-  linkCount: number;
   author: {
     name: string;
     handle?: string | null;
@@ -19,11 +18,12 @@ const W = 1200;
 const H = 630;
 
 // Where the board's panel starts, and the thumbnail's frame inside it
-const PANEL_LEFT = 560;
+const PANEL_LEFT = 400;
+const PANEL_TOP = 40;
 const PANEL_WIDTH = W - PANEL_LEFT + 40;
-const THUMB_WIDTH = 620;
-const THUMB_HEIGHT = 510;
-const THUMB_INSET = 48;
+const THUMB_INSET = 32;
+const THUMB_WIDTH = W - PANEL_LEFT - THUMB_INSET * 2;
+const THUMB_HEIGHT = H - PANEL_TOP - THUMB_INSET * 2;
 
 // The board: an off-white page under a graph-paper grid
 const BOARD_BG = '#f8f9fa';
@@ -80,7 +80,7 @@ export default async function CanvasOpenGraph(props: Props) {
       <div
         style={{
           position: 'absolute',
-          top: 40,
+          top: PANEL_TOP,
           left: PANEL_LEFT,
           width: PANEL_WIDTH,
           height: H,
@@ -135,7 +135,7 @@ export default async function CanvasOpenGraph(props: Props) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <p
             style={{
-              fontSize: 28,
+              fontSize: 26,
               lineHeight: 1.2,
               color: '#e803ff',
               margin: 0,
@@ -145,12 +145,12 @@ export default async function CanvasOpenGraph(props: Props) {
           </p>
           <p
             style={{
-              fontSize: 52,
+              fontSize: 44,
               lineHeight: 1.1,
               color: '#343A40',
               display: 'block',
-              lineClamp: 3,
-              WebkitLineClamp: 3,
+              lineClamp: 4,
+              WebkitLineClamp: 4,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
               wordBreak: 'break-word',
@@ -159,33 +159,6 @@ export default async function CanvasOpenGraph(props: Props) {
           >
             {props.name}
           </p>
-          {props.linkCount > 0 && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                marginTop: 18,
-              }}
-            >
-              {/* MdLink icon */}
-              <svg
-                viewBox="0 0 24 24"
-                width="30"
-                height="30"
-                fill="#15aabf"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z" />
-              </svg>
-              <p style={{ fontSize: 28, color: '#495057', margin: 0 }}>
-                {abbreviateNumber(props.linkCount)}
-              </p>
-              <p style={{ fontSize: 28, color: '#868e96', margin: 0 }}>
-                {props.linkCount > 1 ? 'cards' : 'card'}
-              </p>
-            </div>
-          )}
         </div>
 
         {author ? (
@@ -200,16 +173,16 @@ export default async function CanvasOpenGraph(props: Props) {
             {author.avatarUrl && (
               <img
                 src={author.avatarUrl + '@jpeg'}
-                width={56}
-                height={56}
+                width={48}
+                height={48}
                 alt=""
-                style={{ borderRadius: 18, flexShrink: 0 }}
+                style={{ borderRadius: 16, flexShrink: 0 }}
               />
             )}
             <p
               style={{
                 color: '#23AFED',
-                fontSize: 30,
+                fontSize: 26,
                 lineHeight: 1.2,
                 margin: 0,
                 // A long handle has no spaces to wrap at

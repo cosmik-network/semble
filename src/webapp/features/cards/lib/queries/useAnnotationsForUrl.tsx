@@ -7,6 +7,7 @@ interface Props {
   url: string;
   limit?: number;
   sortBy?: CardSortField;
+  authorIds?: string[];
 }
 
 export default function useAnnotationsForUrl(props: Props) {
@@ -17,6 +18,8 @@ export default function useAnnotationsForUrl(props: Props) {
       props.url,
       props.limit,
       props.sortBy,
+      undefined,
+      props.authorIds,
     ),
     initialPageParam: 1,
     queryFn: ({ pageParam = 1 }) => {
@@ -24,6 +27,7 @@ export default function useAnnotationsForUrl(props: Props) {
         page: pageParam,
         limit,
         cardSortBy: props.sortBy,
+        authorIds: props.authorIds,
       });
     },
     getNextPageParam: (lastPage) => {

@@ -316,26 +316,24 @@ export default function AddConnectionForm(props: Props) {
 
     const values = form.getValues();
 
-    // Same-page guard: a link cannot connect to itself, and an annotation
-    // cannot connect to its own page. Two different passages on the same
-    // page may be connected.
-    const samePage =
-      (sourceAnnotation?.url ?? values.sourceUrl) ===
-      (targetAnnotation?.url ?? values.targetUrl);
-    if (samePage) {
-      const bothAnnotations = !!sourceAnnotation && !!targetAnnotation;
-      const samePassage =
-        bothAnnotations &&
+    // Self-connection guard: a link cannot connect to itself, nor a passage
+    // to itself. A passage may connect to its own page, as on the canvas, and
+    // two different passages on the same page may be connected.
+    const bothUrls = !sourceAnnotation && !targetAnnotation;
+    const bothAnnotations = !!sourceAnnotation && !!targetAnnotation;
+    const isSelf = bothUrls
+      ? values.sourceUrl === values.targetUrl
+      : bothAnnotations &&
+        sourceAnnotation!.url === targetAnnotation!.url &&
         annotationQuote(sourceAnnotation!) ===
           annotationQuote(targetAnnotation!);
-      if (!bothAnnotations || samePassage) {
-        notifications.show({
-          id: 'same-url-error',
-          title: 'A link cannot be connected to itself',
-          message: 'Please choose a different link to connect',
-        });
-        return;
-      }
+    if (isSelf) {
+      notifications.show({
+        id: 'same-url-error',
+        title: 'A link cannot be connected to itself',
+        message: 'Please choose a different link to connect',
+      });
+      return;
     }
 
     const isFixedAnnotation = !!props.sourceAnnotation;
