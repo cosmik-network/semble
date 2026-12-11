@@ -49,6 +49,7 @@ export const cardKeys = {
     limit?: number,
     sortBy?: CardSortField,
     sortOrder?: SortOrder,
+    authorIds?: string[],
   ) =>
     [
       ...cardKeys.all(),
@@ -58,6 +59,7 @@ export const cardKeys = {
       limit,
       sortBy,
       sortOrder,
+      authorIds,
     ] as const,
   annotationNotesInfinite: (
     url: string,

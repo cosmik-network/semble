@@ -35,7 +35,7 @@ export const getUrlMetadata = (params: GetUrlMetadataParams) =>
   getUrlMetadataCached(params.url, params.includeStats);
 
 export const getAnnotationsForUrl = cache(
-  async (url: string, params?: PageParams) => {
+  async (url: string, params?: PageParams & { authorIds?: string[] }) => {
     const client = createSembleClient();
     const response = await client.getAnnotationsForUrl({
       url,
@@ -43,6 +43,7 @@ export const getAnnotationsForUrl = cache(
       limit: params?.limit,
       sortBy: params?.cardSortBy,
       sortOrder: params?.cardSortOrder,
+      authorIds: params?.authorIds,
     });
     return response;
   },

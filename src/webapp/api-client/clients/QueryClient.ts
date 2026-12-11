@@ -295,6 +295,7 @@ export class QueryClient extends BaseClient {
         limit: params.limit,
         sortBy: params.sortBy,
         sortOrder: params.sortOrder,
+        authorIds: params.authorIds,
       },
     });
     return unwrap<GetAnnotationsForUrlResponse>(res);
