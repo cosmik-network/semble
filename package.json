@@ -66,6 +66,7 @@
     "webapp:test:e2e:report": "cd src/webapp && npx playwright show-report",
     "webapp:dev": "npm run build:types && cd src/webapp && npm run dev",
     "webapp:dev:tunnel": "npm run build:types && cd src/webapp && npm run dev:tunnel",
+    "webapp:dev:remote": "npm run build:types && cd src/webapp && npm run dev:remote",
     "webapp:extension:dev": "cd src/webapp && npm run dev:extension",
     "webapp:build": "cd src/webapp && npm run build",
     "webapp:start": "cd src/webapp && npm run start",

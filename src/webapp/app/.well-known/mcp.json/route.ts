@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getApiBaseUrl } from '@/lib/apiBase';
 
 /**
  * MCP server card served at `semble.so/.well-known/mcp.json`.
@@ -9,9 +10,7 @@ import { NextResponse } from 'next/server';
  * from NEXT_PUBLIC_API_BASE_URL so it stays correct across environments.
  */
 export function GET() {
-  const apiBaseUrl = (
-    process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:3000'
-  ).replace(/\/$/, '');
+  const apiBaseUrl = getApiBaseUrl();
   const appUrl = (
     process.env.NEXT_PUBLIC_APP_URL || 'http://127.0.0.1:4000'
   ).replace(/\/$/, '');

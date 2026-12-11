@@ -4,10 +4,13 @@ import { cookies } from 'next/headers';
 import { isTokenExpiringSoon } from '@/lib/auth/token';
 import { ENABLE_AUTH_LOGGING } from '@/lib/auth/constants';
 import { paths } from '@semble/types';
-import { deleteAuthCookies } from '@/lib/auth/cookies';
+import {
+  deleteAuthCookies,
+  sanitizeBackendSetCookies,
+} from '@/lib/auth/cookies';
+import { getApiBaseUrl } from '@/lib/apiBase';
 
-const backendUrl =
-  `${process.env.NEXT_PUBLIC_API_BASE_URL}/api` || 'http://127.0.0.1:3000/api';
+const backendUrl = `${getApiBaseUrl()}/api`;
 
 type AuthResult = {
   isAuth: boolean;
@@ -28,12 +31,12 @@ type AuthResult = {
  * every request sharing the promise. Each caller builds its own response.
  */
 type RefreshOutcome =
-  | { ok: true; user: GetProfileResponse; setCookie: string | null }
+  | { ok: true; user: GetProfileResponse; setCookies: string[] }
   | {
       ok: false;
       reason?: 'reauth_required';
       /** Cookie-clearing headers from the backend, when it sent them. */
-      setCookie?: string | null;
+      setCookies?: string[];
       /** Clear auth cookies on the way out. */
       clearCookies: boolean;
     };
@@ -100,16 +103,14 @@ export async function GET(request: NextRequest) {
           if (ENABLE_AUTH_LOGGING) {
             console.log(`[auth/me] Token refresh completed successfully`);
           }
-          return new Response(
+          const response = new Response(
             JSON.stringify({ isAuth: true, user: outcome.user }),
-            {
-              status: 200,
-              headers: {
-                'Content-Type': 'application/json',
-                'Set-Cookie': outcome.setCookie || '',
-              },
-            },
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
           );
+          for (const cookie of outcome.setCookies) {
+            response.headers.append('Set-Cookie', cookie);
+          }
+          return sanitizeBackendSetCookies(response);
         }
 
         const response = NextResponse.json<AuthResult>(
@@ -121,8 +122,11 @@ export async function GET(request: NextRequest) {
         );
         if (outcome.clearCookies) {
           // Prefer the backend's own cookie-clearing headers when it sent them.
-          if (outcome.setCookie) {
-            response.headers.set('Set-Cookie', outcome.setCookie);
+          if (outcome.setCookies?.length) {
+            for (const cookie of outcome.setCookies) {
+              response.headers.append('Set-Cookie', cookie);
+            }
+            sanitizeBackendSetCookies(response);
           } else {
             deleteAuthCookies(response);
           }
@@ -265,7 +269,7 @@ async function performTokenRefresh(
     return {
       ok: false,
       reason: 'reauth_required',
-      setCookie: refreshResponse.headers.get('set-cookie'),
+      setCookies: refreshResponse.headers.getSetCookie(),
       clearCookies: true,
     };
   }
@@ -315,6 +319,6 @@ async function performTokenRefresh(
   return {
     ok: true,
     user,
-    setCookie: refreshResponse.headers.get('set-cookie'),
+    setCookies: refreshResponse.headers.getSetCookie(),
   };
 }

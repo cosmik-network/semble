@@ -55,3 +55,31 @@ export function deleteAuthCookies<T extends NextResponse | Response>(
   }
   return response;
 }
+
+/**
+ * Make backend Set-Cookie headers storable on this webapp origin.
+ *
+ * When the webapp runs on localhost (getCookieDomain() undefined) but proxies
+ * to a deployed API, the backend's cookies carry Domain=.dev.semble.so (and
+ * Secure, for prod targets) — the browser rejects both from a localhost
+ * response. Strip those attributes so the tokens become host-only localhost
+ * cookies. No-op for local-backend mode (no Domain attribute set) and for
+ * tunnel/prod modes (domain matches, left untouched).
+ */
+export function sanitizeBackendSetCookies<T extends NextResponse | Response>(
+  response: T,
+): T {
+  if (getCookieDomain()) return response;
+
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length === 0) return response;
+
+  response.headers.delete('Set-Cookie');
+  for (const cookie of cookies) {
+    response.headers.append(
+      'Set-Cookie',
+      cookie.replace(/;\s*Domain=[^;]*/gi, '').replace(/;\s*Secure/gi, ''),
+    );
+  }
+  return response;
+}

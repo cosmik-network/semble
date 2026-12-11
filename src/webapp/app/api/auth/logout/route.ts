@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { paths } from '@semble/types';
-import { deleteAuthCookies } from '@/lib/auth/cookies';
+import {
+  deleteAuthCookies,
+  sanitizeBackendSetCookies,
+} from '@/lib/auth/cookies';
+import { getApiBaseUrl } from '@/lib/apiBase';
 
 const ENABLE_AUTH_LOGGING = true;
 
 export async function POST(request: NextRequest) {
   try {
     // Proxy to backend to handle token revocation and cookie deletion
-    const backendUrl =
-      `${process.env.NEXT_PUBLIC_API_BASE_URL}/api` ||
-      'http://127.0.0.1:3000/api';
+    const backendUrl = `${getApiBaseUrl()}/api`;
     const backendResponse = await fetch(`${backendUrl}${paths.logout}`, {
       method: 'POST',
       headers: {
@@ -21,13 +23,14 @@ export async function POST(request: NextRequest) {
     if (backendResponse.ok) {
       // Backend succeeded - forward the response with its Set-Cookie headers
       const responseData = await backendResponse.json();
-      return new Response(JSON.stringify(responseData), {
+      const response = new Response(JSON.stringify(responseData), {
         status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-          'Set-Cookie': backendResponse.headers.get('set-cookie') || '',
-        },
+        headers: { 'Content-Type': 'application/json' },
       });
+      for (const cookie of backendResponse.headers.getSetCookie()) {
+        response.headers.append('Set-Cookie', cookie);
+      }
+      return sanitizeBackendSetCookies(response);
     } else {
       // Backend failed - fallback to clearing cookies in Next.js
       console.warn(

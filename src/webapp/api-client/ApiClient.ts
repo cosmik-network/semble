@@ -10,6 +10,7 @@ import {
   CanvasClient,
 } from './clients';
 import { createTsRestClient } from './tsRestClient';
+import { getApiBaseUrl } from '@/lib/apiBase';
 import type {
   // Request types
   AddUrlToLibraryRequest,
@@ -764,20 +765,22 @@ export class ApiClient {
 // Re-export types for convenience
 export * from '@semble/types';
 
-// Factory functions for different client types
+// Factory functions for different client types.
+// Browser client: NEXT_PUBLIC_API_BASE_URL is '' in remote-API dev mode, which
+// intentionally yields a same-origin relative base ('/api') handled by the
+// app/api/[...path] proxy. The client DAL is also called from Server
+// Components (public endpoints like getUrlMetadata), and server-side fetch
+// cannot resolve a relative URL — use the absolute origin there.
 export const createApiClient = () => {
-  return new ApiClient(
-    `${process.env.NEXT_PUBLIC_API_BASE_URL}/api` ||
-      'http://127.0.0.1:3000/api',
-  );
+  const baseUrl =
+    typeof window === 'undefined'
+      ? `${getApiBaseUrl()}/api`
+      : `${process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:3000'}/api`;
+  return new ApiClient(baseUrl);
 };
 
 export const createServerApiClient = (accessToken?: string) => {
-  return new ApiClient(
-    `${process.env.NEXT_PUBLIC_API_BASE_URL}/api` ||
-      'http://127.0.0.1:3000/api',
-    accessToken,
-  );
+  return new ApiClient(`${getApiBaseUrl()}/api`, accessToken);
 };
 
 // Default client instance for backward compatibility
