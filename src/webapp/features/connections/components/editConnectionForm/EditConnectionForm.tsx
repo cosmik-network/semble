@@ -122,20 +122,6 @@ export default function EditConnectionForm(props: Props) {
 
     const values = form.getValues();
 
-    if (values.sourceUrl === values.targetUrl) {
-      notifications.show({
-        id: 'same-url-error',
-        title: 'A link cannot be connected to itself',
-        message: 'Please choose a different link to connect',
-        color: 'red',
-        autoClose: 5000,
-        withCloseButton: true,
-        position: 'top-center',
-        icon: <BsExclamation />,
-      });
-      return;
-    }
-
     const previousNote = props.connection.note?.trim() ?? '';
     const note = values.note.trim();
     const previousConnectionType = props.connection.type || 'RELATED';
