@@ -5,6 +5,7 @@ import { Router } from 'express';
 import * as Sentry from '@sentry/node';
 import { openApiDocument } from './openapi';
 import { registerUserRoutes } from '../../../modules/user/infrastructure/http/routes/userRoutes';
+import { registerEndOfYearRoutes } from '../../../modules/analytics/infrastructure/http/routes/endOfYearRoutes';
 import { createStatsRoutes } from '../../../modules/user/infrastructure/http/routes/statsRoutes';
 import { OnboardingStatsComposer } from '../../../modules/analytics/application/OnboardingStatsComposer';
 import { CachedProductAnalyticsQueryRepository } from '../../../modules/analytics/infrastructure/repositories/CachedProductAnalyticsQueryRepository';
@@ -434,6 +435,14 @@ export const createExpressApp = async (
 
   registerAllRoutes(apiRouter);
   registerAllRoutes(xrpcRouter);
+
+  // Public end-of-year rewind (shareable, takes an arbitrary did — hence
+  // not inside registerAllRoutes, which is also mounted on the xrpc router)
+  registerEndOfYearRoutes(
+    apiRouter,
+    repositories.endOfYearRewindRepository,
+    services.statsCache,
+  );
 
   app.use('/api', apiRouter);
   app.use('/xrpc', xrpcRouter);

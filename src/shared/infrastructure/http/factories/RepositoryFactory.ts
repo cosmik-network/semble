@@ -72,6 +72,7 @@ import { IProductAnalyticsQueryRepository } from '../../../../modules/analytics/
 import { DrizzleProductAnalyticsQueryRepository } from '../../../../modules/analytics/infrastructure/repositories/DrizzleProductAnalyticsQueryRepository';
 import { IApiRequestLogRepository } from '../../../../modules/analytics/domain/IApiRequestLogRepository';
 import { DrizzleApiRequestLogRepository } from '../../../../modules/analytics/infrastructure/repositories/DrizzleApiRequestLogRepository';
+import { EndOfYearRewindRepository } from '../../../../modules/analytics/infrastructure/end-of-year/EndOfYearRewindRepository';
 import { ICanvasRepository } from 'src/modules/canvas/domain/ICanvasRepository';
 import { ICanvasObjectStore } from 'src/modules/canvas/domain/ICanvasObjectStore';
 import { DrizzleCanvasRepository } from 'src/modules/canvas/infrastructure/repositories/DrizzleCanvasRepository';
@@ -86,6 +87,7 @@ export interface Repositories {
   userOnboardingRepository: IUserOnboardingRepository;
   userStatsRepository: IUserStatsRepository;
   productAnalyticsQueryRepository: IProductAnalyticsQueryRepository;
+  endOfYearRewindRepository: EndOfYearRewindRepository;
   apiRequestLogRepository: IApiRequestLogRepository;
   tokenRepository: ITokenRepository;
   apiKeyRepository: IApiKeyRepository;
@@ -176,6 +178,7 @@ export class RepositoryFactory {
       const userStatsRepository = new DrizzleUserStatsRepository(statsDb);
       const productAnalyticsQueryRepository =
         new DrizzleProductAnalyticsQueryRepository(statsDb);
+      const endOfYearRewindRepository = new EndOfYearRewindRepository(statsDb);
       const apiRequestLogRepository = new DrizzleApiRequestLogRepository(db);
 
       return {
@@ -185,6 +188,7 @@ export class RepositoryFactory {
         userOnboardingRepository,
         userStatsRepository,
         productAnalyticsQueryRepository,
+        endOfYearRewindRepository,
         apiRequestLogRepository,
         tokenRepository,
         apiKeyRepository,
@@ -256,6 +260,7 @@ export class RepositoryFactory {
       userStatsRepository: new DrizzleUserStatsRepository(statsDb),
       productAnalyticsQueryRepository:
         new DrizzleProductAnalyticsQueryRepository(statsDb),
+      endOfYearRewindRepository: new EndOfYearRewindRepository(statsDb),
       apiRequestLogRepository: new DrizzleApiRequestLogRepository(db),
       tokenRepository: new DrizzleTokenRepository(db),
       apiKeyRepository: new DrizzleApiKeyRepository(db),
