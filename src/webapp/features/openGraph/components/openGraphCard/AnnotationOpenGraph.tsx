@@ -12,11 +12,18 @@ interface Props {
 
 const MARK_BG = '#fff3bf';
 const LABEL = '#74b816';
+// Longer passages shrink and run onto more lines, filling the space under
+// the logo; past this they're clipped with an ellipsis
+const MAX_PASSAGE_LENGTH = 370;
+const MAX_LINES = 6;
+const LINE_HEIGHT = 1.25;
+const ROW_GAP = 0.1;
 
 function passageFontSize(length: number) {
   if (length <= 80) return 52;
   if (length <= 160) return 42;
-  return 34;
+  if (length <= 280) return 36;
+  return 32;
 }
 
 function clipPassage(text: string, maxLength: number) {
@@ -47,7 +54,7 @@ function Stat(props: {
 }
 
 export default async function AnnotationOpenGraph(props: Props) {
-  const passage = clipPassage(props.exact, 200);
+  const passage = clipPassage(props.exact, MAX_PASSAGE_LENGTH);
   const fontSize = passageFontSize(passage.length);
 
   return await OpenGraphCard({
@@ -86,12 +93,12 @@ export default async function AnnotationOpenGraph(props: Props) {
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            rowGap: fontSize * 0.1,
+            rowGap: fontSize * ROW_GAP,
             maxWidth: 1080,
-            maxHeight: fontSize * (1.25 + 0.1) * 4,
+            maxHeight: fontSize * (LINE_HEIGHT + ROW_GAP) * MAX_LINES,
             overflow: 'hidden',
             fontSize,
-            lineHeight: 1.25,
+            lineHeight: LINE_HEIGHT,
             color: '#343A40',
           }}
         >
