@@ -5,7 +5,7 @@ import { LuHighlighter } from 'react-icons/lu';
 import { useQuery } from '@tanstack/react-query';
 import useAnnotationsForUrl from '@/features/cards/lib/queries/useAnnotationsForUrl';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
-import { Grid, Group, SegmentedControl, Stack } from '@mantine/core';
+import { Grid, Group, Scroller, SegmentedControl, Stack } from '@mantine/core';
 import ErrorState from '@/components/contentDisplay/errorState/ErrorState';
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
 
@@ -80,18 +80,29 @@ export default function SembleAnnotationsContainer(props: Props) {
   return (
     <Stack gap="md">
       {(showScope || showHandle) && (
-        <Group gap="xs" justify={showScope ? 'space-between' : 'flex-end'}>
-          {showScope && (
-            <SegmentedControl
-              radius="xl"
-              size="sm"
-              data={SCOPES}
-              value={author}
-              onChange={(value) => setAuthor(value as AuthorScope)}
-            />
-          )}
-          {showHandle && <ProfileFilter value={handle} onChange={setHandle} />}
-        </Group>
+        // Scroller's content is inline-flex; without a min width, space-between has nothing to spread
+        <Scroller styles={{ content: { minWidth: '100%' } }}>
+          <Group
+            gap="xs"
+            wrap="nowrap"
+            justify={showScope ? 'space-between' : 'flex-end'}
+            flex={1}
+            py={2}
+          >
+            {showScope && (
+              <SegmentedControl
+                radius="xl"
+                size="sm"
+                data={SCOPES}
+                value={author}
+                onChange={(value) => setAuthor(value as AuthorScope)}
+              />
+            )}
+            {showHandle && (
+              <ProfileFilter value={handle} onChange={setHandle} />
+            )}
+          </Group>
+        </Scroller>
       )}
       <Suspense
         key={mine ? 'mine' : byHandle ? `@${handle}` : 'everyone'}
