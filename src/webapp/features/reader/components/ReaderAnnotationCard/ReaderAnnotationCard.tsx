@@ -105,7 +105,6 @@ function PassageDetails(props: PassageProps) {
               annotation={view}
               analyticsContext={{ saveSource: CardSaveSource.READER }}
               modalZIndex={MODAL_Z_INDEX}
-              menuWithinPortal={false}
             />
           </Box>
           <Tooltip label="Open annotation page" withArrow>

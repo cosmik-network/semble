@@ -4,6 +4,7 @@ import { ActionIcon, Button, Group, Menu, Tooltip } from '@mantine/core';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { BsThreeDots, BsTrash2Fill } from 'react-icons/bs';
+import { FaBluesky } from 'react-icons/fa6';
 import { FiPlus } from 'react-icons/fi';
 import { IoMdCheckmark } from 'react-icons/io';
 import { MdOutlineStickyNote2 } from 'react-icons/md';
@@ -15,6 +16,7 @@ import {
   ConnectionCreateSource,
 } from '@/features/analytics/types';
 import AddConnectionModal from '@/features/connections/components/addConnectionModal/AddConnectionModal';
+import { blueskyShareHref } from '@/features/reader/lib/blueskyShareHref';
 import { useAnnotationStatus } from '../../lib/queries/useUrlStatus';
 import { type AnnotationDisplay, annotationQuote } from '../../lib/annotation';
 import SaveAnnotationModal from '../saveAnnotationModal/SaveAnnotationModal';
@@ -40,10 +42,11 @@ export default function AnnotationCardActions(props: Props) {
   const [showConnectModal, setShowConnectModal] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
 
+  const quote = annotationQuote(props.annotation);
   // The viewer's own card for this passage, whoever's card is shown
   const status = useAnnotationStatus({
     url: props.annotation.url,
-    exact: annotationQuote(props.annotation),
+    exact: quote,
     enabled: isAuthenticated,
   });
   const myCard = status.data?.card;
@@ -121,43 +124,55 @@ export default function AnnotationCardActions(props: Props) {
         )}
       </Group>
 
-      {isMyCard && (
-        <Menu shadow="sm" withinPortal={props.menuWithinPortal}>
-          <Menu.Target>
-            <ActionIcon
-              variant="light"
-              color="gray"
-              radius="xl"
-              aria-label="More"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <BsThreeDots size={18} />
-            </ActionIcon>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item
-              leftSection={<MdOutlineStickyNote2 />}
-              onClick={() => setShowSaveModal(true)}
-            >
-              Edit note
-            </Menu.Item>
-            <Menu.Item
-              leftSection={<FiPlus />}
-              onClick={() => setShowSaveModal(true)}
-            >
-              Add to collections
-            </Menu.Item>
-            <Menu.Divider />
-            <Menu.Item
-              color="red"
-              leftSection={<BsTrash2Fill />}
-              onClick={() => setShowRemoveModal(true)}
-            >
-              Remove annotation
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-      )}
+      <Menu shadow="sm" withinPortal={props.menuWithinPortal}>
+        <Menu.Target>
+          <ActionIcon
+            variant="light"
+            color="gray"
+            radius="xl"
+            aria-label="More"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <BsThreeDots size={18} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item
+            component="a"
+            href={blueskyShareHref(quote, props.annotation.cid)}
+            target="_blank"
+            rel="noopener noreferrer"
+            leftSection={<FaBluesky />}
+          >
+            Share via Bluesky
+          </Menu.Item>
+          {isMyCard && (
+            <>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<MdOutlineStickyNote2 />}
+                onClick={() => setShowSaveModal(true)}
+              >
+                Edit note
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<FiPlus />}
+                onClick={() => setShowSaveModal(true)}
+              >
+                Add to collections
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item
+                color="red"
+                leftSection={<BsTrash2Fill />}
+                onClick={() => setShowRemoveModal(true)}
+              >
+                Remove annotation
+              </Menu.Item>
+            </>
+          )}
+        </Menu.Dropdown>
+      </Menu>
 
       {isAuthenticated && (
         <>
