@@ -106,6 +106,13 @@ export type ActivitySource =
   (typeof ActivitySource)[keyof typeof ActivitySource];
 export const ActivitySourceSchema = z.enum(['margin', 'semble']);
 
+export const TagMatch = {
+  ANY: 'ANY',
+  ALL: 'ALL',
+} as const;
+export type TagMatch = (typeof TagMatch)[keyof typeof TagMatch];
+export const TagMatchSchema = z.enum(['ANY', 'ALL']);
+
 export const CollectionAccessType = {
   OPEN: 'OPEN',
   CLOSED: 'CLOSED',

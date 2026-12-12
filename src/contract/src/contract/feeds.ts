@@ -4,6 +4,7 @@ import {
   paths,
   UrlTypeSchema,
   ActivitySourceSchema,
+  TagMatchSchema,
   GetGlobalFeedResponseSchema,
 } from '@semble/types';
 
@@ -24,6 +25,17 @@ const FeedQuery = z.object({
     .optional()
     .transform((val) => (val === undefined ? undefined : [val].flat())),
   includeKnownBots: z.coerce.boolean().optional(),
+  // Filter activities by #tags in the text most relevant to each activity
+  // type: the collected annotation card's note or the actor's note on the URL
+  // card, the descriptions of the collections in this activity, the
+  // connection note, or any batched annotation note
+  tags: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => (val === undefined ? undefined : [val].flat())),
+  // How multiple tags combine: ANY (default) matches if any tag is present,
+  // ALL requires every tag
+  tagMatch: TagMatchSchema.optional(),
 });
 
 export const feedsContract = c.router(

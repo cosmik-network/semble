@@ -22,6 +22,8 @@ export class FeedClient extends BaseClient {
         activityTypes: params?.activityTypes,
         actorIds: params?.actorIds,
         includeKnownBots: params?.includeKnownBots,
+        tags: params?.tags,
+        tagMatch: params?.tagMatch,
       },
     });
     return unwrap<GetGlobalFeedResponse>(res);
@@ -38,6 +40,8 @@ export class FeedClient extends BaseClient {
         source: params?.source,
         activityTypes: params?.activityTypes,
         includeKnownBots: params?.includeKnownBots,
+        tags: params?.tags,
+        tagMatch: params?.tagMatch,
       },
     });
     return unwrap<GetGlobalFeedResponse>(res);
@@ -55,6 +59,8 @@ export class FeedClient extends BaseClient {
         source: params?.source,
         activityTypes: params?.activityTypes,
         includeKnownBots: params?.includeKnownBots,
+        tags: params?.tags,
+        tagMatch: params?.tagMatch,
       },
     });
     return unwrap<GetGlobalFeedResponse>(res);
@@ -73,6 +79,8 @@ export class FeedClient extends BaseClient {
         source: params?.source,
         activityTypes: params?.activityTypes,
         includeKnownBots: params?.includeKnownBots,
+        tags: params?.tags,
+        tagMatch: params?.tagMatch,
       },
     });
     return unwrap<GetGlobalFeedResponse>(res);

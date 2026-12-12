@@ -31,6 +31,14 @@ const querySchema = z.object({
       if (typeof val === 'boolean') return val;
       return val === 'true'; // Convert string to boolean
     }),
+  tags: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined;
+      return Array.isArray(val) ? val : [val];
+    }),
+  tagMatch: z.enum(['ANY', 'ALL']).optional(),
 });
 
 export class GetBskyFollowingFeedController extends Controller {
@@ -63,6 +71,8 @@ export class GetBskyFollowingFeedController extends Controller {
         source: params.source,
         activityTypes: params.activityTypes,
         includeKnownBots: params.includeKnownBots,
+        tags: params.tags,
+        tagMatch: params.tagMatch,
       });
 
       if (result.isErr()) {

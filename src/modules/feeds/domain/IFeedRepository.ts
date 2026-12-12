@@ -4,7 +4,7 @@ import { FeedActivity } from './FeedActivity';
 import { ActivityId } from './value-objects/ActivityId';
 import { ActivityTypeEnum } from './value-objects/ActivityType';
 import { UrlType } from '../../cards/domain/value-objects/UrlType';
-import { ActivitySource } from '@semble/types';
+import { ActivitySource, TagMatch } from '@semble/types';
 
 export interface FeedQueryOptions {
   page: number;
@@ -15,6 +15,8 @@ export interface FeedQueryOptions {
   activityTypes?: ActivityTypeEnum[]; // Filter by activity types
   actorIds?: string[]; // Filter by actor DIDs (empty array = no filter)
   includeKnownBots?: boolean; // Include known bots in feed (default: false)
+  tags?: string[]; // Filter by #tags in activity text (notes, collection descriptions)
+  tagMatch?: TagMatch; // How multiple tags combine (default: ANY)
 }
 
 export interface PaginatedFeedResult {

@@ -18,6 +18,7 @@ import {
   GetGlobalFeedResponse,
   FeedItem,
   ActivitySource,
+  TagMatch,
   CardCollectedFeedItem,
   ConnectionCreatedFeedItem,
   UserAnnotatedUrlFeedItem,
@@ -51,6 +52,8 @@ export interface GetBskyFollowingFeedQuery {
   source?: ActivitySource; // Filter by activity source
   activityTypes?: string[]; // Filter by activity types
   includeKnownBots?: boolean; // Include known bots in feed (default: false)
+  tags?: string[]; // Filter by #tags in activity text (notes, collection descriptions)
+  tagMatch?: TagMatch; // How multiple tags combine (default: ANY)
 }
 
 // Use the shared API type directly
@@ -202,6 +205,8 @@ export class GetBskyFollowingFeedUseCase implements UseCase<
         activityTypes,
         actorIds: bskyFollowedDids,
         includeKnownBots: query.includeKnownBots,
+        tags: query.tags,
+        tagMatch: query.tagMatch,
       });
 
       if (feedResult.isErr()) {
