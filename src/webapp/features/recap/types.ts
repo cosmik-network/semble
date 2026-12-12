@@ -80,3 +80,47 @@ export interface RecapResponse {
       }[]
     | null;
 }
+
+/**
+ * Shape of the network-wide 2026 recap, compiled offline from DB queries
+ * into static JSON files under `../data` (no API endpoint involved).
+ * Counts are numbers here because the JSON was exported, not streamed
+ * from postgres bigint strings.
+ */
+export interface NetworkRecap {
+  topUsersByCards: { did: string; cards_created: number }[];
+  topUsersByConnections: { did: string; connections_created: number }[];
+  topCollectionsByFollowers: {
+    collection_id: string;
+    name: string;
+    owner_did: string;
+    follower_count: number;
+  }[];
+  topCollectionsBySavesConnections: {
+    collection_url: string;
+    card_count: number;
+    conn_count: number;
+    total_saves: number;
+  }[];
+  topInfluencers: { influencer_did: string; referrals: number }[];
+  topCollaborators: { collaborator_did: string; contributions: number }[];
+  topCommunityOrganizers: {
+    organizer_did: string;
+    contributions_received: number;
+  }[];
+  topTrendSetters: { did: string; trendsetter_links: number }[];
+  topDiscourseMasters: {
+    did: string;
+    supports: number;
+    opposes: number;
+    total: number;
+  }[];
+  topMetaOrganizers: { did: string; collection_refs: number }[];
+  topScholarlyCurators: { did: string; research_cards: number }[];
+  topInterminglers: {
+    did: string;
+    associations: number;
+    distinct_urls: number;
+    avg_associations_per_url: number;
+  }[];
+}

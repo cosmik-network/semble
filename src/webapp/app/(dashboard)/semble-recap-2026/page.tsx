@@ -8,6 +8,7 @@ import RecapStatTiles from '@/features/recap/components/RecapStatTiles';
 import RecapUserList from '@/features/recap/components/RecapUserList';
 import RecapCollectionList from '@/features/recap/components/RecapCollectionList';
 import RecapLinkList from '@/features/recap/components/RecapLinkList';
+import { LinkAnchor } from '@/components/link/MantineLink';
 
 export const metadata: Metadata = {
   title: '2026 Recap',
@@ -44,6 +45,11 @@ export default async function Page() {
           <Title order={1} fz="h1" c="bright">
             Your 2026 on Semble
           </Title>
+          <Text c="dimmed" fz="sm">
+            <LinkAnchor href="/semble-recap-2026/network" fz="sm">
+              See the network-wide recap
+            </LinkAnchor>
+          </Text>
         </Stack>
 
         <RecapStatTiles

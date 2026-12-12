@@ -1,0 +1,82 @@
+[
+  {
+    "did": "did:plc:i7vd7szhlklkky6zsw6kqshn",
+    "connections_created": 5317
+  },
+  {
+    "did": "did:plc:fip3nyk6tjo3senpq4ei2cxw",
+    "connections_created": 1449
+  },
+  {
+    "did": "did:plc:ngokl2gnmpbvuvrfckja3g7p",
+    "connections_created": 1183
+  },
+  {
+    "did": "did:plc:4j7exarb62djxycrgdfhuulr",
+    "connections_created": 1072
+  },
+  {
+    "did": "did:plc:tm5ljd4btjezsbctht47weye",
+    "connections_created": 852
+  },
+  {
+    "did": "did:plc:rtf3bjc3w2yn4syxtm4r7jt2",
+    "connections_created": 703
+  },
+  {
+    "did": "did:plc:34mbm5v3umztwvvgnttvcz6e",
+    "connections_created": 655
+  },
+  {
+    "did": "did:plc:6z5botgrc5vekq7j26xnvawq",
+    "connections_created": 490
+  },
+  {
+    "did": "did:plc:5mj3u4tnxciyyvrsxqv254xw",
+    "connections_created": 315
+  },
+  {
+    "did": "did:plc:lcytlkvzs3wslcgbk7i3ygak",
+    "connections_created": 279
+  },
+  {
+    "did": "did:plc:65sucjiel52gefhcdcypynsr",
+    "connections_created": 242
+  },
+  {
+    "did": "did:plc:2cxgdrgtsmrbqnjkwyplmp43",
+    "connections_created": 210
+  },
+  {
+    "did": "did:plc:iuxoim42p7vdkremfa3ozmku",
+    "connections_created": 206
+  },
+  {
+    "did": "did:plc:y5nfmrmcjrzqc4vkcrkssiwq",
+    "connections_created": 184
+  },
+  {
+    "did": "did:web:ds.jgs.me",
+    "connections_created": 181
+  },
+  {
+    "did": "did:plc:gjqw6pjl2wvndjlmatxpenkz",
+    "connections_created": 120
+  },
+  {
+    "did": "did:plc:pbnes4ybbgpaasohghfxa43t",
+    "connections_created": 112
+  },
+  {
+    "did": "did:plc:h5zp6tlw3brziizzohxbi4hs",
+    "connections_created": 109
+  },
+  {
+    "did": "did:plc:bpotnohnlgcj3fbmp7ugx4en",
+    "connections_created": 72
+  },
+  {
+    "did": "did:plc:f73wdac27kwbcm37xptz6ycg",
+    "connections_created": 64
+  }
+]

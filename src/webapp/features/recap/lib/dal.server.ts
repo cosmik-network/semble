@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { getApiBaseUrl } from '@/lib/apiBase';
-import { createServerSembleClient } from '@/services/server.apiClient';
+import { createSembleClient } from '@/services/client.apiClient';
 import type { RecapResponse } from '../types';
 
 /**
@@ -20,8 +20,27 @@ export const getRecap = cache(async (did: string): Promise<RecapResponse> => {
 /**
  * Hydrate a recap collection id into a full Collection for CollectionCard.
  * limit 1 keeps the payload minimal — only the collection fields are used.
+ * Unauthenticated on purpose — the network recap is a public page, and the
+ * underlying endpoints use optionalAuth anyway.
  */
 export const getRecapCollection = cache(async (collectionId: string) => {
-  const client = await createServerSembleClient();
+  const client = createSembleClient();
   return client.getCollectionPage(collectionId, { page: 1, limit: 1 });
 });
+
+/**
+ * Same as getRecapCollection, but resolves the collection by its web URL
+ * ingredients (author handle + record key) — used for offline-exported
+ * recap rows that only carry a semble.so collection URL.
+ */
+export const getRecapCollectionByAtUri = cache(
+  async (handle: string, recordKey: string) => {
+    const client = createSembleClient();
+    return client.getCollectionPageByAtUri({
+      handle,
+      recordKey,
+      page: 1,
+      limit: 1,
+    });
+  },
+);

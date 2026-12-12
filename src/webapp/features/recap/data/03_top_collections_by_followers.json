@@ -1,0 +1,122 @@
+[
+  {
+    "collection_id": "9bfac5e0-dd48-46ef-802b-831bd5139340",
+    "name": "AT://links",
+    "owner_did": "did:plc:stznz7qsokto2345qtdzogjb",
+    "follower_count": 90
+  },
+  {
+    "collection_id": "6d4370b5-59b6-4d06-bcc2-a1c573846037",
+    "name": "\ud83c\udf2c\ufe0f ATmosphere projects",
+    "owner_did": "did:plc:bpotnohnlgcj3fbmp7ugx4en",
+    "follower_count": 80
+  },
+  {
+    "collection_id": "29736cd6-5d5b-48d1-87ba-fd7448bba34e",
+    "name": "at://news",
+    "owner_did": "did:plc:zcanytzlaumjwgaopolw6wes",
+    "follower_count": 55
+  },
+  {
+    "collection_id": "01ef60fb-6128-451c-b9b3-490294da3f60",
+    "name": "atmosphere-apps",
+    "owner_did": "did:plc:6i6n57nrkq6xavqbdo6bvkqr",
+    "follower_count": 51
+  },
+  {
+    "collection_id": "e13f5793-c156-4eb2-9a61-bf8328134887",
+    "name": "Atmosphere apps",
+    "owner_did": "did:plc:rljif32vldjxbs3guprqal6h",
+    "follower_count": 34
+  },
+  {
+    "collection_id": "4c1a2897-5c8f-4cf0-ba90-d98262babf24",
+    "name": "Private & Permissioned Data",
+    "owner_did": "did:plc:2cxgdrgtsmrbqnjkwyplmp43",
+    "follower_count": 26
+  },
+  {
+    "collection_id": "315b2567-fa25-49f4-89c4-da694156a464",
+    "name": "The social meaning of atproto",
+    "owner_did": "did:plc:zcanytzlaumjwgaopolw6wes",
+    "follower_count": 20
+  },
+  {
+    "collection_id": "b3a6224c-9380-4b0e-beac-985ce97911af",
+    "name": "\u2042 Atmospheric Personal Websites",
+    "owner_did": "did:plc:6ayddqghxhciedbaofoxkcbs",
+    "follower_count": 20
+  },
+  {
+    "collection_id": "d2914254-ecf6-4c7d-9c0b-b7fab80f6eb9",
+    "name": "AT Protocol apps",
+    "owner_did": "did:plc:i7vd7szhlklkky6zsw6kqshn",
+    "follower_count": 20
+  },
+  {
+    "collection_id": "13f5102b-1fbd-4dd3-a369-0470769c1172",
+    "name": "U&A Links",
+    "owner_did": "did:plc:7r5c5jhtphcpkg3y55xu2y64",
+    "follower_count": 18
+  },
+  {
+    "collection_id": "664e30c9-1e69-4ed2-ad48-2e601265defa",
+    "name": "ATmospheric Apps",
+    "owner_did": "did:plc:tbr4cunn6r4hox73ybzjfwt3",
+    "follower_count": 18
+  },
+  {
+    "collection_id": "6f27b193-70cc-4713-bd62-23b25ef01b33",
+    "name": "ATProto Science potential",
+    "owner_did": "did:plc:nncebyouba4ex3775syiyvjy",
+    "follower_count": 18
+  },
+  {
+    "collection_id": "ae36af55-ca49-447d-ad89-459b4ea22fb9",
+    "name": "AT Apps",
+    "owner_did": "did:plc:fip3nyk6tjo3senpq4ei2cxw",
+    "follower_count": 18
+  },
+  {
+    "collection_id": "419b832b-4b6c-4024-b633-64d387c73477",
+    "name": "Collective Intelligence Research",
+    "owner_did": "did:plc:w4xbfzo7kqfes5zb7r6qv3rw",
+    "follower_count": 15
+  },
+  {
+    "collection_id": "467dfea0-2b39-4628-8c24-4336e76c7f57",
+    "name": "W Social",
+    "owner_did": "did:plc:rtf3bjc3w2yn4syxtm4r7jt2",
+    "follower_count": 15
+  },
+  {
+    "collection_id": "2f6348e4-b647-47b2-934b-8192035b1879",
+    "name": "Co-operatives",
+    "owner_did": "did:plc:53mctgjq62opsdgnlh2gogxa",
+    "follower_count": 14
+  },
+  {
+    "collection_id": "3efc21f9-73b7-45a1-8117-ffc79ae61eb3",
+    "name": "Esoteric Fonts",
+    "owner_did": "did:plc:zcanytzlaumjwgaopolw6wes",
+    "follower_count": 14
+  },
+  {
+    "collection_id": "256f23b7-72fb-41f5-9846-4bad63ba856e",
+    "name": "All links",
+    "owner_did": "did:plc:277hn4hrle66jylq3oftxhcy",
+    "follower_count": 13
+  },
+  {
+    "collection_id": "5102030e-40a1-422d-a70c-bf6a2a7610a6",
+    "name": "Building atproto apps",
+    "owner_did": "did:plc:6z5botgrc5vekq7j26xnvawq",
+    "follower_count": 12
+  },
+  {
+    "collection_id": "52be5799-2f89-4322-ab7d-ef078caa59d6",
+    "name": "Post-growth & Regenerative Economics",
+    "owner_did": "did:plc:ad5bwszsc5m5jpj2sfa6uzjk",
+    "follower_count": 11
+  }
+]

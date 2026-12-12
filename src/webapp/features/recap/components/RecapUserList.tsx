@@ -1,6 +1,6 @@
 import { Badge, SimpleGrid, Text } from '@mantine/core';
 import ProfileCard from '@/features/profile/components/profileCard/ProfileCard';
-import { getProfile } from '@/features/profile/lib/dal.server';
+import { getProfile } from '@/features/profile/lib/dal';
 import type { GetProfileResponse } from '@/api-client';
 
 interface Row {
@@ -12,21 +12,36 @@ interface Row {
 /**
  * Hydrates a recap user list (bare DIDs + counts) into ProfileCards.
  * Unresolvable DIDs (deleted accounts) are skipped rather than failing
- * the section.
+ * the section. With `limit`, rows hydrate in batches just large enough to
+ * backfill failures, so e.g. the top 3 shown are the top 3 that resolve.
  */
-export default async function RecapUserList(props: { rows: Row[] }) {
-  const entries = await Promise.all(
-    props.rows.map((row) =>
-      getProfile(row.did)
-        .then((profile) => ({ row, profile }))
-        .catch(() => null),
-    ),
-  );
+export default async function RecapUserList({
+  rows,
+  limit,
+}: {
+  rows: Row[];
+  limit?: number;
+}) {
+  const items: { row: Row; profile: GetProfileResponse }[] = [];
+  const pending = [...rows];
+  const max = limit ?? rows.length;
 
-  const items = entries.filter(
-    (entry): entry is { row: Row; profile: GetProfileResponse } =>
-      entry !== null,
-  );
+  while (items.length < max && pending.length > 0) {
+    const batch = pending.splice(0, max - items.length);
+    const entries = await Promise.all(
+      batch.map((row) =>
+        getProfile(row.did)
+          .then((profile) => ({ row, profile }))
+          .catch(() => null),
+      ),
+    );
+    items.push(
+      ...entries.filter(
+        (entry): entry is { row: Row; profile: GetProfileResponse } =>
+          entry !== null,
+      ),
+    );
+  }
 
   if (items.length === 0) {
     return <Text c="dimmed">Nothing here yet.</Text>;
