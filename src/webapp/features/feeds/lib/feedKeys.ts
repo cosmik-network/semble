@@ -9,6 +9,7 @@ export const feedKeys = {
     activityTypes?: ActivityType[],
     includeKnownBots?: boolean,
     actorIds?: string[],
+    tags?: string[],
   ) => [
     ...feedKeys.all(),
     'infinite',
@@ -18,6 +19,7 @@ export const feedKeys = {
     activityTypes,
     includeKnownBots,
     actorIds,
+    tags,
   ],
   // Seed cards sampled out of recent global feed activity, used to stand in
   // for a library the reader doesn't have yet.

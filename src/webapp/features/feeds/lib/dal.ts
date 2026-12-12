@@ -1,6 +1,6 @@
 import { NoSessionError } from '@/api-client/errors';
 import { createSembleClient } from '@/services/client.apiClient';
-import { UrlType, ActivitySource, ActivityType } from '@semble/types';
+import { UrlType, ActivitySource, ActivityType, TagMatch } from '@semble/types';
 import { cache } from 'react';
 import { verifySessionOnClient } from '@/lib/auth/dal';
 
@@ -12,6 +12,8 @@ interface PageParams {
   activityTypes?: ActivityType[];
   actorIds?: string[];
   includeKnownBots?: boolean;
+  tags?: string[];
+  tagMatch?: TagMatch;
 }
 
 interface BskyFollowingParams extends PageParams {
@@ -29,6 +31,8 @@ export const getGlobalFeed = cache(async (params?: PageParams) => {
     activityTypes: params?.activityTypes,
     actorIds: params?.actorIds,
     includeKnownBots: params?.includeKnownBots,
+    tags: params?.tags,
+    tagMatch: params?.tagMatch,
   });
 
   return response;

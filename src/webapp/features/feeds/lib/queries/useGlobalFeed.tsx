@@ -11,6 +11,7 @@ interface Props {
   activityTypes?: ActivityType[];
   includeKnownBots?: boolean;
   actorIds?: string[];
+  tags?: string[];
 }
 
 export default function useGlobalFeed(props?: Props) {
@@ -24,6 +25,7 @@ export default function useGlobalFeed(props?: Props) {
       props?.activityTypes,
       props?.includeKnownBots,
       props?.actorIds,
+      props?.tags,
     ),
     staleTime: 10000,
     initialPageParam: 1,
@@ -37,6 +39,7 @@ export default function useGlobalFeed(props?: Props) {
           activityTypes: props?.activityTypes,
           includeKnownBots: props?.includeKnownBots,
           actorIds: props?.actorIds,
+          tags: props?.tags,
         }),
       );
     },

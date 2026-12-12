@@ -17,7 +17,7 @@ export async function generateMetadata(props: {
   const decoded = decodeURIComponent(tag);
   return {
     title: `#${decoded}`,
-    description: `Cards, connections, and collections tagged #${decoded}`,
+    description: `Activity, cards, connections, and collections tagged #${decoded}`,
   };
 }
 

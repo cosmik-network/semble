@@ -2,6 +2,7 @@
 
 import { Group, Scroller, Tabs, TabsList } from '@mantine/core';
 import { BiCollection, BiLink } from 'react-icons/bi';
+import { BsActivity } from 'react-icons/bs';
 import { FaRegNoteSticky } from 'react-icons/fa6';
 import { usePathname, useSearchParams } from 'next/navigation';
 import LinkTab from '@/components/navigation/linkTab/LinkTab';
@@ -10,6 +11,7 @@ import LinkTab from '@/components/navigation/linkTab/LinkTab';
 const DEFAULT_TAB = 'cards';
 
 const TABS = [
+  { value: 'activity', label: 'Activity', icon: <BsActivity /> },
   { value: DEFAULT_TAB, label: 'Cards', icon: <FaRegNoteSticky /> },
   { value: 'collections', label: 'Collections', icon: <BiCollection /> },
   { value: 'connections', label: 'Connections', icon: <BiLink /> },
