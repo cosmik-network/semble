@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
 import { Container, Stack, Text, Title } from '@mantine/core';
 import { Suspense, type ReactNode } from 'react';
-import { networkRecap } from '@/features/recap/lib/networkRecapData';
+import {
+  networkRecap,
+  networkTotals,
+} from '@/features/recap/lib/networkRecapData';
 import RecapUserList from '@/features/recap/components/RecapUserList';
 import RecapCollectionList from '@/features/recap/components/RecapCollectionList';
+import RecapStatTiles from '@/features/recap/components/RecapStatTiles';
+import RecapMonthlyBars from '@/features/recap/components/RecapMonthlyBars';
 import { LinkAnchor } from '@/components/link/MantineLink';
 
 export const metadata: Metadata = {
@@ -52,9 +57,12 @@ function Section(props: {
   );
 }
 
+const fmt = new Intl.NumberFormat('en-US');
+
 export default async function Page() {
   // Static data + public hydration endpoints — no session required.
   const recap = networkRecap;
+  const totals = networkTotals;
 
   return (
     <Container size="xl" p="sm">
@@ -70,6 +78,41 @@ export default async function Page() {
             </LinkAnchor>
           </Text>
         </Stack>
+
+        <Section
+          title="2026 by the numbers"
+          subtext={`${fmt.format(totals.usersFirstLinked)} curators joined Semble this year`}
+        >
+          <RecapStatTiles
+            stats={[
+              { label: 'cards saved', value: fmt.format(totals.cardsSaved) },
+              {
+                label: 'collections created',
+                value: fmt.format(totals.collectionsCreated),
+              },
+              {
+                label: 'connections created',
+                value: fmt.format(totals.connectionsCreated),
+              },
+              {
+                label: 'people followed',
+                value: fmt.format(totals.peopleFollows),
+              },
+              {
+                label: 'collections followed',
+                value: fmt.format(totals.collectionFollows),
+              },
+              {
+                label: 'curators who joined',
+                value: fmt.format(totals.usersFirstLinked),
+              },
+            ]}
+          />
+        </Section>
+
+        <Section title="Month by month">
+          <RecapMonthlyBars rows={totals.monthlyRollup} />
+        </Section>
 
         <Section title="Most cards saved">
           <Suspense fallback={null}>

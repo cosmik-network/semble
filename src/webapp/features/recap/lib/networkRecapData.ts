@@ -1,4 +1,4 @@
-import type { NetworkRecap } from '../types';
+import type { NetworkRecap, NetworkTotals } from '../types';
 import * as prodData from '../data';
 import * as devData from '../dev-data';
 
@@ -55,4 +55,21 @@ export const networkRecap: NetworkRecap = {
   topMetaOrganizers: excludingDids(raw.topMetaOrganizers, ['did']),
   topScholarlyCurators: excludingDids(raw.topScholarlyCurators, ['did']),
   topInterminglers: excludingDids(raw.topInterminglers, ['did']),
+};
+
+// Totals are aggregate counts with no dev-specific export, so both
+// environments use the prod numbers.
+export const networkTotals: NetworkTotals = {
+  cardsSaved: prodData.totalCardsSaved[0].cards_saved,
+  distinctSavers: prodData.totalCardsSaved[0].distinct_savers,
+  collectionsCreated: prodData.totalCollectionsCreated[0].collections_created,
+  distinctCreators: prodData.totalCollectionsCreated[0].distinct_creators,
+  openCollections: prodData.totalCollectionsCreated[0].open_collections,
+  connectionsCreated: prodData.totalConnectionsCreated[0].connections_created,
+  distinctConnectionCurators:
+    prodData.totalConnectionsCreated[0].distinct_curators,
+  peopleFollows: prodData.totalPeopleFollowed[0].people_follows,
+  collectionFollows: prodData.totalCollectionsFollowed[0].collection_follows,
+  usersFirstLinked: prodData.totalUsersFirstLinked[0].users_first_linked,
+  monthlyRollup: prodData.monthlyRollup,
 };

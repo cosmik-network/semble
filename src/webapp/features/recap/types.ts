@@ -124,3 +124,33 @@ export interface NetworkRecap {
     avg_associations_per_url: number;
   }[];
 }
+
+/** One row of the monthly rollup; `month` is a 'YYYY-MM' string. */
+export interface MonthlyRollupRow {
+  month: string;
+  cards_saved: number;
+  collections_created: number;
+  connections_created: number;
+  follows_total: number;
+  people_followed: number;
+  collections_followed: number;
+  users_first_linked: number;
+}
+
+/**
+ * Network-wide 2026 totals, flattened from the single-row totals JSON
+ * exports into scalar fields.
+ */
+export interface NetworkTotals {
+  cardsSaved: number;
+  distinctSavers: number;
+  collectionsCreated: number;
+  distinctCreators: number;
+  openCollections: number;
+  connectionsCreated: number;
+  distinctConnectionCurators: number;
+  peopleFollows: number;
+  collectionFollows: number;
+  usersFirstLinked: number;
+  monthlyRollup: MonthlyRollupRow[];
+}

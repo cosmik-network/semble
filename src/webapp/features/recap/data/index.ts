@@ -11,3 +11,12 @@ export { default as topDiscourseMasters } from './09_top_discourse_masters.json'
 export { default as topMetaOrganizers } from './10_top_meta_organizers.json';
 export { default as topScholarlyCurators } from './11_top_scholarly_curators.json';
 export { default as topInterminglers } from './12_top_interminglers.json';
+
+// Network-wide totals (no dev export exists — see lib/networkRecapData.ts)
+export { default as totalCardsSaved } from './01_total_cards_saved.json';
+export { default as totalCollectionsCreated } from './02_total_collections_created.json';
+export { default as totalConnectionsCreated } from './03_total_connections_created.json';
+export { default as totalPeopleFollowed } from './04_total_people_followed.json';
+export { default as totalCollectionsFollowed } from './05_total_collections_followed.json';
+export { default as totalUsersFirstLinked } from './06_total_users_first_linked.json';
+export { default as monthlyRollup } from './07_monthly_rollup.json';
