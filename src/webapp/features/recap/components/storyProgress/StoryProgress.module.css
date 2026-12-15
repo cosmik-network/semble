@@ -5,8 +5,8 @@
   margin-inline: calc(var(--mantine-spacing-md) + var(--stroke) / 2);
   position: relative;
   container-type: inline-size;
-  /* Quieter than the text, so the slide comes first */
-  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-5));
+  /* The year's green, from RecapShell */
+  color: var(--recap-accent);
 
   /* Keeps its place, so nothing moves when the first step brings it in */
   &[data-hidden] {

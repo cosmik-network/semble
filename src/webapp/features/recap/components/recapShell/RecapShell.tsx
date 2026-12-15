@@ -52,7 +52,10 @@ export default function RecapShell(props: Props) {
                 href={props.closeHref}
                 size={40}
                 radius="xl"
-                className={classes.surface}
+                variant="light"
+                color="gray"
+                c="bright"
+                className={classes.press}
                 aria-label={props.closeLabel ?? 'Close recap'}
               >
                 <IoClose size={20} />
