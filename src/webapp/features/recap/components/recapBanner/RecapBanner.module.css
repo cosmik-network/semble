@@ -8,7 +8,13 @@
 }
 
 /* Data attributes outrank Mantine's own border */
-.root[data-with-border],
+.root[data-with-border] {
+  border-color: light-dark(
+    var(--mantine-color-lime-2),
+    var(--mantine-color-teal-9)
+  );
+}
+
 .pill[data-variant] {
   border-color: light-dark(
     var(--mantine-color-lime-4),

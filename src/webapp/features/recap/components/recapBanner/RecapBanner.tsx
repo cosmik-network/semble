@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { ActionIcon, Card, Group, Stack, Text } from '@mantine/core';
 import { IoMdClose } from 'react-icons/io';
+import { SUBTITLE_COLOR } from '@/features/onboarding/components/homeOnboardingBanner/HomeOnboardingBannerCard';
 import OnboardingBackground from '@/features/onboarding/components/onboardingBackground/OnboardingBackground';
 import {
   getRecapDismissedCookie,
@@ -59,7 +60,7 @@ export default function RecapBanner(props: Props) {
             <Text fw={700} fz={{ base: 'h3', sm: 'h2' }} lh={1.15} c="bright">
               {props.title}
             </Text>
-            <Text fw={600} c="gray" style={{ textWrap: 'pretty' }}>
+            <Text fw={600} c={SUBTITLE_COLOR} style={{ textWrap: 'pretty' }}>
               {props.description}
             </Text>
           </Stack>
@@ -80,7 +81,7 @@ export default function RecapBanner(props: Props) {
               {props.title}
             </Text>
 
-            <Text fz="sm" fw={600} c="gray">
+            <Text fz="sm" fw={600} c={SUBTITLE_COLOR}>
               {props.description}
             </Text>
           </Stack>
