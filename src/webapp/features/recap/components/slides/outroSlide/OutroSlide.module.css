@@ -22,7 +22,8 @@
 }
 
 .sentence {
-  color: var(--mantine-color-gray-6);
+  /* Matches RecapOpenGraph's FADED */
+  color: rgb(from var(--story-ink) r g b / 0.55);
   max-width: 18em;
   /* By height too, so the share button still fits */
   font-size: clamp(1.5rem, min(8.4vw, 4svh), 3rem);
