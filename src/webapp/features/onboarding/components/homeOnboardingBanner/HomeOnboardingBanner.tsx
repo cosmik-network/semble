@@ -1,13 +1,12 @@
-import { getOnboardingState } from '../../lib/dal.server';
+import { getOnboardingStatus, isOnboardingPending } from '../../lib/dal.server';
 import { resumePoint } from '../../lib/resumePoint';
 import HomeOnboardingBannerCard from './HomeOnboardingBannerCard';
 
 export default async function HomeOnboardingBanner() {
-  const state = await getOnboardingState().catch(() => null);
-  const status = state?.onboardingState ?? 'NOT_STARTED';
-  const isResuming = status === 'IN_PROGRESS';
+  const { state, status } = await getOnboardingStatus();
+  if (!isOnboardingPending(status)) return null;
 
-  if (status !== 'NOT_STARTED' && !isResuming) return null;
+  const isResuming = status === 'IN_PROGRESS';
 
   return (
     <HomeOnboardingBannerCard

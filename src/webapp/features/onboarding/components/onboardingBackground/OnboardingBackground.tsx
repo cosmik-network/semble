@@ -8,6 +8,8 @@ const FADE = {
   screen: 'linear-gradient(to bottom, black 0%, black 6%, transparent 20%)',
   welcome: 'linear-gradient(to bottom, black 0%, black 15%, transparent 45%)',
   banner: 'linear-gradient(to bottom, black 0%, black 35%, transparent 90%)',
+  recapBanner:
+    'linear-gradient(to bottom, black 0%, black 60%, transparent 100%)',
 };
 
 interface Props {
@@ -19,9 +21,9 @@ export default function OnboardingBackground(props: Props) {
 
   const style = { maskImage: mask, WebkitMaskImage: mask };
 
-  // The banner is a card and fills its box; the others fill the viewport.
+  // The banners are cards and fill their box; the others fill the viewport.
   const fill =
-    props.variant === 'banner'
+    props.variant === 'banner' || props.variant === 'recapBanner'
       ? ({ inset: 0 } as const)
       : ({ h: '100%' } as const);
 
