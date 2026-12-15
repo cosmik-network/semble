@@ -30,7 +30,7 @@ function Swatch(props: { isMine: boolean; children: ReactNode }) {
 
 const FILTERS: { label: ReactNode; value: Filter }[] = [
   { label: 'All', value: 'all' },
-  { label: <Swatch isMine>Yours</Swatch>, value: 'mine' },
+  { label: <Swatch isMine>Mine</Swatch>, value: 'mine' },
   { label: <Swatch isMine={false}>Others</Swatch>, value: 'others' },
 ];
 
