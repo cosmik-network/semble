@@ -101,7 +101,9 @@ export default function FeedActivityStatus(props: Props) {
             {props.annotatedSource ? (
               <>
                 <Text span style={{ flex: 'none' }}>
-                  annotated {props.annotatedSource.count} passages in
+                  {props.annotatedSource.count > 1
+                    ? `annotated ${props.annotatedSource.count} passages in`
+                    : 'annotated a passage in'}
                 </Text>
                 <ActivitySource
                   url={props.annotatedSource.url}
