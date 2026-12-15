@@ -16,7 +16,7 @@ import { RECAP_PATH } from '@/features/recap/lib/recapLinks';
 import { LinkAnchor } from '@/components/link/MantineLink';
 
 export const metadata: Metadata = {
-  title: '2026 Network Recap',
+  title: '2026 network recap',
 };
 
 /** Extract { handle, recordKey } from a semble.so profile collection URL. */

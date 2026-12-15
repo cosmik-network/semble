@@ -41,7 +41,7 @@ export default function RecapShell(props: Props) {
               <Image src={SembleLogo.src} alt="" h={28} w="auto" />
             </Anchor>
             <Text fw={800} className={classes.title}>
-              2026 Recap
+              2026 recap
             </Text>
           </Group>
 

@@ -178,7 +178,7 @@ export default async function RecapOpenGraph(props: Props) {
       >
         <SembleLogoFull width={170} />
         <span style={{ fontSize: 36, fontWeight: 800, color: ACCENT }}>
-          2026 Recap
+          2026 recap
         </span>
       </div>
       {props.curator ? <Outro curator={props.curator} /> : <Generic />}
