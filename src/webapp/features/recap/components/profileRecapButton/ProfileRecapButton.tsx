@@ -1,7 +1,8 @@
 import { isRecapPromoLive } from '../../lib/recapPromo';
 import { getPromotableRecap } from '../../lib/recapPromo.server';
 import { getRecapHref, getRecapStoryHref } from '../../lib/recapLinks';
-import { RecapGlow, RecapYear } from '../recapBanner/RecapBanner';
+import { RecapYear } from '../recapBanner/RecapBanner';
+import RecapGlow from '../recapGlow/RecapGlow';
 import classes from '../recapBanner/RecapBanner.module.css';
 import RecapCtaButton from '../recapBanner/RecapCtaButton';
 
@@ -28,7 +29,7 @@ export default async function ProfileRecapButton(props: Props) {
       w="fit-content"
       className={classes.pill}
     >
-      <RecapGlow />
+      <RecapGlow variant="pill" />
       <span className={classes.pillLabel}>
         {props.isOwner && 'Your '}
         <RecapYear /> recap

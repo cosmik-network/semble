@@ -1,7 +1,8 @@
+import RecapGlow from '../recapGlow/RecapGlow';
 import classes from './RecapBackground.module.css';
 
 interface Props {
-  /** The lime glow at the page's end as well as its top. */
+  /** The glow at the page's end as well as its top. */
   glowBelow?: boolean;
 }
 
@@ -11,8 +12,8 @@ export default function RecapBackground(props: Props) {
     <div className={classes.root}>
       <div className={classes.day} />
       <div className={classes.night} />
-      <div className={classes.glow} />
-      {props.glowBelow && <div className={classes.glow} data-below />}
+      <RecapGlow variant="page" />
+      {props.glowBelow && <RecapGlow variant="page" below />}
     </div>
   );
 }

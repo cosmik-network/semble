@@ -8,6 +8,7 @@ import {
   getRecapDismissedCookie,
   type RecapPromoPlacement,
 } from '../../lib/recapPromo';
+import RecapGlow from '../recapGlow/RecapGlow';
 import RecapCtaButton from './RecapCtaButton';
 import classes from './RecapBanner.module.css';
 
@@ -24,11 +25,6 @@ interface Props {
 
 export function RecapYear() {
   return <span className={classes.year}>2026</span>;
-}
-
-/** Its parent must be positioned. */
-export function RecapGlow() {
-  return <span aria-hidden className={classes.glow} />;
 }
 
 export default function RecapBanner(props: Props) {
