@@ -1,6 +1,7 @@
 import { ProcessCollectionLinkFirehoseEventUseCase } from '../../application/useCases/ProcessCollectionLinkFirehoseEventUseCase';
 import { InMemoryAtUriResolutionService } from '../../../cards/tests/utils/InMemoryAtUriResolutionService';
 import { UpdateUrlCardAssociationsUseCase } from '../../../cards/application/useCases/commands/UpdateUrlCardAssociationsUseCase';
+import { UpdateAnnotationAssociationsUseCase } from '../../../cards/application/useCases/commands/UpdateAnnotationAssociationsUseCase';
 import { InMemoryCardRepository } from '../../../cards/tests/utils/InMemoryCardRepository';
 import { InMemoryCollectionRepository } from '../../../cards/tests/utils/InMemoryCollectionRepository';
 import { InMemoryConnectionRepository } from '../../../cards/tests/utils/InMemoryConnectionRepository';
@@ -22,6 +23,7 @@ describe('ProcessCollectionLinkFirehoseEventUseCase', () => {
   let useCase: ProcessCollectionLinkFirehoseEventUseCase;
   let atUriResolutionService: InMemoryAtUriResolutionService;
   let updateUrlCardAssociationsUseCase: UpdateUrlCardAssociationsUseCase;
+  let updateAnnotationAssociationsUseCase: UpdateAnnotationAssociationsUseCase;
   let cardRepository: InMemoryCardRepository;
   let collectionRepository: InMemoryCollectionRepository;
   let connectionRepository: InMemoryConnectionRepository;
@@ -67,9 +69,19 @@ describe('ProcessCollectionLinkFirehoseEventUseCase', () => {
       eventPublisher,
     );
 
+    updateAnnotationAssociationsUseCase =
+      new UpdateAnnotationAssociationsUseCase(
+        cardRepository,
+        cardLibraryService,
+        cardCollectionService,
+        eventPublisher,
+      );
+
     useCase = new ProcessCollectionLinkFirehoseEventUseCase(
       atUriResolutionService,
+      cardRepository,
       updateUrlCardAssociationsUseCase,
+      updateAnnotationAssociationsUseCase,
     );
 
     curatorId = CuratorId.create('did:plc:testcurator').unwrap();

@@ -157,3 +157,16 @@
   );
   font-weight: 600;
 }
+
+/* Invisible box over the selected passage that the popover attaches to */
+.anchor {
+  position: absolute;
+  pointer-events: none;
+}
+
+.readerContent ::highlight(reader-annotation) {
+  background-color: light-dark(
+    var(--mantine-color-yellow-2),
+    rgb(255 224 102 / 0.3)
+  );
+}

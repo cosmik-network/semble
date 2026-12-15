@@ -126,6 +126,13 @@ export const getBlueskyProfile = unstable_cache(
   { revalidate: 86400 },
 );
 
+// Client-safe; getBlueskyProfile's unstable_cache only runs on the server
+export const lookupBlueskyProfile = cache(async (actor: string) => {
+  const agent = new AtpAgent({ service: 'https://public.api.bsky.app' });
+  const res = await agent.getProfile({ actor });
+  return res.data;
+});
+
 export const searchBlueskyUsers = cache(
   async (query: string, params?: Params) => {
     const agent = new AtpAgent({ service: 'https://public.api.bsky.app' });

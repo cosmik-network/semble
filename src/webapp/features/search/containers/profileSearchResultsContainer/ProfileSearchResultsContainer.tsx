@@ -35,16 +35,14 @@ function ProfileSearchResults(props: Props) {
 
   return (
     <Stack gap="md">
-      <SearchQueryAlert query={props.query} count={allProfiles.length} />
-
       {error ? (
         <ErrorState message="Could not load profile search results" />
       ) : !isPending && allProfiles.length === 0 ? (
         <Center py="xl">
           <EmptyState
             icon={BiSearch}
-            message="No profiles found"
-            description="Try a different search term"
+            message={`No profiles match “${props.query}”`}
+            description="Check the spelling or try their full handle."
           />
         </Center>
       ) : (

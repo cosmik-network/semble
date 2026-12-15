@@ -13,7 +13,11 @@ import { useDisclosure } from '@mantine/hooks';
 import { ConnectionFilters } from '@/features/connections/components/connectionFilters/ConnectionFilters';
 import DirectionToggle from '@/features/connections/components/connectionFilters/DirectionToggle';
 import { useState } from 'react';
-import { ConnectionType, ConnectionWithSourceAndTarget } from '@semble/types';
+import {
+  ConnectionType,
+  ConnectionWithEndpointsAndCurator,
+} from '@semble/types';
+import { endpointAnchorUrl } from '@/features/connections/lib/connectionEndpoint';
 import EditConnectionModal from '@/features/connections/components/editConnectionModal/EditConnectionModal';
 
 type Direction = 'to' | 'from' | 'all';
@@ -31,12 +35,12 @@ export default function ConnectionsContainer(props: Props) {
     null,
   );
   const [connectionToEdit, setConnectionToEdit] = useState<{
-    connection: ConnectionWithSourceAndTarget['connection'];
+    connection: ConnectionWithEndpointsAndCurator['connection'];
     targetUrl: string;
   } | null>(null);
 
   const handleOpenEditModal = (
-    connection: ConnectionWithSourceAndTarget['connection'],
+    connection: ConnectionWithEndpointsAndCurator['connection'],
     targetUrl: string,
   ) => {
     setConnectionToEdit({ connection, targetUrl });
@@ -162,14 +166,33 @@ export default function ConnectionsContainer(props: Props) {
           >
             <Stack gap="xl" mx={'auto'} maw={600} w={'100%'}>
               {connections.map((connection, index) => {
-                const isForward =
+                // CARD endpoints anchor to their annotation card's URL, which
+                // may be this page
+                const sourceAnchor = endpointAnchorUrl(connection.source);
+                const targetAnchor = endpointAnchorUrl(connection.target);
+                // The connection hangs off a passage on this page rather than
+                // the URL itself: show both endpoints — the passage and what
+                // it connects to — like the profile connections view. Also
+                // covers a passage connected to this page itself.
+                const anchoredViaAnnotation =
+                  (sourceAnchor === props.url && 'card' in connection.source) ||
+                  (targetAnchor === props.url && 'card' in connection.target);
+                let isForward =
                   direction === 'all'
-                    ? connection.source.url === props.url
+                    ? sourceAnchor === props.url
                     : direction === 'to';
+                // A passage on this page connected to the page itself: both
+                // ends anchor here, and the URL side would just re-show this
+                // page's card — treat the annotation side as this page's end
+                if (
+                  direction === 'all' &&
+                  sourceAnchor === props.url &&
+                  targetAnchor === props.url
+                ) {
+                  isForward = 'card' in connection.target;
+                }
                 const connectionDirection = isForward ? 'forward' : 'backward';
-                const targetUrl = isForward
-                  ? connection.target.url
-                  : connection.source.url;
+                const targetUrl = isForward ? targetAnchor : sourceAnchor;
 
                 return (
                   <Box
@@ -182,6 +205,7 @@ export default function ConnectionsContainer(props: Props) {
                     <ConnectionItem
                       connection={connection}
                       direction={connectionDirection}
+                      showBothEndpoints={anchoredViaAnnotation}
                       onEdit={() => {
                         handleOpenEditModal(connection.connection, targetUrl);
                       }}

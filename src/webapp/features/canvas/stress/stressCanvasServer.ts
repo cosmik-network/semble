@@ -16,8 +16,9 @@ export function stressCanvasServer(viewerDid: string): CanvasServer {
         }),
       );
     },
-    searchLibrary: async () => ({ links: [], hasMore: false }),
-    searchEveryone: async () => ({ links: [], hasMore: false }),
+    getAnnotations: async () => [],
+    searchLibrary: async () => ({ results: [], hasMore: false }),
+    searchEveryone: async () => ({ results: [], hasMore: false }),
     async getCollection() {
       throw new Error('The stress board has no collections');
     },

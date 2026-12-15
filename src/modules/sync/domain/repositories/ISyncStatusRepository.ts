@@ -1,9 +1,16 @@
 import { Result } from 'src/shared/core/Result';
 import { SyncStatus } from '../SyncStatus';
 import { DID } from 'src/modules/user/domain/value-objects/DID';
+import { SyncType } from '../value-objects/SyncType';
 
 export interface ISyncStatusRepository {
-  findByCuratorId(curatorId: DID): Promise<Result<SyncStatus | null>>;
-  findAndLockByCuratorId(curatorId: DID): Promise<Result<SyncStatus | null>>;
+  findByCuratorIdAndSyncType(
+    curatorId: DID,
+    syncType: SyncType,
+  ): Promise<Result<SyncStatus | null>>;
+  findAndLockByCuratorIdAndSyncType(
+    curatorId: DID,
+    syncType: SyncType,
+  ): Promise<Result<SyncStatus | null>>;
   save(syncStatus: SyncStatus): Promise<Result<void>>;
 }

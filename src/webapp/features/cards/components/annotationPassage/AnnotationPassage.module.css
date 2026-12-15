@@ -1,0 +1,42 @@
+/* Column-reverse puts the control, which Mantine renders first, under the text */
+.root {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Mantine reserves room below the passage for an absolute control */
+.root[data-has-spoiler] {
+  margin-bottom: 0;
+}
+
+.content {
+  align-self: stretch;
+}
+
+/* A pale wash behind each wrapped line, like a highlight */
+.mark {
+  background: light-dark(
+    var(--mantine-color-yellow-0),
+    rgb(255 224 102 / 0.12)
+  );
+  padding: 1px 3px;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Fades the last visible line while the passage is clamped */
+.root:has(.control[aria-expanded='false']) .content {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 1lh),
+    rgb(0 0 0 / 0.15)
+  );
+}
+
+.control {
+  position: static;
+  font-size: var(--mantine-font-size-sm);
+}

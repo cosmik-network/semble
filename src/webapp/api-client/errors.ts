@@ -4,6 +4,8 @@ export interface ApiErrorResponse {
   message: string;
   code?: string;
   details?: any;
+  /** e.g. PDS_SCOPE_MISSING: the OAuth scope the server demanded */
+  scope?: string;
 }
 
 export class ApiError extends Error {
@@ -12,6 +14,7 @@ export class ApiError extends Error {
     public statusCode: number,
     public code?: string,
     public details?: any,
+    public scope?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -37,6 +40,15 @@ export class NoSessionError extends ApiError {
  */
 export function isUnauthorizedApiError(err: unknown): boolean {
   return err instanceof ApiError && err.statusCode === 401;
+}
+
+/**
+ * Returns true when the error is a 403 ApiError — an authoritative
+ * "not permitted" (e.g. a missing OAuth scope). Retrying is never useful:
+ * only re-authorizing changes the outcome.
+ */
+export function isForbiddenApiError(err: unknown): boolean {
+  return err instanceof ApiError && err.statusCode === 403;
 }
 
 /**

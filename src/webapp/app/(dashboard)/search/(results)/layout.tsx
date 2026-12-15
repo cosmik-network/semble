@@ -1,5 +1,6 @@
 import SearchTabs from '@/features/search/components/searchTabs/SearchTabs';
-import { Box, Container } from '@mantine/core';
+import SearchFilterBar from '@/features/search/components/searchFilterBar/SearchFilterBar';
+import { Box, Container, Stack } from '@mantine/core';
 import type { Metadata } from 'next';
 import { Fragment } from 'react';
 
@@ -29,9 +30,10 @@ export default function Layout(props: Props) {
         </Container>
       </Box>
       <Container p={'xs'} pt={0} size={'sm'}>
-        <Container py={'xs'} px={0} size={'xl'}>
+        <Stack py={'xs'} gap={'lg'}>
+          <SearchFilterBar />
           {props.children}
-        </Container>
+        </Stack>
       </Container>
     </Fragment>
   );

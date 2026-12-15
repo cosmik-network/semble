@@ -78,12 +78,28 @@ export const verifySessionOnClient = cache(
             throw error;
           }
 
-          memo = { at: Date.now(), value: null };
-          if (redirectOnFail) {
-            // Redirect to login only if requested
-            window.location.href = getLoginPathWithRedirect();
+          if (response.status === 401) {
+            // A plain guest: no credentials, nothing to repair. Redirect to
+            // login only when the caller asked for it.
+            memo = { at: Date.now(), value: null };
+            if (redirectOnFail) {
+              window.location.href = getLoginPathWithRedirect();
+            }
+            return null;
           }
-          return null;
+
+          // Anything else (400, 5xx, ...) is a transient failure, not proof
+          // the session is dead: keep the client's auth state and surface it
+          // as an error so the failing action errors without logging the
+          // user out. Returning null here would make DAL callers throw
+          // NoSessionError, which the global handler treats as a logout.
+          const error = new ApiError(
+            `Session check failed with status ${response.status}`,
+            response.status,
+            'SESSION_CHECK_FAILED',
+          );
+          memo = { at: Date.now(), error };
+          throw error;
         }
 
         const { user }: { user: GetProfileResponse } = await response.json();
@@ -106,6 +122,15 @@ export const verifySessionOnClient = cache(
 export const clearSessionMemo = (): void => {
   memo = null;
 };
+
+/**
+ * The user from a recent session check, without firing a new /api/auth/me
+ * round trip. For UI that needs the signed-in user's handle (e.g. the
+ * scope-missing reconnect prompt) but shouldn't trigger requests. Null when
+ * no recent check succeeded.
+ */
+export const getCachedSessionUser = (): GetProfileResponse | null =>
+  memo?.value ?? null;
 
 // One forced logout fans out to every in-flight query that 401s; count it once.
 let forcedLogoutTracked = false;

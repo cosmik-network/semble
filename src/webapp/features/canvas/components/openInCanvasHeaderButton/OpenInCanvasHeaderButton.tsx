@@ -1,31 +1,22 @@
 'use client';
 
-import { ActionIcon, Tooltip } from '@mantine/core';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { TfiBlackboard } from 'react-icons/tfi';
-import { seededCanvasHref } from '../../lib/constants';
+import { getAnnotationPageUrl } from '@/lib/utils/link';
+import OpenInCanvasMenu from '../openInCanvasMenu/OpenInCanvasMenu';
 
-export default function OpenInCanvasHeaderButton() {
+interface Props {
+  // On an annotation's page, which names it by cid rather than ?id=
+  annotationCid?: string;
+}
+
+// Starts a new board from the page, or adds it to a recent one
+export default function OpenInCanvasHeaderButton(props: Props) {
   const searchParams = useSearchParams();
-  const url = searchParams.get('id');
+  const url = props.annotationCid
+    ? getAnnotationPageUrl(props.annotationCid)
+    : searchParams.get('id');
 
   if (!url) return null;
 
-  return (
-    <Tooltip label="Open in canvas" withArrow position="top">
-      <ActionIcon
-        component={Link}
-        href={seededCanvasHref({ url })}
-        prefetch={false}
-        variant="light"
-        color="gray"
-        size={36}
-        radius="xl"
-        aria-label="Open in canvas"
-      >
-        <TfiBlackboard />
-      </ActionIcon>
-    </Tooltip>
-  );
+  return <OpenInCanvasMenu seed={{ url }} />;
 }

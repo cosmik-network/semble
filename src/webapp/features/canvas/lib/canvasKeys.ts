@@ -9,6 +9,8 @@ export const canvasKeys = {
   // all of them, refresh the board's links too
   links: () => [...cardKeys.all(), 'canvas-link'] as const,
   link: (url: string) => [...canvasKeys.links(), url] as const,
+  annotations: (url: string) =>
+    [...cardKeys.all(), 'canvas-annotations', url] as const,
   librarySearch: (query: string) =>
     [...cardKeys.all(), 'canvas-library-search', query] as const,
   // Not under cardKeys: the viewer's own saves barely change it. Nor under

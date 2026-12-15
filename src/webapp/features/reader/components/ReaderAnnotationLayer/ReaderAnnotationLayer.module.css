@@ -1,0 +1,176 @@
+/* Yours (even if others annotated it too) vs only other people's */
+.mine {
+  --stroke: light-dark(#ffe066, rgb(255 224 102 / 0.35));
+  --fill: light-dark(var(--mantine-color-yellow-1), rgb(255 224 102 / 0.18));
+  --tick: light-dark(#e0b000, #ffd43b);
+}
+
+.others {
+  --stroke: light-dark(#bfe4fa, rgb(116 192 252 / 0.35));
+  --fill: light-dark(var(--mantine-color-blue-1), rgb(116 192 252 / 0.18));
+  --tick: light-dark(#74c0fc, #74c0fc);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* A low marker stroke over the bottom of the line */
+.bar {
+  position: absolute;
+  background: linear-gradient(transparent 84%, var(--stroke) 84%);
+}
+
+/* A just-saved stroke sweeps in like a marker, one line after another */
+.bar.fresh {
+  animation: draw 280ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: var(--delay);
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar.fresh {
+    animation-name: fade;
+    animation-delay: 0ms;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A hovered or open stroke keeps its underline over a lighter fill, like a
+   hovered link */
+.bar.solid {
+  background: linear-gradient(transparent 84%, var(--stroke) 84%), var(--fill);
+  border-radius: 4px;
+}
+
+/* How many annotations a merged stroke holds, while it's hovered or open */
+.chip {
+  position: absolute;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--stroke);
+  color: light-dark(#495057, var(--mantine-color-dark-0));
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--mantine-color-body);
+}
+
+/* On the left, clear of the scrollbar */
+.rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 16px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* The hit area is taller and wider than the mark it draws */
+.tick {
+  all: unset;
+  position: absolute;
+  left: 0;
+  width: 16px;
+  height: 12px;
+  margin-top: -4px;
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tick::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 3px;
+  width: 5px;
+  height: 4px;
+  border-radius: 999px;
+  opacity: 0.45;
+  /* Darker than the strokes, so a small mark still stands out */
+  background: var(--tick);
+  transition:
+    width 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Ticks on screen grow to full size; the rest recede, so the rail tracks
+   your place without drawing a scrollbar thumb */
+.tick[data-in-view]::before {
+  width: 12px;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick::before {
+    transition: none;
+  }
+}
+
+.tick:focus-visible::before {
+  width: 14px;
+  opacity: 1;
+  outline: 2px solid var(--mantine-color-blue-filled);
+  outline-offset: 2px;
+}
+
+/* A passage just jumped to from the rail flashes, then settles */
+.bar.flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px;
+  background: var(--stroke);
+  animation: flash 1200ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+@keyframes flash {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A rail tick's preview: a light card, like the reader's other popovers */
+.preview {
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  box-shadow:
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1)),
+    var(--mantine-shadow-md);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rail .tick:hover::before {
+    width: 14px;
+    opacity: 1;
+  }
+}

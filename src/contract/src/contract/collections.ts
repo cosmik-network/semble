@@ -15,6 +15,8 @@ import {
   SearchCollectionsParamsSchema,
   GetCollectionsForUrlParamsSchema,
   GetCollectionsForUrlResponseSchema,
+  GetCollectionsForAnnotationParamsSchema,
+  GetCollectionsForAnnotationResponseSchema,
   GetOpenCollectionsWithContributorParamsSchema,
   GetCollectionFollowersParamsSchema,
   GetCollectionFollowersResponseSchema,
@@ -28,6 +30,7 @@ import {
   CoercedPaginatedCardSortedQuery,
   CoercedPaginatedCollectionSortedQuery,
 } from './shared';
+import { CardTypesParamSchema } from '@semble/types';
 
 const c = initContract();
 
@@ -62,6 +65,18 @@ export const collectionsContract = c.router(
       summary: 'Get collections containing a URL',
       description: 'Returns collections that contain a specific URL.',
     },
+    collectionsForAnnotation: {
+      method: 'GET',
+      path: paths.collectionsForAnnotation,
+      query: CoercedPaginatedCollectionSortedQuery.extend({
+        url: z.string(),
+        exact: z.string(),
+      }),
+      responses: { 200: GetCollectionsForAnnotationResponseSchema },
+      summary: 'Get collections containing an annotation',
+      description:
+        'Returns collections that contain any annotation card matching a passage. Matching is on the URL and the normalized exact text of the TextQuoteSelector.',
+    },
     searchCollections: {
       method: 'GET',
       path: paths.searchCollections,
@@ -81,11 +96,12 @@ export const collectionsContract = c.router(
       query: CoercedPaginatedCardSortedQuery.extend({
         collectionId: z.string(),
         urlType: UrlTypeSchema.optional(),
+        cardTypes: CardTypesParamSchema,
       }),
       responses: { 200: GetCollectionPageResponseSchema },
       summary: 'Get a collection by ID',
       description:
-        'Returns a collection and its cards, paginated, by collection ID.',
+        'Returns a collection and its cards, paginated, by collection ID. Cards of all types (URL and annotation) are returned in the `urlCards` field — the field name predates annotation cards.',
     },
     updateCollection: {
       method: 'POST',
@@ -124,11 +140,12 @@ export const collectionsContract = c.router(
         handle: z.string(),
         recordKey: z.string(),
         urlType: UrlTypeSchema.optional(),
+        cardTypes: CardTypesParamSchema,
       }),
       responses: { 200: GetCollectionPageResponseSchema },
       summary: 'Get a collection by AT URI',
       description:
-        'Returns a collection and its cards, looked up by AT Protocol handle and record key.',
+        'Returns a collection and its cards, looked up by AT Protocol handle and record key. Cards of all types (URL and annotation) are returned in the `urlCards` field — the field name predates annotation cards.',
     },
     openWithContributor: {
       method: 'GET',

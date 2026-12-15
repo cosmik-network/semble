@@ -13,6 +13,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { BiLink, BiPlus, BiSearch } from 'react-icons/bi';
 import { useValue } from 'tldraw';
 import UrlOptionRow from '@/features/cards/components/urlOptionRow/UrlOptionRow';
+import AnnotationOptionRow from '@/features/cards/components/annotationOptionRow/AnnotationOptionRow';
 import CreateCollectionDrawer from '@/features/collections/components/createCollectionDrawer/CreateCollectionDrawer';
 import { UPDATE_OVERLAY_PROPS } from '@/styles/overlays';
 import type { QuickAdd as QuickAddController } from '../../controller/quickAdd';
@@ -223,16 +224,20 @@ export default function QuickAdd(props: Props) {
               </Group>
             </Spotlight.Action>
           )}
-          {linkResults.map((link) => (
+          {linkResults.map((result) => (
             <Spotlight.Action
-              key={link.url}
-              onClick={() => props.quickAdd.place(link.url)}
+              key={result.url}
+              onClick={() => props.quickAdd.place(result.url)}
             >
-              <UrlOptionRow
-                url={link.url}
-                title={link.title}
-                imageUrl={link.imageUrl}
-              />
+              {result.kind === 'annotation' ? (
+                <AnnotationOptionRow annotation={result.annotation} />
+              ) : (
+                <UrlOptionRow
+                  url={result.url}
+                  title={result.metadata.title}
+                  imageUrl={result.metadata.imageUrl}
+                />
+              )}
             </Spotlight.Action>
           ))}
           {collectionResults.map((collection) => (

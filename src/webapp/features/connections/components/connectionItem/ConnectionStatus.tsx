@@ -10,7 +10,7 @@ import {
   Box,
 } from '@mantine/core';
 import RichTextRenderer from '@/components/contentDisplay/richTextRenderer/RichTextRenderer';
-import { ConnectionWithSourceAndTarget, UrlView } from '@semble/types';
+import { ConnectionWithEndpointsAndCurator } from '@semble/types';
 import { getRelativeTime } from '@/lib/utils/time';
 import { sanitizeText } from '@/lib/utils/text';
 import { useAuth } from '@/hooks/useAuth';
@@ -24,12 +24,34 @@ import { CONNECTION_TYPES } from '../../const/connectionTypes';
 import { LinkAvatar, LinkText } from '@/components/link/MantineLink';
 import { isBotAccount } from '@/features/platforms/bluesky/lib/utils/account';
 import BotLabel from '@/features/profile/components/botLabel/BotLabel';
+import type { ConnectionEndpointDisplay } from '../../lib/connectionEndpoint';
 import styles from './ConnectionStatus.module.css';
 
+interface EndpointChipProps {
+  endpoint: ConnectionEndpointDisplay;
+}
+
+// CARD endpoints chip as their annotation's quoted passage
+function EndpointChip(props: EndpointChipProps) {
+  if ('card' in props.endpoint) {
+    const quote = props.endpoint.card.selectors.find(
+      (selector) => selector.type === 'TextQuoteSelector',
+    );
+    return <CardChip url={props.endpoint.card.url} title={quote?.exact} />;
+  }
+  return (
+    <CardChip
+      url={props.endpoint.url}
+      title={props.endpoint.metadata.title}
+      imageUrl={props.endpoint.metadata.imageUrl}
+    />
+  );
+}
+
 interface Props {
-  connection: ConnectionWithSourceAndTarget['connection'];
-  source: UrlView;
-  target: UrlView;
+  connection: ConnectionWithEndpointsAndCurator['connection'];
+  source: ConnectionEndpointDisplay;
+  target: ConnectionEndpointDisplay;
   onEdit?: () => void;
 }
 
@@ -57,17 +79,9 @@ export default function ConnectionStatus(props: Props) {
           </LinkText>
           {isBotAccount(curator) && <BotLabel />}
           <Text>connected</Text>
-          <CardChip
-            url={props.source.url}
-            title={props.source.metadata.title}
-            imageUrl={props.source.metadata.imageUrl}
-          />
+          <EndpointChip endpoint={props.source} />
           <Text>→</Text>
-          <CardChip
-            url={props.target.url}
-            title={props.target.metadata.title}
-            imageUrl={props.target.metadata.imageUrl}
-          />
+          <EndpointChip endpoint={props.target} />
         </Group>
       </Text>
     );

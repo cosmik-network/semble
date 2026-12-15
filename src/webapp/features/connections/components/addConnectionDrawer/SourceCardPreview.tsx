@@ -16,7 +16,7 @@ import { createSembleClient } from '@/services/client.apiClient';
 import { getDomain } from '@/lib/utils/link';
 
 // UrlSearchInput's field height, so swapping to the preview doesn't shift
-const ROW_HEIGHT = 'calc(2.625rem * var(--mantine-scale) + 5px)';
+export const ROW_HEIGHT = 'calc(2.625rem * var(--mantine-scale) + 5px)';
 
 function SourceCardPreviewSkeleton() {
   return (

@@ -1,5 +1,6 @@
 import { ServerCookieAuthService } from '@/services/auth/CookieAuthService.server';
 import { routes, type GetProfileResponse } from '@/api-client/ApiClient';
+import { getApiBaseUrl } from '@/lib/apiBase';
 
 const ENABLE_AUTH_LOGGING = true;
 
@@ -28,8 +29,7 @@ export async function getServerAuthStatus(): Promise<{
     }
 
     // Make direct API call with cookie header for server-side
-    const baseUrl =
-      process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:3000';
+    const baseUrl = getApiBaseUrl();
     const route = routes;
     const response = await fetch(
       `${baseUrl}/api${route.users.myProfile.path}`,

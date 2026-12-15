@@ -4,6 +4,7 @@ import { BiRightArrowAlt } from 'react-icons/bi';
 import ActivityCard from '../activityCard/ActivityCard';
 import ActivityCardSkeleton from '../activityCard/Skeleton.ActivityCard';
 import { Suspense } from 'react';
+import { isUrlCard } from '@semble/types';
 import { unstable_cache } from 'next/cache';
 import { LinkButton } from '@/components/link/MantineLink';
 
@@ -24,6 +25,7 @@ const getRecentActivity = unstable_cache(
       return results
         .filter((result) => result.status === 'fulfilled')
         .flatMap((result) => result.value.cards)
+        .filter(isUrlCard)
         .sort(
           (a, b) =>
             new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),

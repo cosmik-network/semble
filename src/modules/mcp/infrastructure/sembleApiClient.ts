@@ -23,7 +23,14 @@ export class SembleApiClient {
     if (query) {
       for (const [k, v] of Object.entries(query)) {
         if (v === undefined || v === null) continue;
-        url.searchParams.set(k, String(v));
+        // Arrays serialize as repeated params (cardTypes=URL&cardTypes=...),
+        // which the API parses into arrays; comma-joining would arrive as one
+        // opaque value
+        if (Array.isArray(v)) {
+          for (const item of v) url.searchParams.append(k, String(item));
+        } else {
+          url.searchParams.set(k, String(v));
+        }
       }
     }
     return url.toString();

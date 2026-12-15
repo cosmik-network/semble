@@ -4,6 +4,7 @@ import useSimilarCards from '@/features/semble/lib/queries/useSimilarCards';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
 import { Grid, Group, Stack } from '@mantine/core';
 import SimilarUrlCard from '@/features/semble/components/similarUrlCard/SimilarUrlCard';
+import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
 import { BiLink } from 'react-icons/bi';
 import { CardFilters } from '@/features/cards/components/cardFilters/CardFilters';
@@ -38,18 +39,32 @@ interface Props {
 export default function SimilarCardsContainer(props: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const selectedUrlType = searchParams.get('type') as UrlType;
+  const cardTypeParam = searchParams.get('cardType');
+  const cardType =
+    cardTypeParam === 'URL' || cardTypeParam === 'ANNOTATION'
+      ? cardTypeParam
+      : undefined;
+  // Annotations carry no url_type, so the list can't filter them by it
+  const selectedUrlType =
+    cardType === 'ANNOTATION'
+      ? undefined
+      : ((searchParams.get('type') as UrlType | null) ?? undefined);
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } =
-    useSimilarCards({ url: props.url, urlType: selectedUrlType });
+    useSimilarCards({
+      url: props.url,
+      urlType: selectedUrlType,
+      cardType,
+    });
 
-  const allSimilarUrls = data?.pages.flatMap((page) => page.urls ?? []) ?? [];
+  const shownItems = data?.pages.flatMap((page) => page.results ?? []) ?? [];
 
   const { depthVisit } = props;
   const listRef = useRef<HTMLDivElement>(null);
+
   useListDepth({
     containerRef: listRef,
-    itemsLoaded: allSimilarUrls.length,
+    itemsLoaded: shownItems.length,
     pagesLoaded: data?.pages.length ?? 0,
     hasMore: !!hasNextPage,
     urlType: selectedUrlType ?? undefined,
@@ -60,49 +75,88 @@ export default function SimilarCardsContainer(props: Props) {
     <Stack gap={'xs'} align="center">
       <Group justify="space-between" w={'100%'} maw={600}>
         <CardFilters.Root>
-          <CardFilters.ViewToggle />
+          <CardFilters.CardTypeSelect />
           <CardFilters.TypeFilter />
+          <CardFilters.ViewToggle />
         </CardFilters.Root>
       </Group>
       <InfiniteScroll
-        dataLength={allSimilarUrls.length}
+        dataLength={shownItems.length}
         hasMore={!!hasNextPage}
         isInitialLoading={isPending}
         isLoading={isFetchingNextPage}
         loadMore={fetchNextPage}
       >
-        {allSimilarUrls.length === 0 ? (
+        {shownItems.length === 0 ? (
           <EmptyState
-            message={`No similar ${selectedUrlType ? `${selectedUrlType} ` : ''}cards found`}
+            message={[
+              'No similar',
+              selectedUrlType,
+              cardType === 'ANNOTATION'
+                ? 'annotation'
+                : cardType === 'URL'
+                  ? 'link'
+                  : null,
+              'cards found',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             icon={BiLink}
           />
         ) : (
           <Grid ref={listRef} gap="sm" mx={'auto'} maw={600} w={'100%'}>
-            {allSimilarUrls.map((urlView, index) => (
-              <Grid.Col
-                key={urlView.url}
-                data-analytics-position={index + 1}
-                data-analytics-url-type={selectedUrlType ?? undefined}
-                span={12}
-                style={{
-                  contentVisibility: 'auto',
-                  containIntrinsicSize: 'auto 300px',
-                }}
-              >
-                <SimilarUrlCard
-                  urlView={urlView}
-                  semblePageUrl={props.semblePageUrl}
-                  analyticsContext={{
-                    saveSource: CardSaveSource.SIMILAR_CARDS,
-                    activeFilters: {
-                      urlType: selectedUrlType,
-                    },
-                    pagePath: pathname,
-                    listPosition: index + 1,
+            {shownItems.map((item, index) =>
+              item.cardType === 'ANNOTATION' ? (
+                <Grid.Col
+                  key={item.id}
+                  data-analytics-position={index + 1}
+                  span={12}
+                  style={{
+                    contentVisibility: 'auto',
+                    containIntrinsicSize: 'auto 300px',
                   }}
-                />
-              </Grid.Col>
-            ))}
+                >
+                  <AnnotationCard
+                    annotation={item}
+                    linkToAnnotation
+                    showAuthor
+                    showActions
+                    analyticsContext={{
+                      saveSource: CardSaveSource.SIMILAR_CARDS,
+                      activeFilters: {
+                        urlType: selectedUrlType,
+                      },
+                      pagePath: pathname,
+                      listPosition: index + 1,
+                    }}
+                  />
+                </Grid.Col>
+              ) : (
+                <Grid.Col
+                  key={item.url}
+                  data-analytics-position={index + 1}
+                  data-analytics-url-type={selectedUrlType ?? undefined}
+                  span={12}
+                  style={{
+                    contentVisibility: 'auto',
+                    containIntrinsicSize: 'auto 300px',
+                  }}
+                >
+                  <SimilarUrlCard
+                    urlView={item}
+                    semblePageUrl={props.semblePageUrl}
+                    analyticsContext={{
+                      saveSource: CardSaveSource.SIMILAR_CARDS,
+                      activeFilters: {
+                        urlType: selectedUrlType,
+                      },
+                      pagePath: pathname,
+                      listPosition: index + 1,
+                    }}
+                  />
+                </Grid.Col>
+              ),
+            )}
           </Grid>
         )}
       </InfiniteScroll>

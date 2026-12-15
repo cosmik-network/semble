@@ -33,7 +33,12 @@ import {
   type LinkCardShape,
 } from '../shapes/linkCard/LinkCardShapeUtil';
 import type { CanvasStorage, KnownLinks } from '../storage/canvasStorage';
-import { parseCollectionPage } from '@/lib/utils/link';
+import {
+  getAnnotationPageUrl,
+  isAnnotationPage,
+  parseAnnotationPage,
+  parseCollectionPage,
+} from '@/lib/utils/link';
 
 // Whether a refresh reached the server and got an answer. Links that were
 // fresh enough to skip, or whose fetch was dropped for a newer one, aren't
@@ -301,12 +306,16 @@ export function attachLinkCards(deps: LinkCardsDeps, hooks: LinkCardsHooks) {
     if (editor.getIsReadonly() || !text.trim()) return;
     const url = linkKey(text);
     const collection = url && parseCollectionPage(url);
+    const annotation = url && isAnnotationPage(url) && parseAnnotationPage(url);
     if (collection) {
       await hooks.placeCollection(
         collection,
         point ?? editor.getViewportPageBounds().center,
         url,
       );
+    } else if (annotation) {
+      // One name per annotation, so its copies and arrows find each other
+      placeLink(getAnnotationPageUrl(annotation.cid), point);
     } else if (url) placeLink(url, point);
     else placeNote(text, point);
   }

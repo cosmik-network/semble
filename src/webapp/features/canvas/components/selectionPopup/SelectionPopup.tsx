@@ -2,18 +2,25 @@ import { ActionIcon, Tooltip } from '@mantine/core';
 import Link from 'next/link';
 import { FiPlus } from 'react-icons/fi';
 import { IoMdCheckmark } from 'react-icons/io';
-import { LuEye, LuEyeOff } from 'react-icons/lu';
+import { LuEye, LuEyeOff, LuHighlighter } from 'react-icons/lu';
 import { MdOpenInNew } from 'react-icons/md';
 import { TbPlugConnected, TbTopologyStar3 } from 'react-icons/tb';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useEditor, useValue, type Computed, type TLShapeId } from 'tldraw';
-import { getSembleHref } from '@/lib/utils/link';
+import {
+  getAnnotationHref,
+  getSembleHref,
+  isAnnotationPage,
+} from '@/lib/utils/link';
+import { annotationsQuery, type LinkInfo } from '../../server/canvasServer';
 import type { LinkSeed } from '../../controller/linkSeed';
 import type { PopupCard } from '../../controller/popupCard';
 import {
   useMediaRevealed,
   useMediaReveals,
 } from '../../lib/canvasMediaRevealsContext';
+import { useCanvasServer } from '../../lib/canvasServerContext';
 import useCanvasLink from '../../lib/queries/useCanvasLink';
 import { linkCardPreview } from '../../model/linkCards';
 import BoardPopup, {
@@ -85,21 +92,35 @@ function CollectionPopup(props: CollectionPopupProps) {
   );
 }
 
-function SaveButton(props: { saved: boolean; onClick(): void }) {
+function SaveButton(props: {
+  saved: boolean;
+  disabled?: boolean;
+  onClick(): void;
+}) {
   const label = props.saved ? 'Update' : 'Save';
   return (
     <Tooltip label={label} withArrow withinPortal={false}>
-      <ActionIcon {...ICON_PROPS} aria-label={label} onClick={props.onClick}>
+      <ActionIcon
+        {...ICON_PROPS}
+        aria-label={label}
+        disabled={props.disabled}
+        onClick={props.onClick}
+      >
         {props.saved ? <IoMdCheckmark size={16} /> : <FiPlus size={16} />}
       </ActionIcon>
     </Tooltip>
   );
 }
 
-function ConnectButton(props: { onClick(): void }) {
+function ConnectButton(props: { disabled?: boolean; onClick(): void }) {
   return (
     <Tooltip label="Connect" withArrow withinPortal={false}>
-      <ActionIcon {...ICON_PROPS} aria-label="Connect" onClick={props.onClick}>
+      <ActionIcon
+        {...ICON_PROPS}
+        aria-label="Connect"
+        disabled={props.disabled}
+        onClick={props.onClick}
+      >
         <TbPlugConnected size={16} />
       </ActionIcon>
     </Tooltip>
@@ -162,10 +183,10 @@ function LinkPopup(props: PopupProps) {
     // Counted again when the link's connections refresh
     [props.linkSeed, props.card.id, link],
   );
-  const hasRings = useValue(
-    'has rings',
-    () => props.linkSeed.ringsOf(props.card.id) !== null,
-    [props.linkSeed, props.card.id],
+  const placedSome = useValue(
+    'placed some connected links',
+    () => unplaced < props.linkSeed.connectedCount(props.card.id),
+    [props.linkSeed, props.card.id, unplaced, link],
   );
   const [placingMore, setPlacingMore] = useState(false);
   if (!position) return null;
@@ -178,17 +199,23 @@ function LinkPopup(props: PopupProps) {
       setPlacingMore(false);
     }
   };
-  const placeMoreLabel = hasRings
+  const placeMoreLabel = placedSome
     ? `Place more connected links (${unplaced} left)`
     : `Place connected links (${unplaced})`;
 
   const open = (kind: CardModalKind) => () =>
     props.onOpen(kind, props.card.url);
+  // Its modals need the annotation itself
+  const loading = isAnnotationPage(props.card.url) && !link?.annotation;
 
   return (
     <BoardPopup position={position}>
-      <SaveButton saved={!!link?.saved} onClick={open('save')} />
-      <ConnectButton onClick={open('connect')} />
+      <SaveButton
+        saved={!!link?.saved}
+        disabled={loading}
+        onClick={open('save')}
+      />
+      <ConnectButton disabled={loading} onClick={open('connect')} />
       <MediaButton cardId={props.card.id} link={link} />
       {unplaced > 0 && (
         <Tooltip label={placeMoreLabel} withArrow withinPortal={false}>
@@ -202,7 +229,56 @@ function LinkPopup(props: PopupProps) {
           </ActionIcon>
         </Tooltip>
       )}
-      <OpenPageButton href={getSembleHref(props.card.url)} />
+      {!isAnnotationPage(props.card.url) && (
+        <AnnotationsButton card={props.card} linkSeed={props.linkSeed} />
+      )}
+      <OpenPageButton href={pageHref(props.card.url, link)} />
     </BoardPopup>
   );
 }
+
+function AnnotationsButton(props: { card: PopupCard; linkSeed: LinkSeed }) {
+  const server = useCanvasServer();
+  const { data: annotations } = useQuery(
+    annotationsQuery(server, props.card.url),
+  );
+  const unplaced = useValue(
+    'unplaced annotations',
+    () => props.linkSeed.notOnBoard(annotations ?? []).length,
+    [props.linkSeed, annotations],
+  );
+  const [placing, setPlacing] = useState(false);
+  if (unplaced === 0) return null;
+
+  const place = async () => {
+    setPlacing(true);
+    try {
+      await props.linkSeed.placeAnnotations(props.card.id);
+    } finally {
+      setPlacing(false);
+    }
+  };
+  const label =
+    unplaced < (annotations?.length ?? 0)
+      ? `Place more annotations (${unplaced} left)`
+      : `Place annotations (${unplaced})`;
+
+  return (
+    <Tooltip label={label} withArrow withinPortal={false}>
+      <ActionIcon
+        {...ICON_PROPS}
+        aria-label={label}
+        loading={placing}
+        onClick={place}
+      >
+        <LuHighlighter size={16} />
+      </ActionIcon>
+    </Tooltip>
+  );
+}
+
+// An annotation's page is on Semble already
+export const pageHref = (url: string, link: LinkInfo | undefined) =>
+  link?.annotation
+    ? getAnnotationHref(link.annotation.cid)
+    : getSembleHref(url);

@@ -22,6 +22,7 @@ interface SearchParams {
   sortOrder?: SortOrder;
   searchText?: string;
   urlType?: UrlType;
+  cardTypes?: ('URL' | 'ANNOTATION')[];
   handleOrDid?: string;
   accessType?: CollectionAccessType;
   identifier?: string;
@@ -41,6 +42,32 @@ export const getCollectionsForUrl = cache(
     // Temp fix: filter out collections without uri
     // CollectionCard does getRecordKey(collection.uri!!), so an entry without
     // a uri would render a broken link.
+    return {
+      ...response,
+      collections: response.collections.filter(
+        (collection) => collection.uri !== undefined,
+      ),
+    };
+  },
+);
+
+export const getCollectionsForAnnotation = cache(
+  async (
+    url: string,
+    exact: string,
+    params?: PageParams & { sortOrder?: SortOrder },
+  ) => {
+    const client = createSembleClient();
+    const response = await client.getCollectionsForAnnotation({
+      url,
+      exact,
+      page: params?.page,
+      limit: params?.limit,
+      sortBy: params?.collectionSortBy,
+      sortOrder: params?.sortOrder,
+    });
+
+    // Temp fix: filter out collections without uri (see getCollectionsForUrl)
     return {
       ...response,
       collections: response.collections.filter(
@@ -183,11 +210,15 @@ export const updateCollection = cache(
 );
 
 export const getCollectionPage = cache(
-  async (collectionId: string, params?: PageParams) => {
+  async (
+    collectionId: string,
+    params?: PageParams & Pick<SearchParams, 'cardTypes'>,
+  ) => {
     const client = createSembleClient();
     const response = await client.getCollectionPage(collectionId, {
       page: params?.page,
       limit: params?.limit,
+      cardTypes: params?.cardTypes,
     });
 
     return response;
@@ -213,6 +244,7 @@ export const getCollectionPageByAtUri = cache(
       sortBy: params?.cardSortBy,
       sortOrder: params?.sortOrder,
       urlType: params?.urlType,
+      cardTypes: params?.cardTypes,
     });
 
     return response;

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createConnection } from '../dal';
 import { ConnectionType } from '@semble/types';
+import { ConnectionEndpoint } from '../connectionEndpoint';
 import { invalidateAfterConnectionCreated } from '../connectionInvalidation';
 import posthog from 'posthog-js';
 import { ConnectionCreatedEventProperties } from '@/features/analytics/types';
@@ -11,8 +12,8 @@ export default function useCreateConnection() {
 
   const mutation = useMutation({
     mutationFn: (params: {
-      sourceUrl: string;
-      targetUrl: string;
+      source: ConnectionEndpoint;
+      target: ConnectionEndpoint;
       connectionType?: ConnectionType;
       note?: string;
       analytics?: ConnectionCreatedEventProperties;
@@ -31,7 +32,10 @@ export default function useCreateConnection() {
       ) {
         posthog.capture('connection_created', variables.analytics);
       }
-      invalidateAfterConnectionCreated(queryClient, variables);
+      invalidateAfterConnectionCreated(queryClient, {
+        source: variables.source,
+        target: variables.target,
+      });
     },
   });
 

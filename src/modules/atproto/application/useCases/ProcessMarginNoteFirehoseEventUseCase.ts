@@ -5,23 +5,56 @@ import { IAtUriResolutionService } from '../../../cards/domain/services/IAtUriRe
 import { PublishedRecordId } from '../../../cards/domain/value-objects/PublishedRecordId';
 import { ATUri } from '../../domain/ATUri';
 import { AddUrlToLibraryUseCase } from '../../../cards/application/useCases/commands/AddUrlToLibraryUseCase';
+import {
+  AddAnnotationToLibraryUseCase,
+  AnnotationSelectorDTO,
+} from '../../../cards/application/useCases/commands/AddAnnotationToLibraryUseCase';
+import {
+  UpdateAnnotationAssociationsUseCase,
+  OperationContext,
+} from '../../../cards/application/useCases/commands/UpdateAnnotationAssociationsUseCase';
 import { RemoveCardFromLibraryUseCase } from '../../../cards/application/useCases/commands/RemoveCardFromLibraryUseCase';
+import { SelectorTypeEnum } from '../../../cards/domain/value-objects/selectors/SelectorType';
 
-// Margin Note Record type definition
+// Margin Note Record type definition. The $type is environment-dependent:
+// at.margin.note in prod, network.cosmik.{env}.annotation for our own
+// dev/local writes — the record shape is identical.
+interface MarginNoteSelector {
+  type?: string;
+  exact?: string;
+  prefix?: string;
+  suffix?: string;
+  refinedBy?: MarginNoteSelector;
+  [k: string]: unknown;
+}
+
 interface MarginNoteTarget {
   title?: string;
   source: string;
   sourceHash?: string;
+  selector?: MarginNoteSelector;
+  [k: string]: unknown;
+}
+
+interface MarginNoteBody {
+  value?: string;
+  format?: string;
   [k: string]: unknown;
 }
 
 interface MarginNoteRecord {
-  $type: 'at.margin.note';
+  $type: string;
   target: MarginNoteTarget;
   createdAt: string;
+  modifiedAt?: string;
   motivation?: string;
+  body?: MarginNoteBody;
   [k: string]: unknown;
 }
+
+// Motivations that represent an annotation anchored to a text selection.
+// Our own publisher writes 'commenting' (note present) or 'highlighting'.
+const ANNOTATION_MOTIVATIONS = new Set(['highlighting', 'commenting']);
 
 export interface ProcessMarginNoteFirehoseEventDTO {
   atUri: string;
@@ -39,6 +72,8 @@ export class ProcessMarginNoteFirehoseEventUseCase implements UseCase<
   constructor(
     private atUriResolutionService: IAtUriResolutionService,
     private addUrlToLibraryUseCase: AddUrlToLibraryUseCase,
+    private addAnnotationToLibraryUseCase: AddAnnotationToLibraryUseCase,
+    private updateAnnotationAssociationsUseCase: UpdateAnnotationAssociationsUseCase,
     private removeCardFromLibraryUseCase: RemoveCardFromLibraryUseCase,
   ) {}
 
@@ -56,7 +91,14 @@ export class ProcessMarginNoteFirehoseEventUseCase implements UseCase<
         case 'create':
           return await this.handleNoteCreate(request);
         case 'update':
-          // Margin notes don't support updates for now
+          // Annotation note edits mirror through the update path; bookmark
+          // updates (and anything else) stay ignored
+          if (
+            request.record &&
+            ANNOTATION_MOTIVATIONS.has(request.record.motivation ?? '')
+          ) {
+            return await this.handleAnnotationUpdate(request);
+          }
           if (ENABLE_FIREHOSE_LOGGING) {
             console.log(
               `[FirehoseWorker] Ignoring Margin note update: ${request.atUri}`,
@@ -85,11 +127,16 @@ export class ProcessMarginNoteFirehoseEventUseCase implements UseCase<
       return ok(undefined);
     }
 
-    // Only process notes with 'bookmarking' motivation
+    // Route by motivation: 'bookmarking' mirrors as a URL library card,
+    // annotation motivations mirror as annotation cards
+    if (ANNOTATION_MOTIVATIONS.has(request.record.motivation ?? '')) {
+      return await this.handleAnnotationCreate(request);
+    }
+
     if (request.record.motivation !== 'bookmarking') {
       if (ENABLE_FIREHOSE_LOGGING) {
         console.log(
-          `[FirehoseWorker] Skipping Margin note with motivation '${request.record.motivation}' (only processing 'bookmarking'): ${request.atUri}`,
+          `[FirehoseWorker] Skipping Margin note with motivation '${request.record.motivation}' (only processing 'bookmarking' and annotation motivations): ${request.atUri}`,
         );
       }
       return ok(undefined);
@@ -160,6 +207,223 @@ export class ProcessMarginNoteFirehoseEventUseCase implements UseCase<
       }
       return ok(undefined); // Don't fail the firehose processing
     }
+  }
+
+  private async handleAnnotationCreate(
+    request: ProcessMarginNoteFirehoseEventDTO,
+  ): Promise<Result<void>> {
+    if (!request.record || !request.cid) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.warn(
+          `[FirehoseWorker] Margin note create event missing record or cid, skipping: ${request.atUri}`,
+        );
+      }
+      return ok(undefined);
+    }
+
+    try {
+      // Parse AT URI to extract curator DID
+      const atUriResult = ATUri.create(request.atUri);
+      if (atUriResult.isErr()) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] Invalid AT URI format: ${request.atUri} - ${atUriResult.error.message}`,
+          );
+        }
+        return ok(undefined);
+      }
+      const curatorDid = atUriResult.value.did.value;
+
+      // Unlike URL cards (one per user+URL), a user can have many annotations
+      // on the same URL, so dedup must key on the record itself. If a card
+      // already exists for this AT URI it's either our own app's write echoed
+      // back through the firehose or an already-processed event — skip both.
+      const existingCardIdResult =
+        await this.atUriResolutionService.resolveCardId(request.atUri);
+      if (existingCardIdResult.isOk() && existingCardIdResult.value) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.log(
+            `[FirehoseWorker] Margin note already mirrored as card ${existingCardIdResult.value.getStringValue()}, skipping - user: ${curatorDid}, uri: ${request.atUri}`,
+          );
+        }
+        return ok(undefined);
+      }
+
+      const url = request.record.target.source;
+      if (!url) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] Margin note missing target source URL - user: ${curatorDid}, uri: ${request.atUri}`,
+          );
+        }
+        return ok(undefined);
+      }
+
+      const selectors = this.extractTextQuoteSelectors(
+        request.record.target.selector,
+      );
+      if (selectors.length === 0) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] Margin note has no TextQuoteSelector to anchor on, skipping - user: ${curatorDid}, uri: ${request.atUri}`,
+          );
+        }
+        return ok(undefined);
+      }
+
+      const timestamp = new Date(request.record.createdAt);
+
+      const publishedRecordId = PublishedRecordId.create({
+        uri: request.atUri,
+        cid: request.cid!,
+      });
+
+      const result = await this.addAnnotationToLibraryUseCase.execute({
+        url: url,
+        selectors: selectors,
+        note: request.record.body?.value,
+        curatorId: curatorDid,
+        publishedRecordId: publishedRecordId,
+        timestamp: timestamp,
+      });
+
+      if (result.isErr()) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] Failed to add Margin note annotation to library - user: ${curatorDid}, uri: ${request.atUri}, error: ${result.error.message}`,
+          );
+        }
+        return ok(undefined);
+      }
+
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.log(
+          `[FirehoseWorker] Successfully created annotation card - user: ${curatorDid}, cardId: ${result.value.annotationCardId}, uri: ${request.atUri}`,
+        );
+      }
+
+      return ok(undefined);
+    } catch (error) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.error(
+          `[FirehoseWorker] Error processing Margin note annotation create event - uri: ${request.atUri}, error: ${error}`,
+        );
+      }
+      return ok(undefined); // Don't fail the firehose processing
+    }
+  }
+
+  // Collects TextQuoteSelectors from the selector chain (a selector may be
+  // refined by further selectors, e.g. a FragmentSelector refining a quote).
+  // Non-quote selectors can't anchor an annotation card in our domain model,
+  // so they're dropped. Capped at the domain's MAX_SELECTORS.
+  // The only update we mirror is an edit to the annotation's note — selector
+  // changes are not applied. A body that is absent/empty clears the note,
+  // which also covers a motivation flip between 'commenting' and
+  // 'highlighting' since note presence is the only difference.
+  private async handleAnnotationUpdate(
+    request: ProcessMarginNoteFirehoseEventDTO,
+  ): Promise<Result<void>> {
+    if (!request.record || !request.cid) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.warn(
+          `[FirehoseWorker] Margin note update event missing record or cid, skipping: ${request.atUri}`,
+        );
+      }
+      return ok(undefined);
+    }
+
+    try {
+      // Parse AT URI to extract curator DID
+      const atUriResult = ATUri.create(request.atUri);
+      if (atUriResult.isErr()) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] Invalid AT URI format: ${request.atUri} - ${atUriResult.error.message}`,
+          );
+        }
+        return ok(undefined);
+      }
+      const curatorDid = atUriResult.value.did.value;
+
+      // Updates can only apply to an already-mirrored annotation card —
+      // for our own app's edits this is the local card and the write is
+      // idempotent (the record carries the same note we already stored)
+      const cardIdResult = await this.atUriResolutionService.resolveCardId(
+        request.atUri,
+      );
+      if (cardIdResult.isErr() || !cardIdResult.value) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] No card found for Margin note update, skipping - user: ${curatorDid}, uri: ${request.atUri}`,
+          );
+        }
+        return ok(undefined);
+      }
+
+      const timestamp = new Date(
+        request.record.modifiedAt ?? request.record.createdAt,
+      );
+
+      const publishedRecordId = PublishedRecordId.create({
+        uri: request.atUri,
+        cid: request.cid,
+      });
+
+      const result = await this.updateAnnotationAssociationsUseCase.execute({
+        cardId: cardIdResult.value.getStringValue(),
+        curatorId: curatorDid,
+        note: request.record.body?.value ?? '',
+        context: OperationContext.FIREHOSE_EVENT,
+        publishedRecordIds: {
+          annotationCard: publishedRecordId,
+        },
+        timestamp: timestamp,
+      });
+
+      if (result.isErr()) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] Failed to update annotation note - user: ${curatorDid}, cardId: ${cardIdResult.value.getStringValue()}, uri: ${request.atUri}, error: ${result.error.message}`,
+          );
+        }
+        return ok(undefined);
+      }
+
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.log(
+          `[FirehoseWorker] Successfully updated annotation note - user: ${curatorDid}, cardId: ${result.value.annotationCardId}, uri: ${request.atUri}`,
+        );
+      }
+
+      return ok(undefined);
+    } catch (error) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.error(
+          `[FirehoseWorker] Error processing Margin note update event - uri: ${request.atUri}, error: ${error}`,
+        );
+      }
+      return ok(undefined); // Don't fail the firehose processing
+    }
+  }
+
+  private extractTextQuoteSelectors(
+    selector: MarginNoteSelector | undefined,
+  ): AnnotationSelectorDTO[] {
+    const selectors: AnnotationSelectorDTO[] = [];
+    let current = selector;
+    while (current && selectors.length < 4) {
+      if (current.type === 'TextQuoteSelector' && current.exact) {
+        selectors.push({
+          type: SelectorTypeEnum.TEXT_QUOTE,
+          exact: current.exact,
+          prefix: current.prefix,
+          suffix: current.suffix,
+        });
+      }
+      current = current.refinedBy;
+    }
+    return selectors;
   }
 
   private async handleNoteDelete(

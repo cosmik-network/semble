@@ -48,7 +48,12 @@ export default function ExploreCardsSearchContent(props: Props) {
   }
 
   const allUrls = dedupeUrlViews(
-    data?.pages.flatMap((page) => page.urls ?? []) ?? [],
+    data?.pages.flatMap((page) =>
+      (page.results ?? []).filter(
+        (result): result is Extract<typeof result, { cardType: 'URL' }> =>
+          result.cardType === 'URL',
+      ),
+    ) ?? [],
   );
 
   if (allUrls.length === 0) {

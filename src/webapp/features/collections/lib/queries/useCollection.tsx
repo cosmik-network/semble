@@ -10,6 +10,8 @@ interface Props {
   sortBy?: CardSortField;
   sortOrder?: SortOrder;
   urlType?: UrlType;
+  /** Card types to include — defaults to URL only (backend default) */
+  cardTypes?: ('URL' | 'ANNOTATION')[];
 }
 
 export default function useCollection(props: Props) {
@@ -21,7 +23,9 @@ export default function useCollection(props: Props) {
       props.limit,
       props.sortBy,
       props.sortOrder,
+      undefined,
       props.urlType,
+      props.cardTypes,
     ),
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
@@ -34,6 +38,7 @@ export default function useCollection(props: Props) {
           cardSortBy: props.sortBy,
           sortOrder: props.sortOrder,
           urlType: props.urlType,
+          cardTypes: props.cardTypes,
         },
       }),
     getNextPageParam: (lastPage) => {

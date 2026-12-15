@@ -29,6 +29,7 @@ import { useMediaRevealed } from '../../lib/canvasMediaRevealsContext';
 import useCanvasLink from '../../lib/queries/useCanvasLink';
 import EdgeDots from '../edgeDots/EdgeDots';
 import ExportLineClamp from '../exportLineClamp/ExportLineClamp';
+import AnnotationCardContent from './AnnotationCardContent';
 import LinkCardPreviewContent from './LinkCardPreviewContent';
 
 interface Props {
@@ -83,9 +84,20 @@ export default function LinkCardFace(props: Props) {
             {!full ? (
               <TitleOnly
                 level={level}
-                title={link?.metadata.title || getDomain(props.url)}
+                title={
+                  (preview.kind === 'annotation' && preview.quote) ||
+                  link?.metadata.title ||
+                  getDomain(link?.annotation ? link.metadata.url : props.url)
+                }
               />
-            ) : link && preview.kind !== 'plain' ? (
+            ) : link && preview.kind === 'annotation' ? (
+              <AnnotationCardContent
+                metadata={link.metadata}
+                quote={preview.quote}
+              />
+            ) : link &&
+              preview.kind !== 'plain' &&
+              preview.kind !== 'annotation' ? (
               <LinkCardPreviewContent
                 metadata={link.metadata}
                 preview={preview}

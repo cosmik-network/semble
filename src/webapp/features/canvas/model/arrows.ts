@@ -1,5 +1,9 @@
 import type { ConnectionType } from '@semble/types';
-import { parseCollectionPage } from '@/lib/utils/link';
+import {
+  isAnnotationPage,
+  parseAnnotationPage,
+  parseCollectionPage,
+} from '@/lib/utils/link';
 import type { ConnectionNote, LinkConnection } from '../server/canvasServer';
 import { linkKey } from './linkCards';
 
@@ -53,10 +57,14 @@ export const isArrowKey = (key: string) => key.startsWith(ARROW_KEY_PREFIX);
 
 // As the server lists a URL's connections
 const fetchKey = (url: string) => linkKey(url) ?? url;
-// Which ends a connection's URL joins. A collection's page matches on any host.
-function endKey(url: string) {
-  const page = parseCollectionPage(url);
-  return page ? `collection:${page.handle}/${page.rkey}` : fetchKey(url);
+// Which ends a connection's URL joins. A collection's page matches on any
+// host; an annotation's only on Semble's, as the canvas names it there.
+export function endKey(url: string) {
+  const collection = parseCollectionPage(url);
+  if (collection) return `collection:${collection.handle}/${collection.rkey}`;
+  const annotation = isAnnotationPage(url) && parseAnnotationPage(url);
+  if (annotation) return `annotation:${annotation.cid}`;
+  return fetchKey(url);
 }
 
 // Each connection every fetched end lists, as the most recently fetched end
@@ -107,10 +115,17 @@ export function reconcileArrows(input: ArrowsInput): BoardArrowSpec[] {
     ...input.pending.filter(({ id }) => !listed.has(id)),
   ];
 
+  // An annotation not on the board is drawn on its page
+  const endOf = (url: string, page: string | undefined) => {
+    const key = endKey(url);
+    if (ends.has(key) || !page) return key;
+    return endKey(page);
+  };
+
   const arrows: BoardArrowSpec[] = [];
   for (const connection of shown) {
-    const source = endKey(connection.sourceUrl);
-    const target = endKey(connection.targetUrl);
+    const source = endOf(connection.sourceUrl, connection.sourcePage);
+    const target = endOf(connection.targetUrl, connection.targetPage);
     if (source === target) continue;
     for (const fromEnd of ends.get(source) ?? []) {
       for (const toEnd of ends.get(target) ?? []) {

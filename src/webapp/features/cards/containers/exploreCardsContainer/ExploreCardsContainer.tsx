@@ -34,8 +34,8 @@ export default function ExploreCardsContainer() {
                 ranks its own results, so a sort control over the recommended
                 list would quietly do nothing. */}
             <CardFilters.Root value={filters} onChange={setFilters}>
-              {search.isSearching && <CardFilters.SortSelect />}
               <CardFilters.TypeFilter />
+              {search.isSearching && <CardFilters.SortSelect />}
               <CardFilters.ViewToggle />
             </CardFilters.Root>
 

@@ -24,7 +24,7 @@ interface Props {
 }
 
 export default function CanvasCard(props: Props) {
-  const linkCount = props.canvas.linkCount;
+  const cardCount = props.canvas.linkCount;
 
   return (
     <Card withBorder radius={'lg'} p={'sm'} className={styles.root} h={'100%'}>
@@ -71,7 +71,7 @@ export default function CanvasCard(props: Props) {
                 </Group>
               )}
               <Text c="gray" fz="sm" lineClamp={1}>
-                {linkCount} {linkCount === 1 ? 'link' : 'links'}
+                {cardCount} {cardCount === 1 ? 'card' : 'cards'}
                 {' · '}
                 {getRelativeTime(props.canvas.updatedAt)}
               </Text>

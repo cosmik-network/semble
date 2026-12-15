@@ -9,6 +9,7 @@ export interface CanvasRecord {
   ownerDid: string;
   name: string;
   tldrawVersion: string;
+  // Distinct links and annotations; named before boards held annotations
   linkCount: number;
   // When a view-only link was last made. Missing from records saved before
   // sharing existed, and null while the board is unshared.

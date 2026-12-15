@@ -30,3 +30,14 @@ export const abbreviateNumber = (num: number): string => {
 
   return (num / 1_000_000_000).toFixed(1).replace(/\.0$/, '') + 'B';
 };
+
+// Cut by grapheme, so an emoji is never cut in half
+export const excerpt = (text: string, maxLength = 80) => {
+  const chars = Array.from(
+    new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text),
+    (s) => s.segment,
+  );
+  return chars.length > maxLength
+    ? `${chars.slice(0, maxLength).join('').trimEnd()}…`
+    : text;
+};

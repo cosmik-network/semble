@@ -20,7 +20,6 @@ export default async function Image(props: Props) {
     const { record, author, thumbnail } = await loadSharedCanvas(token);
     return await CanvasOpenGraph({
       name: record.name,
-      linkCount: record.linkCount,
       author: author
         ? {
             name: author.name,
@@ -34,7 +33,6 @@ export default async function Image(props: Props) {
     // A bad or revoked token still renders a card
     return await CanvasOpenGraph({
       name: 'Canvas',
-      linkCount: 0,
       author: null,
       thumbnail: null,
     });

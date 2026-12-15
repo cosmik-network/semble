@@ -2,10 +2,12 @@ import { InitiateOAuthSignInController } from '../../../../modules/user/infrastr
 import { CompleteOAuthSignInController } from '../../../../modules/user/infrastructure/http/controllers/CompleteOAuthSignInController';
 import { RefreshAccessTokenController } from '../../../../modules/user/infrastructure/http/controllers/RefreshAccessTokenController';
 import { AddUrlToLibraryController } from '../../../../modules/cards/infrastructure/http/controllers/AddUrlToLibraryController';
+import { AddAnnotationToLibraryController } from '../../../../modules/cards/infrastructure/http/controllers/AddAnnotationToLibraryController';
 import { AddCardToLibraryController } from '../../../../modules/cards/infrastructure/http/controllers/AddCardToLibraryController';
 import { AddCardToCollectionController } from '../../../../modules/cards/infrastructure/http/controllers/AddCardToCollectionController';
 import { UpdateNoteCardController } from '../../../../modules/cards/infrastructure/http/controllers/UpdateNoteCardController';
 import { UpdateUrlCardAssociationsController } from '../../../../modules/cards/infrastructure/http/controllers/UpdateUrlCardAssociationsController';
+import { UpdateAnnotationAssociationsController } from '../../../../modules/cards/infrastructure/http/controllers/UpdateAnnotationAssociationsController';
 import { RemoveCardFromLibraryController } from '../../../../modules/cards/infrastructure/http/controllers/RemoveCardFromLibraryController';
 import { RemoveCardFromCollectionController } from '../../../../modules/cards/infrastructure/http/controllers/RemoveCardFromCollectionController';
 import { GetUrlMetadataController } from '../../../../modules/cards/infrastructure/http/controllers/GetUrlMetadataController';
@@ -23,7 +25,7 @@ import { GetGlobalFeedController } from '../../../../modules/feeds/infrastructur
 import { GetGemActivityFeedController } from '../../../../modules/feeds/infrastructure/http/controllers/GetGemActivityFeedController';
 import { GetFollowingFeedController } from '../../../../modules/feeds/infrastructure/http/controllers/GetFollowingFeedController';
 import { GetBskyFollowingFeedController } from '../../../../modules/feeds/infrastructure/http/controllers/GetBskyFollowingFeedController';
-import { GetSimilarUrlsForUrlController } from '../../../../modules/search/infrastructure/http/controllers/GetSimilarUrlsForUrlController';
+import { GetSimilarCardsForUrlController } from '../../../../modules/search/infrastructure/http/controllers/GetSimilarCardsForUrlController';
 import { SemanticSearchUrlsController } from '../../../../modules/search/infrastructure/http/controllers/SemanticSearchUrlsController';
 import { RecommendedCardsController } from '../../../../modules/search/infrastructure/http/controllers/RecommendedCardsController';
 import { RecommendedUsersController } from '../../../../modules/user/infrastructure/http/controllers/RecommendedUsersController';
@@ -51,10 +53,16 @@ import { GetTaggedItemsController } from 'src/modules/cards/infrastructure/http/
 import { GetOpenCollectionsWithContributorController } from 'src/modules/cards/infrastructure/http/controllers/GetOpenCollectionsWithContributorController';
 import { GetCollectionPageByAtUriController } from 'src/modules/cards/infrastructure/http/controllers/GetCollectionPageByAtUriController';
 import { GetUrlStatusForMyLibraryController } from '../../../../modules/cards/infrastructure/http/controllers/GetUrlStatusForMyLibraryController';
+import { GetAnnotationStatusForMyLibraryController } from '../../../../modules/cards/infrastructure/http/controllers/GetAnnotationStatusForMyLibraryController';
 import { GetLibrariesForUrlController } from '../../../../modules/cards/infrastructure/http/controllers/GetLibrariesForUrlController';
 import { GetRecommendedCollectionsForUrlController } from '../../../../modules/cards/infrastructure/http/controllers/GetRecommendedCollectionsForUrlController';
 import { GetCollectionsForUrlController } from '../../../../modules/cards/infrastructure/http/controllers/GetCollectionsForUrlController';
 import { GetNoteCardsForUrlController } from '../../../../modules/cards/infrastructure/http/controllers/GetNoteCardsForUrlController';
+import { GetAnnotationController } from '../../../../modules/cards/infrastructure/http/controllers/GetAnnotationController';
+import { GetAnnotationsForUrlController } from '../../../../modules/cards/infrastructure/http/controllers/GetAnnotationsForUrlController';
+import { GetNotesForAnnotationController } from '../../../../modules/cards/infrastructure/http/controllers/GetNotesForAnnotationController';
+import { GetLibrariesForAnnotationController } from '../../../../modules/cards/infrastructure/http/controllers/GetLibrariesForAnnotationController';
+import { GetCollectionsForAnnotationController } from '../../../../modules/cards/infrastructure/http/controllers/GetCollectionsForAnnotationController';
 import { GetMyNotificationsController } from '../../../../modules/notifications/infrastructure/http/controllers/GetMyNotificationsController';
 import { GetUnreadNotificationCountController } from '../../../../modules/notifications/infrastructure/http/controllers/GetUnreadNotificationCountController';
 import { MarkNotificationsAsReadController } from '../../../../modules/notifications/infrastructure/http/controllers/MarkNotificationsAsReadController';
@@ -83,6 +91,7 @@ import { UpdateConnectionController } from '../../../../modules/cards/infrastruc
 import { DeleteConnectionController } from '../../../../modules/cards/infrastructure/http/controllers/DeleteConnectionController';
 import { GetConnectionsController } from '../../../../modules/cards/infrastructure/http/controllers/GetConnectionsController';
 import { GetConnectionsForUrlController } from '../../../../modules/cards/infrastructure/http/controllers/GetConnectionsForUrlController';
+import { GetConnectionsForAnnotationController } from '../../../../modules/cards/infrastructure/http/controllers/GetConnectionsForAnnotationController';
 import { SearchUrlsController } from '../../../../modules/cards/infrastructure/http/controllers/SearchUrlsController';
 import { GetGraphDataController } from '../../../../modules/cards/infrastructure/http/controllers/GetGraphDataController';
 import { GetUserGraphDataController } from '../../../../modules/cards/infrastructure/http/controllers/GetUserGraphDataController';
@@ -124,10 +133,12 @@ export interface Controllers {
   getUserStatsController: GetUserStatsController;
   // Card controllers
   addUrlToLibraryController: AddUrlToLibraryController;
+  addAnnotationToLibraryController: AddAnnotationToLibraryController;
   addCardToLibraryController: AddCardToLibraryController;
   addCardToCollectionController: AddCardToCollectionController;
   updateNoteCardController: UpdateNoteCardController;
   updateUrlCardAssociationsController: UpdateUrlCardAssociationsController;
+  updateAnnotationAssociationsController: UpdateAnnotationAssociationsController;
   removeCardFromLibraryController: RemoveCardFromLibraryController;
   removeCardFromCollectionController: RemoveCardFromCollectionController;
   getUrlMetadataController: GetUrlMetadataController;
@@ -148,10 +159,16 @@ export interface Controllers {
   getTaggedItemsController: GetTaggedItemsController;
   getOpenCollectionsWithContributorController: GetOpenCollectionsWithContributorController;
   getUrlStatusForMyLibraryController: GetUrlStatusForMyLibraryController;
+  getAnnotationStatusForMyLibraryController: GetAnnotationStatusForMyLibraryController;
   getLibrariesForUrlController: GetLibrariesForUrlController;
   getCollectionsForUrlController: GetCollectionsForUrlController;
   getRecommendedCollectionsForUrlController: GetRecommendedCollectionsForUrlController;
   getNoteCardsForUrlController: GetNoteCardsForUrlController;
+  getAnnotationsForUrlController: GetAnnotationsForUrlController;
+  getAnnotationController: GetAnnotationController;
+  getNotesForAnnotationController: GetNotesForAnnotationController;
+  getLibrariesForAnnotationController: GetLibrariesForAnnotationController;
+  getCollectionsForAnnotationController: GetCollectionsForAnnotationController;
   getCollectionFollowersController: GetCollectionFollowersController;
   getCollectionFollowersCountController: GetCollectionFollowersCountController;
   getCollectionContributorsController: GetCollectionContributorsController;
@@ -161,6 +178,7 @@ export interface Controllers {
   updateConnectionController: UpdateConnectionController;
   deleteConnectionController: DeleteConnectionController;
   getConnectionsForUrlController: GetConnectionsForUrlController;
+  getConnectionsForAnnotationController: GetConnectionsForAnnotationController;
   // Graph controllers
   getGraphDataController: GetGraphDataController;
   getUserGraphDataController: GetUserGraphDataController;
@@ -173,7 +191,7 @@ export interface Controllers {
   getFollowingFeedController: GetFollowingFeedController;
   getBskyFollowingFeedController: GetBskyFollowingFeedController;
   // Search controllers
-  getSimilarUrlsForUrlController: GetSimilarUrlsForUrlController;
+  getSimilarCardsForUrlController: GetSimilarCardsForUrlController;
   semanticSearchUrlsController: SemanticSearchUrlsController;
   recommendedCardsController: RecommendedCardsController;
   recommendedUsersController: RecommendedUsersController;
@@ -320,6 +338,9 @@ export class ControllerFactory {
       addUrlToLibraryController: new AddUrlToLibraryController(
         useCases.addUrlToLibraryUseCase,
       ),
+      addAnnotationToLibraryController: new AddAnnotationToLibraryController(
+        useCases.addAnnotationToLibraryUseCase,
+      ),
       addCardToLibraryController: new AddCardToLibraryController(
         useCases.addCardToLibraryUseCase,
       ),
@@ -332,6 +353,10 @@ export class ControllerFactory {
       updateUrlCardAssociationsController:
         new UpdateUrlCardAssociationsController(
           useCases.updateUrlCardAssociationsUseCase,
+        ),
+      updateAnnotationAssociationsController:
+        new UpdateAnnotationAssociationsController(
+          useCases.updateAnnotationAssociationsUseCase,
         ),
       removeCardFromLibraryController: new RemoveCardFromLibraryController(
         useCases.removeCardFromLibraryUseCase,
@@ -395,6 +420,10 @@ export class ControllerFactory {
         new GetUrlStatusForMyLibraryController(
           useCases.getUrlStatusForMyLibraryUseCase,
         ),
+      getAnnotationStatusForMyLibraryController:
+        new GetAnnotationStatusForMyLibraryController(
+          useCases.getAnnotationStatusForMyLibraryUseCase,
+        ),
       getLibrariesForUrlController: new GetLibrariesForUrlController(
         useCases.getLibrariesForUrlUseCase,
       ),
@@ -408,6 +437,23 @@ export class ControllerFactory {
       getNoteCardsForUrlController: new GetNoteCardsForUrlController(
         useCases.getNoteCardsForUrlUseCase,
       ),
+      getAnnotationsForUrlController: new GetAnnotationsForUrlController(
+        useCases.getAnnotationsForUrlUseCase,
+      ),
+      getAnnotationController: new GetAnnotationController(
+        useCases.getAnnotationUseCase,
+      ),
+      getNotesForAnnotationController: new GetNotesForAnnotationController(
+        useCases.getNotesForAnnotationUseCase,
+      ),
+      getLibrariesForAnnotationController:
+        new GetLibrariesForAnnotationController(
+          useCases.getLibrariesForAnnotationUseCase,
+        ),
+      getCollectionsForAnnotationController:
+        new GetCollectionsForAnnotationController(
+          useCases.getCollectionsForAnnotationUseCase,
+        ),
       getCollectionFollowersController: new GetCollectionFollowersController(
         useCases.getCollectionFollowersUseCase,
       ),
@@ -436,6 +482,10 @@ export class ControllerFactory {
       getConnectionsForUrlController: new GetConnectionsForUrlController(
         useCases.getConnectionsForUrlUseCase,
       ),
+      getConnectionsForAnnotationController:
+        new GetConnectionsForAnnotationController(
+          useCases.getConnectionsForAnnotationUseCase,
+        ),
 
       // Graph controllers
       getGraphDataController: new GetGraphDataController(
@@ -467,8 +517,8 @@ export class ControllerFactory {
         useCases.getBskyFollowingFeedUseCase,
       ),
       // Search controllers
-      getSimilarUrlsForUrlController: new GetSimilarUrlsForUrlController(
-        useCases.getSimilarUrlsForUrlUseCase,
+      getSimilarCardsForUrlController: new GetSimilarCardsForUrlController(
+        useCases.getSimilarCardsForUrlUseCase,
       ),
       semanticSearchUrlsController: new SemanticSearchUrlsController(
         useCases.semanticSearchUrlsUseCase,

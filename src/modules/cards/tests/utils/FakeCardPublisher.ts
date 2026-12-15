@@ -16,8 +16,7 @@ export class FakeCardPublisher implements ICardPublisher {
     uri: string;
     cid: string;
   }> = [];
-  private cardType = new EnvironmentConfigService().getAtProtoCollections()
-    .card;
+  private collections = new EnvironmentConfigService().getAtProtoCollections();
 
   async publishCardToLibrary(
     card: Card,
@@ -31,8 +30,12 @@ export class FakeCardPublisher implements ICardPublisher {
     }
 
     const cardId = card.cardId.getStringValue();
-    // Simulate generating an AT URI based on curator DID and collection/rkey
-    const fakeUri = `at://${curatorId.value}/${this.cardType}/${cardId}`;
+    // Simulate generating an AT URI based on curator DID and collection/rkey,
+    // mirroring ATProtoCardPublisher's collection per card type
+    const collection = card.isAnnotationCard
+      ? this.collections.annotation
+      : this.collections.card;
+    const fakeUri = `at://${curatorId.value}/${collection}/${cardId}`;
     const fakeCid = `fake-cid-${cardId}`;
     const publishedRecordId = PublishedRecordId.create({
       uri: fakeUri,

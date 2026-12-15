@@ -78,7 +78,12 @@ export class DrizzleFirehoseEventDuplicationService implements IFirehoseEventDup
           return ok(collectionIdResult.value === null);
         }
         case collections.card:
-        case collections.marginBookmark: {
+        case collections.marginBookmark:
+        // Note records cover both bookmarking notes (mirrored as URL cards)
+        // and annotations (annotation cards) — both resolve as cards.
+        // In prod collections.annotation === collections.marginNote.
+        case collections.marginNote:
+        case collections.annotation: {
           const cardIdResult = await this.atUriResolver.resolveCardId(atUri);
           if (cardIdResult.isErr()) {
             return err(cardIdResult.error);

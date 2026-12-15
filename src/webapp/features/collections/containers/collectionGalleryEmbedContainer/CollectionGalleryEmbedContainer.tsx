@@ -24,7 +24,7 @@ import {
 import useCollection from '../../lib/queries/useCollection';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { CollectionAccessType } from '@semble/types';
+import { CollectionAccessType, isUrlCard } from '@semble/types';
 import {
   RpcSessionProvider,
   useRpcSession,
@@ -46,7 +46,10 @@ function CollectionGalleryContent(props: Props) {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const firstPage = data.pages[0];
-  const allCards = data.pages.flatMap((page) => page.urlCards ?? []);
+  // Only URL cards render in embeds for now
+  const allCards = data.pages
+    .flatMap((page) => page.urlCards ?? [])
+    .filter(isUrlCard);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://127.0.0.1:4000';
   const router = useRouter();
   const session = useRpcSession();

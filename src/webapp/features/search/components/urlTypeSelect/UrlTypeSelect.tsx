@@ -1,9 +1,15 @@
 'use client';
 
-import { Button, Group, Popover, type PopoverProps } from '@mantine/core';
+import {
+  Button,
+  Group,
+  Popover,
+  type ButtonProps,
+  type PopoverProps,
+} from '@mantine/core';
 import { upperFirst } from '@mantine/hooks';
 import { useState } from 'react';
-import { MdFilterList } from 'react-icons/md';
+import { FaAsterisk } from 'react-icons/fa';
 import { UrlType } from '@semble/types';
 import { getUrlTypeIcon, renderUrlTypeIcon } from '@/lib/utils/icon';
 
@@ -12,6 +18,7 @@ interface Props {
   onChange: (value: UrlType | null) => void;
   position?: PopoverProps['position'];
   withinPortal?: boolean;
+  buttonProps?: ButtonProps;
 }
 
 export default function UrlTypeSelect(props: Props) {
@@ -36,11 +43,12 @@ export default function UrlTypeSelect(props: Props) {
           color="lime"
           leftSection={
             props.value === null ? (
-              <MdFilterList />
+              <FaAsterisk />
             ) : (
               renderUrlTypeIcon(props.value)
             )
           }
+          {...props.buttonProps}
           onClick={() => setOpened((o) => !o)}
         >
           {props.value ? upperFirst(props.value) : 'All Cards'}
@@ -53,6 +61,7 @@ export default function UrlTypeSelect(props: Props) {
             size="xs"
             color="lime"
             variant={props.value === null ? 'filled' : 'light'}
+            leftSection={<FaAsterisk />}
             onClick={() => select(null)}
           >
             All Cards

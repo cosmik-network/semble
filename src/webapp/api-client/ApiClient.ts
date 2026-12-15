@@ -10,13 +10,16 @@ import {
   CanvasClient,
 } from './clients';
 import { createTsRestClient } from './tsRestClient';
+import { getApiBaseUrl } from '@/lib/apiBase';
 import type {
   // Request types
   AddUrlToLibraryRequest,
+  AddAnnotationToLibraryRequest,
   AddCardToLibraryRequest,
   AddCardToCollectionRequest,
   UpdateNoteCardRequest,
   UpdateUrlCardAssociationsRequest,
+  UpdateAnnotationCardAssociationsRequest,
   RemoveCardFromLibraryRequest,
   RemoveCardFromCollectionRequest,
   CreateCollectionRequest,
@@ -29,7 +32,7 @@ import type {
   GenerateExtensionTokensRequest,
   GetUrlMetadataParams,
   GetBatchUrlStatsRequest,
-  GetMyUrlCardsParams,
+  GetMyCardsParams,
   GetCollectionPageParams,
   GetCollectionPageByAtUriParams,
   GetMyCollectionsParams,
@@ -38,10 +41,12 @@ import type {
   GetBskyFollowingFeedParams,
   // Response types
   AddUrlToLibraryResponse,
+  AddAnnotationToLibraryResponse,
   AddCardToLibraryResponse,
   AddCardToCollectionResponse,
   UpdateNoteCardResponse,
   UpdateUrlCardAssociationsResponse,
+  UpdateAnnotationCardAssociationsResponse,
   RemoveCardFromLibraryResponse,
   RemoveCardFromCollectionResponse,
   CreateCollectionResponse,
@@ -60,24 +65,35 @@ import type {
   GetGlobalFeedResponse,
   GetCollectionsResponse,
   GetCollectionsParams,
-  GetUrlCardsParams,
-  GetUrlCardsResponse,
+  GetCardsParams,
+  GetCardsResponse,
   GetProfileResponse,
   GetProfileParams,
   GetUrlStatusForMyLibraryParams,
   GetUrlStatusForMyLibraryResponse,
+  GetAnnotationStatusForMyLibraryParams,
+  GetAnnotationStatusForMyLibraryResponse,
   GetLibrariesForUrlParams,
   GetLibrariesForUrlResponse,
   GetNoteCardsForUrlParams,
   GetNoteCardsForUrlResponse,
+  GetAnnotationsForUrlParams,
+  GetAnnotationsForUrlResponse,
+  GetNotesForAnnotationParams,
+  GetAnnotationResponse,
+  GetNotesForAnnotationResponse,
+  GetLibrariesForAnnotationParams,
+  GetLibrariesForAnnotationResponse,
   GetCollectionsForUrlParams,
   GetCollectionsForUrlResponse,
+  GetCollectionsForAnnotationParams,
+  GetCollectionsForAnnotationResponse,
   GetRecommendedCollectionsForUrlParams,
   GetRecommendedCollectionsForUrlResponse,
-  GetSimilarUrlsForUrlParams,
-  GetSimilarUrlsForUrlResponse,
-  SemanticSearchUrlsParams,
-  SemanticSearchUrlsResponse,
+  GetSimilarCardsForUrlParams,
+  GetSimilarCardsForUrlResponse,
+  SemanticSearchParams,
+  SemanticSearchResponse,
   SearchBskyPostsForUrlParams,
   SearchBskyPostsForUrlResponse,
   SearchAtProtoAccountsParams,
@@ -127,6 +143,7 @@ import type {
   GetCollectionContributorsParams,
   GetCollectionContributorsResponse,
   // Connection types
+  CreateConnectionRequest,
   CreateConnectionResponse,
   UpdateConnectionRequest,
   UpdateConnectionResponse,
@@ -136,10 +153,11 @@ import type {
   GetConnectionsResponse,
   GetConnectionsForUrlParams,
   GetConnectionsForUrlResponse,
-  ConnectionType,
+  GetConnectionsForAnnotationParams,
+  GetConnectionsForAnnotationResponse,
   // Search types
-  SearchUrlsParams,
-  SearchUrlsResponse,
+  SearchCardsParams,
+  SearchCardsResponse,
   // Tag types
   GetTagsParams,
   GetTagsResponse,
@@ -203,13 +221,11 @@ export class ApiClient {
     return this.queryClient.getBatchUrlStats(request);
   }
 
-  async getMyUrlCards(
-    params?: GetMyUrlCardsParams,
-  ): Promise<GetUrlCardsResponse> {
+  async getMyUrlCards(params?: GetMyCardsParams): Promise<GetCardsResponse> {
     return this.queryClient.getMyUrlCards(params);
   }
 
-  async getUrlCards(params: GetUrlCardsParams): Promise<GetUrlCardsResponse> {
+  async getUrlCards(params: GetCardsParams): Promise<GetCardsResponse> {
     return this.queryClient.getUserUrlCards(params);
   }
 
@@ -270,6 +286,12 @@ export class ApiClient {
     return this.queryClient.getUrlStatusForMyLibrary(params);
   }
 
+  async getAnnotationStatusForMyLibrary(
+    params: GetAnnotationStatusForMyLibraryParams,
+  ): Promise<GetAnnotationStatusForMyLibraryResponse> {
+    return this.queryClient.getAnnotationStatusForMyLibrary(params);
+  }
+
   async getLibrariesForUrl(
     params: GetLibrariesForUrlParams,
   ): Promise<GetLibrariesForUrlResponse> {
@@ -282,10 +304,40 @@ export class ApiClient {
     return this.queryClient.getNoteCardsForUrl(params);
   }
 
+  async getAnnotationsForUrl(
+    params: GetAnnotationsForUrlParams,
+  ): Promise<GetAnnotationsForUrlResponse> {
+    return this.queryClient.getAnnotationsForUrl(params);
+  }
+
+  async getAnnotation(
+    params: { cid: string } | { url: string; exact: string },
+  ): Promise<GetAnnotationResponse> {
+    return this.queryClient.getAnnotation(params);
+  }
+
+  async getNotesForAnnotation(
+    params: GetNotesForAnnotationParams,
+  ): Promise<GetNotesForAnnotationResponse> {
+    return this.queryClient.getNotesForAnnotation(params);
+  }
+
+  async getLibrariesForAnnotation(
+    params: GetLibrariesForAnnotationParams,
+  ): Promise<GetLibrariesForAnnotationResponse> {
+    return this.queryClient.getLibrariesForAnnotation(params);
+  }
+
   async getCollectionsForUrl(
     params: GetCollectionsForUrlParams,
   ): Promise<GetCollectionsForUrlResponse> {
     return this.queryClient.getCollectionsForUrl(params);
+  }
+
+  async getCollectionsForAnnotation(
+    params: GetCollectionsForAnnotationParams,
+  ): Promise<GetCollectionsForAnnotationResponse> {
+    return this.queryClient.getCollectionsForAnnotation(params);
   }
 
   async getRecommendedCollectionsForUrl(
@@ -294,15 +346,15 @@ export class ApiClient {
     return this.queryClient.getRecommendedCollectionsForUrl(params);
   }
 
-  async getSimilarUrlsForUrl(
-    params: GetSimilarUrlsForUrlParams,
-  ): Promise<GetSimilarUrlsForUrlResponse> {
-    return this.queryClient.getSimilarUrlsForUrl(params);
+  async getSimilarCardsForUrl(
+    params: GetSimilarCardsForUrlParams,
+  ): Promise<GetSimilarCardsForUrlResponse> {
+    return this.queryClient.getSimilarCardsForUrl(params);
   }
 
   async semanticSearchUrls(
-    params: SemanticSearchUrlsParams,
-  ): Promise<SemanticSearchUrlsResponse> {
+    params: SemanticSearchParams,
+  ): Promise<SemanticSearchResponse> {
     return this.queryClient.semanticSearchUrls(params);
   }
 
@@ -404,6 +456,12 @@ export class ApiClient {
     return this.cardClient.addUrlToLibrary(request);
   }
 
+  async addAnnotationToLibrary(
+    request: AddAnnotationToLibraryRequest,
+  ): Promise<AddAnnotationToLibraryResponse> {
+    return this.cardClient.addAnnotationToLibrary(request);
+  }
+
   async addCardToLibrary(
     request: AddCardToLibraryRequest,
   ): Promise<AddCardToLibraryResponse> {
@@ -426,6 +484,12 @@ export class ApiClient {
     request: UpdateUrlCardAssociationsRequest,
   ): Promise<UpdateUrlCardAssociationsResponse> {
     return this.cardClient.updateUrlCardAssociations(request);
+  }
+
+  async updateAnnotationAssociations(
+    request: UpdateAnnotationCardAssociationsRequest,
+  ): Promise<UpdateAnnotationCardAssociationsResponse> {
+    return this.cardClient.updateAnnotationAssociations(request);
   }
 
   async removeCardFromLibrary(
@@ -630,13 +694,10 @@ export class ApiClient {
     return this.queryClient.getConnections(params);
   }
 
-  async createConnection(params: {
-    sourceUrl: string;
-    targetUrl: string;
-    connectionType?: ConnectionType;
-    note?: string;
-  }): Promise<CreateConnectionResponse> {
-    return this.connectionClient.createConnection(params);
+  async createConnection(
+    request: CreateConnectionRequest,
+  ): Promise<CreateConnectionResponse> {
+    return this.connectionClient.createConnection(request);
   }
 
   async updateConnection(
@@ -657,8 +718,14 @@ export class ApiClient {
     return this.queryClient.getConnectionsForUrl(params);
   }
 
+  async getConnectionsForAnnotation(
+    params: GetConnectionsForAnnotationParams,
+  ): Promise<GetConnectionsForAnnotationResponse> {
+    return this.queryClient.getConnectionsForAnnotation(params);
+  }
+
   // Search operations
-  async searchUrls(params: SearchUrlsParams): Promise<SearchUrlsResponse> {
+  async searchUrls(params: SearchCardsParams): Promise<SearchCardsResponse> {
     return this.queryClient.searchUrls(params);
   }
 
@@ -698,20 +765,22 @@ export class ApiClient {
 // Re-export types for convenience
 export * from '@semble/types';
 
-// Factory functions for different client types
+// Factory functions for different client types.
+// Browser client: NEXT_PUBLIC_API_BASE_URL is '' in remote-API dev mode, which
+// intentionally yields a same-origin relative base ('/api') handled by the
+// app/api/[...path] proxy. The client DAL is also called from Server
+// Components (public endpoints like getUrlMetadata), and server-side fetch
+// cannot resolve a relative URL — use the absolute origin there.
 export const createApiClient = () => {
-  return new ApiClient(
-    `${process.env.NEXT_PUBLIC_API_BASE_URL}/api` ||
-      'http://127.0.0.1:3000/api',
-  );
+  const baseUrl =
+    typeof window === 'undefined'
+      ? `${getApiBaseUrl()}/api`
+      : `${process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:3000'}/api`;
+  return new ApiClient(baseUrl);
 };
 
 export const createServerApiClient = (accessToken?: string) => {
-  return new ApiClient(
-    `${process.env.NEXT_PUBLIC_API_BASE_URL}/api` ||
-      'http://127.0.0.1:3000/api',
-    accessToken,
-  );
+  return new ApiClient(`${getApiBaseUrl()}/api`, accessToken);
 };
 
 // Default client instance for backward compatibility

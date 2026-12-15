@@ -1,6 +1,5 @@
 'use client';
 
-import { Group, Button, Menu } from '@mantine/core';
 import {
   createContext,
   use,
@@ -8,10 +7,14 @@ import {
   useOptimistic,
   useTransition,
 } from 'react';
-import { upperFirst } from '@mantine/hooks';
-import { MdFilterList } from 'react-icons/md';
+import { BiLink } from 'react-icons/bi';
 import { ConnectionType } from '@semble/types';
 import { CONNECTION_TYPES } from '../../const/connectionTypes';
+import {
+  FilterBar,
+  FilterOption,
+  FilterSelect,
+} from '@/components/filterBar/FilterBar';
 
 // context
 interface FilterContextValue {
@@ -45,21 +48,29 @@ export function Root(props: RootProps) {
         onConnectionTypeChange: props.onConnectionTypeChange,
       }}
     >
-      <Menu shadow="sm">
-        <Menu.Target>
-          <Button variant="light" color="gray" leftSection={<MdFilterList />}>
-            Filters
-          </Button>
-        </Menu.Target>
-        <Menu.Dropdown maw={300} p={'xs'}>
-          {props.children}
-        </Menu.Dropdown>
-      </Menu>
+      <FilterBar
+        hasFilters={props.connectionType !== null}
+        onClearFilters={() => props.onConnectionTypeChange(null)}
+      >
+        {props.children}
+      </FilterBar>
     </FilterContext>
   );
 }
 
 // connection type filter
+const TYPE_OPTIONS: FilterOption<ConnectionType | null>[] = [
+  { value: null, label: 'All types' },
+  ...CONNECTION_TYPES.map((type) => {
+    const Icon = type.icon;
+    return {
+      value: type.value as ConnectionType,
+      label: type.label,
+      icon: <Icon size={16} />,
+    };
+  }),
+];
+
 export function ConnectionTypeFilter() {
   const ctx = useFilterContext();
   const [, startTransition] = useTransition();
@@ -77,34 +88,14 @@ export function ConnectionTypeFilter() {
   };
 
   return (
-    <Group gap={6}>
-      <Button
-        size="xs"
-        color="green"
-        variant={optimisticConnectionType === null ? 'filled' : 'light'}
-        onClick={() => onChange()}
-      >
-        All Types
-      </Button>
-
-      {CONNECTION_TYPES.map((typeConfig) => {
-        const Icon = typeConfig.icon;
-        return (
-          <Button
-            key={typeConfig.value}
-            size="xs"
-            color="green"
-            variant={
-              optimisticConnectionType === typeConfig.value ? 'filled' : 'light'
-            }
-            onClick={() => onChange(typeConfig.value as ConnectionType)}
-            leftSection={<Icon size={16} />}
-          >
-            {typeConfig.label}
-          </Button>
-        );
-      })}
-    </Group>
+    <FilterSelect
+      label="Connection type"
+      icon={<BiLink size={16} />}
+      active={optimisticConnectionType !== null}
+      value={optimisticConnectionType}
+      options={TYPE_OPTIONS}
+      onChange={(type) => onChange(type ?? undefined)}
+    />
   );
 }
 

@@ -35,6 +35,7 @@ import { collections, collectionCards } from '../schema/collection.sql';
 import { libraryMemberships } from '../schema/libraryMembership.sql';
 import { publishedRecords } from '../schema/publishedRecord.sql';
 import { connections } from '../schema/connection.sql';
+import { annotationSelectors } from '../schema/annotationSelector.sql';
 import { CardMapper, RawUrlCardData } from '../mappers/CardMapper';
 import { CardTypeEnum } from '../../../domain/value-objects/CardType';
 import { toUrlMetadataView } from '../../../domain/value-objects/urlMetadataMapping';
@@ -43,7 +44,12 @@ import {
   fetchUrlLibraryCounts,
   fetchUrlsSavedByUser,
   fetchUrlStats,
+  UrlEngagement,
 } from './urlStatsQueries';
+import {
+  fetchAnnotationEngagement,
+  annotationEngagementKey,
+} from './annotationEngagementQueries';
 
 export class UrlCardQueryService {
   constructor(private db: PostgresJsDatabase) {}
@@ -59,6 +65,39 @@ export class UrlCardQueryService {
     return fetchUrlsSavedByUser(this.db, userId, urls);
   }
 
+  /**
+   * Resolve each URL's type from its URL cards. One row per URL —
+   * served by idx_cards_url_type.
+   */
+  async getUrlTypes(urls: string[]): Promise<Map<string, UrlType>> {
+    if (urls.length === 0) {
+      return new Map();
+    }
+
+    const rows = await this.db
+      .selectDistinctOn([cards.url], {
+        url: cards.url,
+        urlType: cards.urlType,
+      })
+      .from(cards)
+      .where(
+        and(
+          eq(cards.type, CardTypeEnum.URL),
+          inArray(cards.url, urls),
+          isNotNull(cards.urlType),
+        ),
+      )
+      .orderBy(cards.url);
+
+    const urlTypes = new Map<string, UrlType>();
+    for (const row of rows) {
+      if (row.urlType) {
+        urlTypes.set(row.url, row.urlType as UrlType);
+      }
+    }
+    return urlTypes;
+  }
+
   async getUrlCardsOfUser(
     userId: string,
     options: CardQueryOptions,
@@ -71,10 +110,12 @@ export class UrlCardQueryService {
       // Build the sort order
       const orderDirection = sortOrder === SortOrder.ASC ? asc : desc;
 
-      // Build where conditions
+      // Build where conditions — cardTypes defaults to URL only for
+      // backwards compatibility
+      const cardTypes = options.cardTypes ?? [CardTypeEnum.URL];
       const whereConditions = [
         eq(cards.authorId, userId),
-        eq(cards.type, CardTypeEnum.URL),
+        inArray(cards.type, cardTypes),
       ];
 
       if (options.urlType) {
@@ -89,7 +130,13 @@ export class UrlCardQueryService {
             sql`(
               ${cards.contentData}->'metadata'->>'title' ILIKE ${pattern} OR
               ${cards.contentData}->'metadata'->>'description' ILIKE ${pattern} OR
-              ${cards.url} ILIKE ${pattern}
+              ${cards.contentData}->>'note' ILIKE ${pattern} OR
+              ${cards.url} ILIKE ${pattern} OR
+              EXISTS (
+                SELECT 1 FROM ${annotationSelectors} search_selectors
+                WHERE search_selectors.card_id = ${cards.id}
+                  AND search_selectors.exact ILIKE ${pattern}
+              )
             )`,
           );
         }
@@ -97,10 +144,11 @@ export class UrlCardQueryService {
 
       // For LIBRARY_COUNT sorting, we need to handle urlLibraryCount calculation and sorting separately
       if (sortBy === CardSortField.LIBRARY_COUNT) {
-        // Get all URL cards for the user first
-        const allUrlCardsQuery = this.db
+        // Get all cards for the user first
+        const allCardsResult = await this.db
           .select({
             id: cards.id,
+            type: cards.type,
             authorId: cards.authorId,
             url: cards.url,
             publishedRecordUri: publishedRecords.uri,
@@ -116,31 +164,28 @@ export class UrlCardQueryService {
           )
           .where(and(...whereConditions));
 
-        const allUrlCardsResult = await allUrlCardsQuery;
-
         // Filter out cards in collections if uncollected flag is set
-        let filteredUrlCards = allUrlCardsResult;
+        let filteredCards = allCardsResult;
         if (options.uncollected) {
           // Get all cardIds that are in collections added by this user
-          const collectedCardIdsQuery = this.db
+          const collectedCardIdsResult = await this.db
             .select({
               cardId: collectionCards.cardId,
             })
             .from(collectionCards)
             .where(eq(collectionCards.addedBy, userId));
 
-          const collectedCardIdsResult = await collectedCardIdsQuery;
           const collectedCardIds = new Set(
             collectedCardIdsResult.map((row) => row.cardId),
           );
 
           // Filter out cards that are in collections
-          filteredUrlCards = allUrlCardsResult.filter(
+          filteredCards = allCardsResult.filter(
             (card) => !collectedCardIds.has(card.id),
           );
         }
 
-        if (filteredUrlCards.length === 0) {
+        if (filteredCards.length === 0) {
           return {
             items: [],
             totalCount: 0,
@@ -148,13 +193,14 @@ export class UrlCardQueryService {
           };
         }
 
-        const urls = filteredUrlCards.map((card) => card.url || '');
+        const urls = filteredCards.map((card) => card.url || '');
 
-        // Calculate urlLibraryCount for each URL
+        // Calculate urlLibraryCount for each URL (annotations sort by their
+        // source URL's count)
         const urlLibraryCountMap = await fetchUrlLibraryCounts(this.db, urls);
 
         // Combine cards with their urlLibraryCount
-        const cardsWithUrlLibraryCount = filteredUrlCards.map((card) => ({
+        const cardsWithUrlLibraryCount = filteredCards.map((card) => ({
           ...card,
           urlLibraryCount: urlLibraryCountMap.get(card.url || '') || 0,
         }));
@@ -177,104 +223,27 @@ export class UrlCardQueryService {
 
         // Apply pagination
         const startIndex = (page - 1) * limit;
-        const urlCardsResult = cardsWithUrlLibraryCount.slice(
+        const paginatedCards = cardsWithUrlLibraryCount.slice(
           startIndex,
           startIndex + limit,
         );
 
-        // Continue with the rest of the method using urlCardsResult
-        if (urlCardsResult.length === 0) {
+        if (paginatedCards.length === 0) {
           return {
             items: [],
-            totalCount: filteredUrlCards.length,
+            totalCount: filteredCards.length,
             hasMore: false,
           };
         }
 
-        const cardIds = urlCardsResult.map((card) => card.id);
-        const urls_paginated = urlCardsResult.map((card) => card.url || '');
+        const totalCount = filteredCards.length;
+        const hasMore = startIndex + paginatedCards.length < totalCount;
 
-        // Get collections for these cards
-        const collectionsQuery = this.db
-          .select({
-            cardId: collectionCards.cardId,
-            collectionId: collections.id,
-            collectionName: collections.name,
-            authorId: collections.authorId,
-            accessType: collections.accessType,
-          })
-          .from(collectionCards)
-          .innerJoin(
-            collections,
-            eq(collectionCards.collectionId, collections.id),
-          )
-          .where(inArray(collectionCards.cardId, cardIds));
-
-        // Get note cards for these URL cards (same user, parentCardId matches, type = NOTE)
-        const notesQuery = this.db
-          .select({
-            id: cards.id,
-            parentCardId: cards.parentCardId,
-            contentData: cards.contentData,
-          })
-          .from(cards)
-          .where(
-            and(
-              eq(cards.authorId, userId),
-              eq(cards.type, CardTypeEnum.NOTE),
-              inArray(cards.parentCardId, cardIds),
-            ),
-          );
-
-        const [collectionsResult, notesResult, urlEngagementMap] =
-          await Promise.all([
-            collectionsQuery,
-            notesQuery,
-            fetchUrlEngagement(this.db, urls_paginated, callingUserId),
-          ]);
-
-        const totalCount = filteredUrlCards.length;
-        const hasMore = startIndex + urlCardsResult.length < totalCount;
-
-        // Combine the data
-        const rawCardData: RawUrlCardData[] = urlCardsResult.map((card) => {
-          // Find collections for this card
-          const cardCollections = collectionsResult
-            .filter((c) => c.cardId === card.id)
-            .map((c) => ({
-              id: c.collectionId,
-              name: c.collectionName,
-              authorId: c.authorId,
-              accessType: c.accessType,
-            }));
-
-          // Find note for this card
-          const note = notesResult.find((n) => n.parentCardId === card.id);
-
-          return {
-            id: card.id,
-            authorId: card.authorId,
-            url: card.url || '',
-            uri: card.publishedRecordUri || undefined,
-            contentData: card.contentData,
-            libraryCount: card.libraryCount,
-            ...urlEngagementMap.get(card.url || '')!,
-            urlLibraryCount: card.urlLibraryCount,
-            createdAt: card.createdAt,
-            updatedAt: card.updatedAt,
-            collections: cardCollections,
-            note: note
-              ? {
-                  id: note.id,
-                  contentData: note.contentData,
-                }
-              : undefined,
-          };
-        });
-
-        // Map to DTOs
-        const items = rawCardData.map((raw) =>
-          CardMapper.toUrlCardQueryResult(raw),
+        const items = await this.assembleCardItems(
+          paginatedCards,
+          userId,
+          callingUserId,
+          urlLibraryCountMap,
         );
 
         return {
@@ -297,9 +266,10 @@ export class UrlCardQueryService {
         );
       }
 
-      const urlCardsQuery = this.db
+      const urlCardsResult = await this.db
         .select({
           id: cards.id,
+          type: cards.type,
           authorId: cards.authorId,
           url: cards.url,
           publishedRecordUri: publishedRecords.uri,
@@ -318,8 +288,6 @@ export class UrlCardQueryService {
         .limit(limit)
         .offset(offset);
 
-      const urlCardsResult = await urlCardsQuery;
-
       if (urlCardsResult.length === 0) {
         return {
           items: [],
@@ -327,48 +295,6 @@ export class UrlCardQueryService {
           hasMore: false,
         };
       }
-
-      const cardIds = urlCardsResult.map((card) => card.id);
-      const urls = urlCardsResult.map((card) => card.url || '');
-
-      // Get collections for these cards
-      const collectionsQuery = this.db
-        .select({
-          cardId: collectionCards.cardId,
-          collectionId: collections.id,
-          collectionName: collections.name,
-          authorId: collections.authorId,
-          accessType: collections.accessType,
-        })
-        .from(collectionCards)
-        .innerJoin(
-          collections,
-          eq(collectionCards.collectionId, collections.id),
-        )
-        .where(inArray(collectionCards.cardId, cardIds));
-
-      // Get note cards for these URL cards (same user, parentCardId matches, type = NOTE)
-      const notesQuery = this.db
-        .select({
-          id: cards.id,
-          parentCardId: cards.parentCardId,
-          contentData: cards.contentData,
-        })
-        .from(cards)
-        .where(
-          and(
-            eq(cards.authorId, userId),
-            eq(cards.type, CardTypeEnum.NOTE),
-            inArray(cards.parentCardId, cardIds),
-          ),
-        );
-
-      const [collectionsResult, notesResult, urlEngagementMap] =
-        await Promise.all([
-          collectionsQuery,
-          notesQuery,
-          fetchUrlEngagement(this.db, urls, callingUserId),
-        ]);
 
       // Get total count
       const totalCountResult = await this.db
@@ -379,44 +305,10 @@ export class UrlCardQueryService {
       const totalCount = totalCountResult[0]?.count || 0;
       const hasMore = offset + urlCardsResult.length < totalCount;
 
-      // Combine the data
-      const rawCardData: RawUrlCardData[] = urlCardsResult.map((card) => {
-        // Find collections for this card
-        const cardCollections = collectionsResult
-          .filter((c) => c.cardId === card.id)
-          .map((c) => ({
-            id: c.collectionId,
-            name: c.collectionName,
-            authorId: c.authorId,
-            accessType: c.accessType,
-          }));
-
-        // Find note for this card
-        const note = notesResult.find((n) => n.parentCardId === card.id);
-
-        return {
-          id: card.id,
-          authorId: card.authorId,
-          url: card.url || '',
-          uri: card.publishedRecordUri || undefined,
-          contentData: card.contentData,
-          libraryCount: card.libraryCount,
-          ...urlEngagementMap.get(card.url || '')!,
-          createdAt: card.createdAt,
-          updatedAt: card.updatedAt,
-          collections: cardCollections,
-          note: note
-            ? {
-                id: note.id,
-                contentData: note.contentData,
-              }
-            : undefined,
-        };
-      });
-
-      // Map to DTOs
-      const items = rawCardData.map((raw) =>
-        CardMapper.toUrlCardQueryResult(raw),
+      const items = await this.assembleCardItems(
+        urlCardsResult,
+        userId,
+        callingUserId,
       );
 
       return {
@@ -428,6 +320,218 @@ export class UrlCardQueryService {
       console.error('Error in getUrlCardsOfUser:', error);
       throw error;
     }
+  }
+
+  /**
+   * Enriches a page of card rows (URL and/or ANNOTATION) with collections,
+   * notes, selectors, and URL engagement, mapping each row to its DTO variant.
+   * `urlLibraryCountsOverride` supplies pre-computed per-URL library counts
+   * (LIBRARY_COUNT sort path); otherwise counts come from engagement.
+   */
+  private async assembleCardItems(
+    cardRows: Array<{
+      id: string;
+      type: string;
+      authorId: string;
+      url: string | null;
+      publishedRecordUri: string | null;
+      contentData: any;
+      libraryCount: number;
+      createdAt: Date;
+      updatedAt: Date;
+      urlLibraryCount?: number;
+    }>,
+    userId: string,
+    callingUserId: string | undefined,
+    urlLibraryCountsOverride?: Map<string, number>,
+  ): Promise<UrlCardQueryResultDTO[]> {
+    const cardIds = cardRows.map((card) => card.id);
+    const urlCardRows = cardRows.filter(
+      (card) => card.type === CardTypeEnum.URL,
+    );
+    const annotationCardRows = cardRows.filter(
+      (card) => card.type === CardTypeEnum.ANNOTATION,
+    );
+
+    // Get collections for these cards
+    const collectionsQuery = this.db
+      .select({
+        cardId: collectionCards.cardId,
+        collectionId: collections.id,
+        collectionName: collections.name,
+        authorId: collections.authorId,
+        accessType: collections.accessType,
+      })
+      .from(collectionCards)
+      .innerJoin(collections, eq(collectionCards.collectionId, collections.id))
+      .where(inArray(collectionCards.cardId, cardIds));
+
+    // Get note cards for these URL cards (same user, parentCardId matches, type = NOTE)
+    const notesQuery = this.db
+      .select({
+        id: cards.id,
+        parentCardId: cards.parentCardId,
+        contentData: cards.contentData,
+      })
+      .from(cards)
+      .where(
+        and(
+          eq(cards.authorId, userId),
+          eq(cards.type, CardTypeEnum.NOTE),
+          inArray(cards.parentCardId, cardIds),
+        ),
+      );
+
+    // Get selector rows for annotation cards (annotation_selectors child table)
+    const selectorsQuery = annotationCardRows.length
+      ? this.db
+          .select({
+            cardId: annotationSelectors.cardId,
+            selectorType: annotationSelectors.selectorType,
+            ordinal: annotationSelectors.ordinal,
+            exact: annotationSelectors.exact,
+            exactNormalized: annotationSelectors.exactNormalized,
+            prefix: annotationSelectors.prefix,
+            suffix: annotationSelectors.suffix,
+          })
+          .from(annotationSelectors)
+          .where(
+            inArray(
+              annotationSelectors.cardId,
+              annotationCardRows.map((card) => card.id),
+            ),
+          )
+      : Promise.resolve([]);
+
+    const urlEngagementPromise = urlCardRows.length
+      ? fetchUrlEngagement(
+          this.db,
+          urlCardRows.map((card) => card.url || ''),
+          callingUserId,
+        )
+      : Promise.resolve(new Map<string, UrlEngagement>());
+
+    const [collectionsResult, notesResult, selectorsResult, urlEngagementMap] =
+      await Promise.all([
+        collectionsQuery,
+        notesQuery,
+        selectorsQuery,
+        urlEngagementPromise,
+      ]);
+
+    const selectorsByCardId = new Map<
+      string,
+      Array<{
+        selectorType: string;
+        ordinal: number;
+        exact: string;
+        exactNormalized: string;
+        prefix: string | null;
+        suffix: string | null;
+      }>
+    >();
+    for (const selector of selectorsResult) {
+      const existing = selectorsByCardId.get(selector.cardId) || [];
+      existing.push(selector);
+      selectorsByCardId.set(selector.cardId, existing);
+    }
+
+    // Entity-level engagement per annotation passage (url + normalized
+    // exact) — library/connection counts across all matching cards
+    const annotationEngagementMap = await fetchAnnotationEngagement(
+      this.db,
+      annotationCardRows
+        .map((card) => {
+          const selector = (selectorsByCardId.get(card.id) || []).find(
+            (s) => s.selectorType === 'TextQuoteSelector',
+          );
+          return selector && card.url
+            ? { url: card.url, exactNormalized: selector.exactNormalized }
+            : null;
+        })
+        .filter((key): key is { url: string; exactNormalized: string } =>
+          Boolean(key),
+        ),
+    );
+
+    return cardRows.map((card) => {
+      // Collections containing this card
+      const cardCollections = collectionsResult
+        .filter((c) => c.cardId === card.id)
+        .map((c) => ({
+          id: c.collectionId,
+          name: c.collectionName,
+          authorId: c.authorId,
+          accessType: c.accessType,
+        }));
+
+      if (card.type === CardTypeEnum.ANNOTATION) {
+        // Entity-level counts across all cards matching this passage
+        const quoteSelector = (selectorsByCardId.get(card.id) || []).find(
+          (s) => s.selectorType === 'TextQuoteSelector',
+        );
+        const engagement =
+          quoteSelector && card.url
+            ? annotationEngagementMap.get(
+                annotationEngagementKey(
+                  card.url,
+                  quoteSelector.exactNormalized,
+                ),
+              )
+            : undefined;
+
+        return {
+          ...CardMapper.toAnnotationCardQueryResult({
+            id: card.id,
+            authorId: card.authorId,
+            url: card.url || '',
+            uri: card.publishedRecordUri || undefined,
+            libraryCount: engagement?.libraryCount ?? card.libraryCount,
+            connectionCount: engagement?.connectionCount ?? 0,
+            contentData: card.contentData,
+            selectors: selectorsByCardId.get(card.id) || [],
+            createdAt: card.createdAt,
+            updatedAt: card.updatedAt,
+          }),
+          collections: cardCollections,
+        };
+      }
+
+      const engagement =
+        urlEngagementMap.get(card.url || '') ||
+        ({ urlLibraryCount: 0, urlConnectionCount: 0 } as UrlEngagement);
+      const entityLibraryCount =
+        card.urlLibraryCount ??
+        urlLibraryCountsOverride?.get(card.url || '') ??
+        engagement.urlLibraryCount;
+
+      // Note for this card
+      const note = notesResult.find((n) => n.parentCardId === card.id);
+
+      return CardMapper.toUrlCardQueryResult({
+        id: card.id,
+        authorId: card.authorId,
+        url: card.url || '',
+        uri: card.publishedRecordUri || undefined,
+        contentData: card.contentData,
+        // Entity-level: mirrors urlLibraryCount until it is phased out
+        libraryCount: entityLibraryCount,
+        urlLibraryCount: entityLibraryCount,
+        urlInLibrary: engagement.urlInLibrary,
+        urlConnectionCount: engagement.urlConnectionCount,
+        urlIsConnected: engagement.urlIsConnected,
+        connectionCount: engagement.urlConnectionCount,
+        createdAt: card.createdAt,
+        updatedAt: card.updatedAt,
+        collections: cardCollections,
+        note: note
+          ? {
+              id: note.id,
+              contentData: note.contentData,
+            }
+          : undefined,
+      });
+    });
   }
 
   async getUrlCardView(
@@ -602,11 +706,13 @@ export class UrlCardQueryService {
         url: card.url || '',
         uri: card.publishedRecordUri || undefined,
         contentData: card.contentData,
-        libraryCount: card.libraryCount,
+        // Entity-level: mirrors urlLibraryCount until it is phased out
+        libraryCount: urlLibraryCount,
         urlLibraryCount,
         urlInLibrary,
         urlConnectionCount,
         urlIsConnected,
+        connectionCount: urlConnectionCount,
         createdAt: card.createdAt,
         updatedAt: card.updatedAt,
         inLibraries: libraryResult.map((lib) => ({ userId: lib.userId })),
@@ -742,7 +848,8 @@ export class UrlCardQueryService {
               ...lib.contentData?.metadata,
               url: lib.contentData?.url,
             }),
-            libraryCount: lib.libraryCount,
+            // Entity-level: mirrors urlLibraryCount until it is phased out
+            libraryCount: urlLibraryCount,
             urlLibraryCount,
             urlInLibrary: true, // By definition, if it's in this result, it's in a library
             createdAt: lib.createdAt,
@@ -1400,22 +1507,39 @@ export class UrlCardQueryService {
 
   async getProfileCardStats(authorId: string): Promise<{
     urlCardCount: number;
+    annotationCardCount: number;
   }> {
     try {
-      // Get count of URL cards authored by this user
-      const urlCardCountResult = await this.db
+      // Count URL and annotation cards authored by this user — the two types
+      // the profile Cards tab lists. NOTE cards are excluded.
+      const cardCountResults = await this.db
         .select({
+          type: cards.type,
           count: count(cards.id),
         })
         .from(cards)
         .where(
-          and(eq(cards.authorId, authorId), eq(cards.type, CardTypeEnum.URL)),
-        );
+          and(
+            eq(cards.authorId, authorId),
+            inArray(cards.type, [CardTypeEnum.URL, CardTypeEnum.ANNOTATION]),
+          ),
+        )
+        .groupBy(cards.type);
 
-      const urlCardCount = Number(urlCardCountResult[0]?.count || 0);
+      let urlCardCount = 0;
+      let annotationCardCount = 0;
+      for (const row of cardCountResults) {
+        const n = Number(row.count);
+        if (row.type === CardTypeEnum.URL) {
+          urlCardCount = n;
+        } else if (row.type === CardTypeEnum.ANNOTATION) {
+          annotationCardCount = n;
+        }
+      }
 
       return {
         urlCardCount,
+        annotationCardCount,
       };
     } catch (error) {
       console.error('Error in getProfileCardStats:', error);

@@ -89,7 +89,7 @@ export class BullMQEventPublisher implements IEventPublisher {
       case EventNames.CARD_ADDED_TO_COLLECTION:
         return [QueueNames.FEEDS, QueueNames.NOTIFICATIONS];
       case EventNames.CARD_REMOVED_FROM_LIBRARY:
-        return [QueueNames.NOTIFICATIONS];
+        return [QueueNames.NOTIFICATIONS, QueueNames.SEARCH];
       case EventNames.CARD_REMOVED_FROM_COLLECTION:
         return [QueueNames.NOTIFICATIONS];
       case EventNames.USER_FOLLOWED_TARGET:
@@ -108,6 +108,7 @@ export class BullMQEventPublisher implements IEventPublisher {
       case EventNames.COLLECTION_CREATED:
       case EventNames.COLLECTION_UPDATED:
       case EventNames.NOTE_CARD_UPDATED:
+      case EventNames.ANNOTATION_CARD_UPDATED:
       case EventNames.CONNECTION_UPDATED:
         return [QueueNames.NOTIFICATIONS];
       default:

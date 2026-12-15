@@ -1,0 +1,5 @@
+@media (hover: hover) {
+  .row:hover {
+    background: var(--mantine-color-default-hover);
+  }
+}

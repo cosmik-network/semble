@@ -4,6 +4,7 @@ import type {
   CardCollectionNotificationItem,
   FollowNotificationItem,
   MentionNotificationItem,
+  AnnotationBatchNotificationItem,
 } from '@/api-client';
 import { NotificationType } from '@/api-client';
 
@@ -11,7 +12,8 @@ export type NotificationKind =
   | 'connection'
   | 'follow'
   | 'cardCollection'
-  | 'mention';
+  | 'mention'
+  | 'annotation';
 
 type ClassifiedNotification =
   | {
@@ -20,7 +22,8 @@ type ClassifiedNotification =
     }
   | { kind: 'follow'; item: FollowNotificationItem }
   | { kind: 'cardCollection'; item: CardCollectionNotificationItem }
-  | { kind: 'mention'; item: MentionNotificationItem };
+  | { kind: 'mention'; item: MentionNotificationItem }
+  | { kind: 'annotation'; item: AnnotationBatchNotificationItem };
 
 export const classifyNotification = (
   item: NotificationItem,
@@ -29,6 +32,7 @@ export const classifyNotification = (
     case NotificationType.USER_CONNECTED_YOUR_URL:
     case NotificationType.USER_CONNECTED_YOUR_POST:
     case NotificationType.USER_CONNECTED_YOUR_COLLECTION:
+    case NotificationType.USER_CONNECTED_YOUR_ANNOTATION:
     case NotificationType.SUBSCRIBED_USER_MADE_CONNECTION:
     case NotificationType.USER_CONNECTED_SUBSCRIBED_COLLECTION:
       return { kind: 'connection', item };
@@ -45,5 +49,8 @@ export const classifyNotification = (
       return { kind: 'cardCollection', item };
     case NotificationType.USER_MENTIONED_YOU:
       return { kind: 'mention', item };
+    case NotificationType.USER_ANNOTATED_YOUR_URL:
+    case NotificationType.SUBSCRIBED_USER_ANNOTATED_URL:
+      return { kind: 'annotation', item };
   }
 };

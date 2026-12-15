@@ -35,7 +35,12 @@ export default function ProfileTabs(props: Props) {
               value="cards"
               href={`${basePath}/cards`}
               rightSection={
-                <TabCount count={stats && (stats.urlCardCount ?? 0)} />
+                <TabCount
+                  count={
+                    stats &&
+                    (stats.urlCardCount ?? 0) + (stats.annotationCardCount ?? 0)
+                  }
+                />
               }
             >
               Cards

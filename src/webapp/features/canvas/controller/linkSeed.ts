@@ -1,6 +1,8 @@
 import type { Editor, JsonObject, TLShapeId } from 'tldraw';
 import { getDomain } from '@/lib/utils/link';
-import { LINK_CARD_TYPE, linkKey } from '../model/linkCards';
+import { excerpt } from '@/lib/utils/text';
+import { annotationQuote } from '@/features/cards/lib/annotation';
+import { LINK_CARD_TYPE, LINK_CARD_WIDTH, linkKey } from '../model/linkCards';
 import {
   connectedUrls,
   nextRing,
@@ -24,6 +26,8 @@ export interface LinkSeedDeps {
   editor: Editor;
   fetchLinks(urls: string[]): Promise<FetchOutcome>;
   linkOf(url: string): LinkInfo | undefined;
+  // The pages of the passages annotated on a link
+  annotationsOf(url: string): Promise<string[]>;
   cardHeight(url: string): number;
   placeLinks(places: LinkPlacement[]): TLShapeId[];
   // Every URL the board shows, as a link card or a collection frame
@@ -31,6 +35,7 @@ export interface LinkSeedDeps {
   // Leaves a name the user has given the board
   rename(name: string): Promise<void>;
   onFailed(): void;
+  onServerError(message: string): void;
   // Null once the board has started, or couldn't
   onProgress(progress: SeedProgress | null): void;
   // False once the board is closed or another tab writes it
@@ -51,6 +56,9 @@ const RINGS_META_KEY = 'connectedRings';
 const SEED_META_KEY = 'linkSeed';
 
 type RingsByCard = Record<string, CardRings>;
+
+// Space left between a board's content and a link added beside it
+const ADDED_LINK_MARGIN = 160;
 
 interface PlannedRing {
   urls: string[];
@@ -108,33 +116,57 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     return rings && rings.url === card.props.url ? rings : null;
   }
 
+  function notOnBoard(urls: string[]): string[] {
+    const onBoard = new Set(deps.urlsOnBoard());
+    return urls.filter((other) => !onBoard.has(other));
+  }
+
   // Connected links not on the board, including ones a ring placed and that
   // were deleted since
-  function waiting(url: string): string[] {
-    const onBoard = new Set(deps.urlsOnBoard());
-    const connections = deps.linkOf(url)?.connections ?? [];
-    return connectedUrls(url, connections).filter(
-      (other) => !onBoard.has(other),
-    );
-  }
+  const waiting = (url: string) =>
+    notOnBoard(connectedUrls(url, deps.linkOf(url)?.connections ?? []));
 
   function unplaced(cardId: TLShapeId): string[] {
     const card = linkCard(cardId);
     return card ? waiting(card.props.url) : [];
   }
 
+  function connectedCount(cardId: TLShapeId): number {
+    const card = linkCard(cardId);
+    if (!card) return 0;
+    const { url } = card.props;
+    return connectedUrls(url, deps.linkOf(url)?.connections ?? []).length;
+  }
+
+  // One placement at a time round a card, so each plans its ring outside the
+  // last one's
+  const placing = new Map<TLShapeId, Promise<void>>();
+  function oneAtATime(cardId: TLShapeId, place: () => Promise<void>) {
+    const next = (placing.get(cardId) ?? Promise.resolve())
+      .catch(() => {})
+      .then(place);
+    placing.set(cardId, next);
+    next
+      .finally(() => {
+        if (placing.get(cardId) === next) placing.delete(cardId);
+      })
+      .catch(() => {});
+    return next;
+  }
+
   const tallestOf = (urls: string[]) =>
     Math.max(0, ...urls.map(deps.cardHeight));
 
-  // The next ring out round url, fetched. A first ring is kept clear of the
-  // card in the middle too.
+  // The next ring out round url of the links pending gives, fetched. A first
+  // ring is kept clear of the card in the middle too.
   async function planRing(
     url: string,
+    pending: () => string[],
     rings: () => CardRings | null,
     onFetching?: (count: number) => void,
   ): Promise<PlannedRing | null> {
     const before = rings();
-    const waitingBefore = waiting(url);
+    const waitingBefore = pending();
     const guess = nextRing(before?.outermost ?? null, waitingBefore.length, 0);
     const candidates = waitingBefore.slice(0, guess.size);
     if (candidates.length === 0) return null;
@@ -142,7 +174,7 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     await deps.fetchLinks(candidates);
     // Skips any put on the board while they were fetched
     const after = rings();
-    const fetched = waiting(url).filter((other) => candidates.includes(other));
+    const fetched = pending().filter((other) => candidates.includes(other));
     const inner = after?.outermost ?? null;
     const ring = nextRing(
       inner,
@@ -176,6 +208,7 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     }
     const planned = await planRing(
       url,
+      () => waiting(url),
       () => null,
       (count) => deps.onProgress({ step: 'ring', count }),
     );
@@ -207,22 +240,82 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     // Its popup offers the rest
     if (cardId && unplaced(cardId).length > 0) editor.select(cardId);
     // The links are placed, so failing this isn't a failed seed
-    await deps
-      .rename(link.metadata.title?.trim() || getDomain(url))
-      .catch(console.warn);
+    const quote = link.annotation && annotationQuote(link.annotation).trim();
+    const name = quote
+      ? excerpt(quote)
+      : link.metadata.title?.trim() ||
+        getDomain(link.annotation ? link.metadata.url : url);
+    await deps.rename(name).catch(console.warn);
   }
+
+  // Adds a link's Semble page to a board that already has content: beside it,
+  // as one step of undo. A link already on the board is shown instead.
+  async function add(seedUrl: string) {
+    const url = linkKey(seedUrl);
+    if (!url || !deps.canPlace()) return;
+    const onBoard = editor
+      .getCurrentPageShapes()
+      .find(
+        (shape): shape is LinkCardShape =>
+          editor.isShapeOfType<LinkCardShape>(shape, LINK_CARD_TYPE) &&
+          shape.props.url === url,
+      );
+    if (onBoard) {
+      show(onBoard.id);
+      return;
+    }
+    deps.onProgress({ step: 'link', url });
+    try {
+      await deps.fetchLinks([url]);
+      // fetchLinks reports failures rather than throwing
+      if (!deps.linkOf(url)) throw new Error(`Couldn't load ${url}`);
+      if (!deps.canPlace()) return;
+      const content = editor.getCurrentPageBounds();
+      const h = deps.cardHeight(url);
+      const at = content
+        ? {
+            x: content.maxX + ADDED_LINK_MARGIN + LINK_CARD_WIDTH / 2,
+            y: content.minY + h / 2,
+          }
+        : editor.getViewportPageBounds().center;
+      editor.markHistoryStoppingPoint('place link');
+      let cardId: TLShapeId | undefined;
+      editor.run(() => {
+        [cardId] = deps.placeLinks([{ url, at }]);
+      });
+      if (!cardId) return;
+      show(cardId);
+      // Its popup offers the connected links
+      editor.select(cardId);
+    } finally {
+      deps.onProgress(null);
+    }
+  }
+
+  const show = (id: TLShapeId) => {
+    const bounds = editor.getShapePageBounds(id);
+    if (bounds) editor.zoomToBounds(bounds, { targetZoom: 1, immediate: true });
+  };
 
   // The next ring out from the card's outermost, however much room the rings
   // inside it have, round the card where it is now. One step of undo.
-  async function placeMore(cardId: TLShapeId) {
+  async function placeRing(
+    cardId: TLShapeId,
+    pending: (url: string) => string[],
+    step: string,
+  ) {
     const card = linkCard(cardId);
     if (!card || !deps.canPlace()) return;
     const { url } = card.props;
-    const planned = await planRing(url, () => ringsOf(cardId));
+    const planned = await planRing(
+      url,
+      () => pending(url),
+      () => ringsOf(cardId),
+    );
     if (!planned || !deps.canPlace() || !linkCard(cardId)) return;
     const middle = editor.getShapePageBounds(cardId)!.center;
     const at = ringAround(middle, planned.ring);
-    editor.markHistoryStoppingPoint('place connected links');
+    editor.markHistoryStoppingPoint(step);
     editor.run(() => {
       deps.placeLinks(
         planned.urls.map((other, i) => ({ url: other, at: at[i] })),
@@ -234,7 +327,41 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
     });
   }
 
-  return { ringsOf, unplaced, seed, placeMore };
+  const placeMore = (cardId: TLShapeId) =>
+    oneAtATime(cardId, () =>
+      placeRing(cardId, waiting, 'place connected links'),
+    );
+
+  // Shares the card's rings with its connected links
+  const placeAnnotations = (cardId: TLShapeId) =>
+    oneAtATime(cardId, async () => {
+      const card = linkCard(cardId);
+      if (!card) return;
+      let annotations: string[];
+      try {
+        annotations = await deps.annotationsOf(card.props.url);
+      } catch (error) {
+        console.warn(error);
+        deps.onServerError("Couldn't load this link's annotations.");
+        return;
+      }
+      await placeRing(
+        cardId,
+        () => notOnBoard(annotations),
+        'place annotations',
+      );
+    });
+
+  return {
+    ringsOf,
+    unplaced,
+    connectedCount,
+    notOnBoard,
+    seed,
+    add,
+    placeMore,
+    placeAnnotations,
+  };
 }
 
 export type LinkSeed = ReturnType<typeof attachLinkSeed>;

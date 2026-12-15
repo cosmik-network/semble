@@ -324,18 +324,25 @@ export class AtProtoJetstreamService implements IFirehoseService {
   private getFilteredCollections(): string[] {
     const collections = this.configService.getAtProtoCollections();
 
-    return [
-      collections.card,
-      collections.collection,
-      collections.collectionLink,
-      collections.marginNote,
-      collections.marginBookmark,
-      collections.marginCollection,
-      collections.marginCollectionItem,
-      collections.collectionLinkRemoval,
-      collections.follow,
-      collections.connection,
-    ];
+    // In prod, collections.annotation === collections.marginNote
+    // ('at.margin.note'); in dev/local our own annotations publish under an
+    // env-suffixed cosmik NSID instead, so both entries are needed. Dedupe
+    // keeps the wantedCollections params unique in prod.
+    return Array.from(
+      new Set([
+        collections.card,
+        collections.collection,
+        collections.collectionLink,
+        collections.marginNote,
+        collections.marginBookmark,
+        collections.marginCollection,
+        collections.marginCollectionItem,
+        collections.collectionLinkRemoval,
+        collections.follow,
+        collections.connection,
+        collections.annotation,
+      ]),
+    );
   }
 
   private startEventCountLogging(): void {

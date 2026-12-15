@@ -8,6 +8,11 @@ import {
   UpdateUrlCardAssociationsUseCase,
   OperationContext,
 } from '../../../cards/application/useCases/commands/UpdateUrlCardAssociationsUseCase';
+import {
+  UpdateAnnotationAssociationsUseCase,
+  OperationContext as AnnotationOperationContext,
+} from '../../../cards/application/useCases/commands/UpdateAnnotationAssociationsUseCase';
+import { ICardRepository } from '../../../cards/domain/ICardRepository';
 
 export interface ProcessCollectionLinkRemovalFirehoseEventDTO {
   atUri: string;
@@ -24,7 +29,9 @@ export class ProcessCollectionLinkRemovalFirehoseEventUseCase implements UseCase
 > {
   constructor(
     private atUriResolutionService: IAtUriResolutionService,
+    private cardRepository: ICardRepository,
     private updateUrlCardAssociationsUseCase: UpdateUrlCardAssociationsUseCase,
+    private updateAnnotationAssociationsUseCase: UpdateAnnotationAssociationsUseCase,
   ) {}
 
   async execute(
@@ -116,13 +123,32 @@ export class ProcessCollectionLinkRemovalFirehoseEventUseCase implements UseCase
 
       const { cardId, collectionId } = linkInfoResult.value;
 
+      // Dispatch by card type: the URL associations use case rejects
+      // non-URL cards, so annotation cards go through the annotation one
+      const cardResult = await this.cardRepository.findById(cardId);
+      if (cardResult.isErr() || !cardResult.value) {
+        if (ENABLE_FIREHOSE_LOGGING) {
+          console.warn(
+            `[FirehoseWorker] Failed to fetch card for collection link removal - remover: ${removerDid}, cardId: ${cardId.getStringValue()}, removalUri: ${request.atUri}`,
+          );
+        }
+        return ok(undefined);
+      }
+
       // Remove the card from the collection using the context flag to skip publishing
-      const result = await this.updateUrlCardAssociationsUseCase.execute({
-        cardId: cardId.getStringValue(),
-        curatorId: removerDid,
-        removeFromCollections: [collectionId.getStringValue()],
-        context: OperationContext.FIREHOSE_EVENT, // This tells the use case to skip publishing
-      });
+      const result = cardResult.value.isAnnotationCard
+        ? await this.updateAnnotationAssociationsUseCase.execute({
+            cardId: cardId.getStringValue(),
+            curatorId: removerDid,
+            removeFromCollections: [collectionId.getStringValue()],
+            context: AnnotationOperationContext.FIREHOSE_EVENT, // This tells the use case to skip publishing
+          })
+        : await this.updateUrlCardAssociationsUseCase.execute({
+            cardId: cardId.getStringValue(),
+            curatorId: removerDid,
+            removeFromCollections: [collectionId.getStringValue()],
+            context: OperationContext.FIREHOSE_EVENT, // This tells the use case to skip publishing
+          });
 
       if (result.isErr()) {
         if (ENABLE_FIREHOSE_LOGGING) {

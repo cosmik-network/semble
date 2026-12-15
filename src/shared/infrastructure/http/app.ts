@@ -5,6 +5,7 @@ import { Router } from 'express';
 import * as Sentry from '@sentry/node';
 import { openApiDocument } from './openapi';
 import { registerUserRoutes } from '../../../modules/user/infrastructure/http/routes/userRoutes';
+import { registerEndOfYearRoutes } from '../../../modules/analytics/infrastructure/http/routes/endOfYearRoutes';
 import { createStatsRoutes } from '../../../modules/user/infrastructure/http/routes/statsRoutes';
 import { OnboardingStatsComposer } from '../../../modules/analytics/application/OnboardingStatsComposer';
 import { CachedProductAnalyticsQueryRepository } from '../../../modules/analytics/infrastructure/repositories/CachedProductAnalyticsQueryRepository';
@@ -323,10 +324,12 @@ export const createExpressApp = async (
       services.authMiddleware,
       // Card controllers
       controllers.addUrlToLibraryController,
+      controllers.addAnnotationToLibraryController,
       controllers.addCardToLibraryController,
       controllers.addCardToCollectionController,
       controllers.updateNoteCardController,
       controllers.updateUrlCardAssociationsController,
+      controllers.updateAnnotationAssociationsController,
       controllers.removeCardFromLibraryController,
       controllers.removeCardFromCollectionController,
       controllers.getUrlMetadataController,
@@ -335,8 +338,13 @@ export const createExpressApp = async (
       controllers.getMyUrlCardsController,
       controllers.getUserUrlCardsController,
       controllers.getUrlStatusForMyLibraryController,
+      controllers.getAnnotationStatusForMyLibraryController,
       controllers.getLibrariesForUrlController,
       controllers.getNoteCardsForUrlController,
+      controllers.getAnnotationsForUrlController,
+      controllers.getAnnotationController,
+      controllers.getNotesForAnnotationController,
+      controllers.getLibrariesForAnnotationController,
       controllers.searchUrlsController,
       controllers.getBatchUrlStatsController,
       // Collection controllers
@@ -348,6 +356,7 @@ export const createExpressApp = async (
       controllers.getMyCollectionsController,
       controllers.getCollectionsController,
       controllers.getCollectionsForUrlController,
+      controllers.getCollectionsForAnnotationController,
       controllers.getRecommendedCollectionsForUrlController,
       controllers.searchCollectionsController,
       controllers.getOpenCollectionsWithContributorController,
@@ -364,6 +373,7 @@ export const createExpressApp = async (
       controllers.deleteConnectionController,
       controllers.getConnectionsController,
       controllers.getConnectionsForUrlController,
+      controllers.getConnectionsForAnnotationController,
     );
 
     registerTagRoutes(
@@ -397,7 +407,7 @@ export const createExpressApp = async (
     registerSearchRoutes(
       router,
       services.authMiddleware,
-      controllers.getSimilarUrlsForUrlController,
+      controllers.getSimilarCardsForUrlController,
       controllers.searchBskyPostsForUrlController,
       controllers.semanticSearchUrlsController,
       controllers.searchAtProtoAccountsController,
@@ -425,6 +435,14 @@ export const createExpressApp = async (
 
   registerAllRoutes(apiRouter);
   registerAllRoutes(xrpcRouter);
+
+  // Public end-of-year rewind (shareable, takes an arbitrary did — hence
+  // not inside registerAllRoutes, which is also mounted on the xrpc router)
+  registerEndOfYearRoutes(
+    apiRouter,
+    repositories.endOfYearRewindRepository,
+    services.statsCache,
+  );
 
   app.use('/api', apiRouter);
   app.use('/xrpc', xrpcRouter);

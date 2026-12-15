@@ -41,6 +41,7 @@ export class SyncWorkerProcess extends BaseWorkerProcess {
     // Create event handler for CardAddedToLibraryEvent
     const cardAddedToLibraryHandler = new CardAddedToLibraryEventHandler(
       useCases.syncAccountDataUseCase,
+      useCases.syncAnnotationsUseCase,
     );
 
     // Subscribe to the event

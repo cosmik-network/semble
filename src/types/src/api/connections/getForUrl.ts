@@ -6,7 +6,7 @@ import {
 } from '../../entities/common';
 import {
   ConnectionTypeSchema,
-  ConnectionWithSourceAndTargetSchema,
+  ConnectionWithEndpointsAndCuratorSchema,
 } from '../../entities/connection';
 
 export const GetConnectionsForUrlParamsSchema =
@@ -14,13 +14,16 @@ export const GetConnectionsForUrlParamsSchema =
     url: z.string(),
     direction: z.enum(['forward', 'backward', 'both']).optional(),
     connectionTypes: z.array(ConnectionTypeSchema).optional(),
+    // Which endpoint kind anchors a connection to the URL: the URL itself
+    // ('URL') or an annotation card on it ('ANNOTATION'). Omitted = both.
+    anchorType: z.enum(['URL', 'ANNOTATION']).optional(),
   });
 export type GetConnectionsForUrlParams = z.infer<
   typeof GetConnectionsForUrlParamsSchema
 >;
 
 export const GetConnectionsForUrlResponseSchema = z.object({
-  connections: z.array(ConnectionWithSourceAndTargetSchema),
+  connections: z.array(ConnectionWithEndpointsAndCuratorSchema),
   pagination: PaginationSchema,
   sorting: ConnectionSortingSchema,
 });

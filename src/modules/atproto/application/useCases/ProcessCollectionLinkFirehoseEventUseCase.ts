@@ -9,6 +9,11 @@ import {
   UpdateUrlCardAssociationsUseCase,
   OperationContext,
 } from '../../../cards/application/useCases/commands/UpdateUrlCardAssociationsUseCase';
+import {
+  UpdateAnnotationAssociationsUseCase,
+  OperationContext as AnnotationOperationContext,
+} from '../../../cards/application/useCases/commands/UpdateAnnotationAssociationsUseCase';
+import { ICardRepository } from '../../../cards/domain/ICardRepository';
 import { CardId } from 'src/modules/cards/domain/value-objects/CardId';
 export interface ProcessCollectionLinkFirehoseEventDTO {
   atUri: string;
@@ -24,7 +29,9 @@ export class ProcessCollectionLinkFirehoseEventUseCase implements UseCase<
 > {
   constructor(
     private atUriResolutionService: IAtUriResolutionService,
+    private cardRepository: ICardRepository,
     private updateUrlCardAssociationsUseCase: UpdateUrlCardAssociationsUseCase,
+    private updateAnnotationAssociationsUseCase: UpdateAnnotationAssociationsUseCase,
   ) {}
 
   async execute(
@@ -138,24 +145,17 @@ export class ProcessCollectionLinkFirehoseEventUseCase implements UseCase<
         }
       }
 
-      const result = await this.updateUrlCardAssociationsUseCase.execute({
-        cardId: cardId.value.getStringValue(),
-        curatorId: curatorDid,
-        addToCollections: [collectionId.value.getStringValue()],
-        context: OperationContext.FIREHOSE_EVENT,
-        publishedRecordIds: {
-          collectionLinks: collectionLinkMap,
-        },
-        viaCardId: viaCardId?.getStringValue(),
-        timestamp: timestamp,
-      });
+      const result = await this.addCardToCollection(
+        cardId.value,
+        curatorDid,
+        collectionId.value.getStringValue(),
+        collectionLinkMap,
+        viaCardId,
+        timestamp,
+        request.atUri,
+      );
 
-      if (result.isErr()) {
-        if (ENABLE_FIREHOSE_LOGGING) {
-          console.warn(
-            `[FirehoseWorker] Failed to add card to collection - user: ${curatorDid}, cardId: ${cardId.value.getStringValue()}, collectionId: ${collectionId.value.getStringValue()}, linkUri: ${request.atUri}, error: ${result.error.message}`,
-          );
-        }
+      if (result === false) {
         return ok(undefined);
       }
 
@@ -173,6 +173,111 @@ export class ProcessCollectionLinkFirehoseEventUseCase implements UseCase<
       }
       return ok(undefined);
     }
+  }
+
+  // Dispatches a collection add by card type: annotation cards go through
+  // the annotation associations use case, everything else through the URL
+  // card one (which rejects non-URL cards). Returns false when the card
+  // can't be fetched or the add failed; logging is handled here.
+  private async addCardToCollection(
+    cardId: CardId,
+    curatorDid: string,
+    collectionIdStr: string,
+    collectionLinkMap: Map<string, PublishedRecordId>,
+    viaCardId: CardId | undefined,
+    timestamp: Date,
+    linkUri: string,
+  ): Promise<boolean> {
+    const cardResult = await this.cardRepository.findById(cardId);
+    if (cardResult.isErr() || !cardResult.value) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.warn(
+          `[FirehoseWorker] Failed to fetch card for collection add - user: ${curatorDid}, cardId: ${cardId.getStringValue()}, collectionId: ${collectionIdStr}, linkUri: ${linkUri}`,
+        );
+      }
+      return false;
+    }
+    const card = cardResult.value;
+
+    const result = card.isAnnotationCard
+      ? await this.updateAnnotationAssociationsUseCase.execute({
+          cardId: cardId.getStringValue(),
+          curatorId: curatorDid,
+          addToCollections: [collectionIdStr],
+          context: AnnotationOperationContext.FIREHOSE_EVENT,
+          publishedRecordIds: {
+            collectionLinks: collectionLinkMap,
+          },
+          viaCardId: viaCardId?.getStringValue(),
+          timestamp: timestamp,
+        })
+      : await this.updateUrlCardAssociationsUseCase.execute({
+          cardId: cardId.getStringValue(),
+          curatorId: curatorDid,
+          addToCollections: [collectionIdStr],
+          context: OperationContext.FIREHOSE_EVENT,
+          publishedRecordIds: {
+            collectionLinks: collectionLinkMap,
+          },
+          viaCardId: viaCardId?.getStringValue(),
+          timestamp: timestamp,
+        });
+
+    if (result.isErr()) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.warn(
+          `[FirehoseWorker] Failed to add card to collection - user: ${curatorDid}, cardId: ${cardId.getStringValue()}, collectionId: ${collectionIdStr}, linkUri: ${linkUri}, error: ${result.error.message}`,
+        );
+      }
+      return false;
+    }
+
+    return true;
+  }
+
+  // Same dispatch for removals. Returns false when the card can't be
+  // fetched or the removal failed.
+  private async removeCardFromCollection(
+    cardId: CardId,
+    curatorDid: string,
+    collectionIdStr: string,
+    linkUri: string,
+  ): Promise<boolean> {
+    const cardResult = await this.cardRepository.findById(cardId);
+    if (cardResult.isErr() || !cardResult.value) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.warn(
+          `[FirehoseWorker] Failed to fetch card for collection removal - user: ${curatorDid}, cardId: ${cardId.getStringValue()}, collectionId: ${collectionIdStr}, linkUri: ${linkUri}`,
+        );
+      }
+      return false;
+    }
+    const card = cardResult.value;
+
+    const result = card.isAnnotationCard
+      ? await this.updateAnnotationAssociationsUseCase.execute({
+          cardId: cardId.getStringValue(),
+          curatorId: curatorDid,
+          removeFromCollections: [collectionIdStr],
+          context: AnnotationOperationContext.FIREHOSE_EVENT,
+        })
+      : await this.updateUrlCardAssociationsUseCase.execute({
+          cardId: cardId.getStringValue(),
+          curatorId: curatorDid,
+          removeFromCollections: [collectionIdStr],
+          context: OperationContext.FIREHOSE_EVENT,
+        });
+
+    if (result.isErr()) {
+      if (ENABLE_FIREHOSE_LOGGING) {
+        console.warn(
+          `[FirehoseWorker] Failed to remove card from collection - user: ${curatorDid}, cardId: ${cardId.getStringValue()}, collectionId: ${collectionIdStr}, linkUri: ${linkUri}, error: ${result.error.message}`,
+        );
+      }
+      return false;
+    }
+
+    return true;
   }
 
   private async handleCollectionLinkDelete(
@@ -212,27 +317,14 @@ export class ProcessCollectionLinkFirehoseEventUseCase implements UseCase<
           );
         }
 
-        // For delete events, we don't have a record, so no timestamp available
-        const publishedRecordId = PublishedRecordId.create({
-          uri: request.atUri,
-          cid: request.cid || 'deleted',
-        });
+        const succeeded = await this.removeCardFromCollection(
+          linkInfoResult.value.cardId,
+          curatorDid,
+          linkInfoResult.value.collectionId.getStringValue(),
+          request.atUri,
+        );
 
-        const result = await this.updateUrlCardAssociationsUseCase.execute({
-          cardId: linkInfoResult.value.cardId.getStringValue(),
-          curatorId: curatorDid,
-          removeFromCollections: [
-            linkInfoResult.value.collectionId.getStringValue(),
-          ],
-          context: OperationContext.FIREHOSE_EVENT,
-        });
-
-        if (result.isErr()) {
-          if (ENABLE_FIREHOSE_LOGGING) {
-            console.warn(
-              `[FirehoseWorker] Failed to remove card from collection - user: ${curatorDid}, cardId: ${linkInfoResult.value.cardId.getStringValue()}, collectionId: ${linkInfoResult.value.collectionId.getStringValue()}, uri: ${request.atUri}, error: ${result.error.message}`,
-            );
-          }
+        if (!succeeded) {
           return ok(undefined);
         }
 

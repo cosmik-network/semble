@@ -1,3 +1,73 @@
+# sdk-v0.1.0 - 2026-12-10
+
+This release introduces annotations: a passage on a page, identified by a W3C text quote selector, saved as a card in its own right. Annotations can be saved, noted, collected, connected, searched, tagged and fed — everything URL cards can do.
+
+The minor-version bump marks a breaking release. Card lists, search results and connection responses now return type-tagged unions (a `type: 'URL' | 'ANNOTATION'` discriminant on cards, `type: 'URL' | 'CARD'` on connection endpoints), one SDK method was renamed, and two search responses renamed their result field. Details under "Modified types" below.
+
+A passage is identified by its URL plus the exact text of its selector, compared after whitespace normalization (runs of whitespace collapse to one space, ends trimmed). Every passage also has a stable content ID (`cid`), computable offline with `computeAnnotationCID(url, exact)`.
+
+## New endpoints
+
+### Cards (`cards` contract)
+
+- `addAnnotationToLibrary` (`POST /network.cosmik.card.addAnnotation`): saves a passage annotation. Requires authentication. Body: `AddAnnotationToLibraryRequest` (`url`, `selectors: TextQuoteSelector[]` 1–4, optional `note`, `collectionIds`, `viaCardId`). Returns `AddAnnotationToLibraryResponse` (`annotationCardId`, `annotationCid`). The source URL is saved to your library if it isn't already.
+- `annotationCardAssociations` (`POST /network.cosmik.card.updateAnnotationAssociations`): adds/removes an annotation card to/from collections and sets or clears its note. Body: `UpdateAnnotationCardAssociationsRequest` (`cardId`, optional `note` — omit to leave unchanged, empty string clears — `addToCollections`, `removeFromCollections`, `viaCardId`).
+- `annotationLibraryStatus` (`GET /network.cosmik.card.getAnnotationLibraryStatus`): whether you already saved a passage. Requires authentication. Query: `GetAnnotationStatusForMyLibraryParams` (`url`, `exact`). Returns `GetAnnotationStatusForMyLibraryResponse`: your `card` and `collections` when saved, and `isConnected` — whether you have a connection with a passage-matching card as an endpoint.
+- `annotationsForUrl` (`GET /network.cosmik.card.getAnnotationsForUrl`): paginated list of annotations on a URL, one entry per unique passage (not per card). Authentication is optional. Query: `GetAnnotationsForUrlParams` (`url`, optional `authorIds`, `page`, `limit`). Passages keep entity-level counts across all authors even when filtered. Returns `GetAnnotationsForUrlResponse` (`annotations: AnnotationView[]`).
+- `getAnnotation` (`GET /network.cosmik.card.getAnnotation`): one passage's annotation view plus its stats. Authentication is optional. Query: `GetAnnotationParams` — either `cid`, or both `url` and `exact`. Returns `GetAnnotationResponse` (`annotation: AnnotationCard`, `cid`, `exact` echoed when resolved by cid, `collectionCount`, `noteCount`). The view and stats are omitted when no card matches.
+- `notesForAnnotation` (`GET /network.cosmik.card.getNotesForAnnotation`): notes of all annotation cards matching a passage. Authentication is optional. Query: `GetNotesForAnnotationParams` (`url`, `exact`). Returns `GetNotesForAnnotationResponse` (`notes` with `id`, `note`, `author`, timestamps, optional published `uri`).
+- `librariesForAnnotation` (`GET /network.cosmik.card.getLibrariesForAnnotation`): users who saved a passage, with their annotation card. Authentication is optional. Query: `GetLibrariesForAnnotationParams` (`url`, `exact`). Returns `GetLibrariesForAnnotationResponse` (`libraries: { user, card }[]`).
+
+### Collections (`collections` contract)
+
+- `collectionsForAnnotation` (`GET /network.cosmik.collection.getForAnnotation`): collections containing any passage-matching annotation card. Authentication is optional. Query: `GetCollectionsForAnnotationParams` (`url`, `exact`). Returns `GetCollectionsForAnnotationResponse` (`collections: Collection[]`).
+
+### Connections (`connections` contract)
+
+- `connectionsForAnnotation` (`GET /network.cosmik.connection.getForAnnotation`): connections where a passage-matching annotation card is an endpoint. Authentication is optional. Query: `GetConnectionsForAnnotationParams` (`url`, `exact`, optional `direction` — forward means the annotation card is the source — and `connectionTypes`). Returns `GetConnectionsForAnnotationResponse`; the matching annotation card is normalized to always be the source endpoint.
+
+## New shared types
+
+- `TextQuoteSelector` (`type: 'TextQuoteSelector'`, `exact`, optional `prefix`, `suffix`).
+- `AnnotationCard`: an annotation card — `id`, `type: 'ANNOTATION'`, `url`, `cid`, `selectors`, optional `note` and `uri`, entity-level `libraryCount` and `connectionCount`, `author`, timestamps.
+- `AnnotationView`: a passage-level view — one entry per unique annotation. `annotationCards` holds a capped, notes-first preview of who saved it; `libraryCount` stays the true total.
+- `CardItem`: discriminated union of `UrlCard` and `AnnotationCard` on `type`, with type guards `isUrlCard` / `isAnnotationCard`. Returned by every card list.
+- `ConnectionEndpointView`: discriminated union on `type` — `UrlConnectionEndpoint` (`'URL'`) or `CardConnectionEndpoint` (`'CARD'`, carrying the annotation card in full), with guards `isUrlEndpoint` / `isCardEndpoint`. `ConnectionWithEndpoints` and `ConnectionWithEndpointsAndCurator` use it for `source` and `target`.
+- Search result views: `CardSearchResultView` — `UrlSearchResultView` (`cardType: 'URL'`) or `AnnotationSearchResultView` (`cardType: 'ANNOTATION'` plus `similarity`) — and `CardTypeFilter`.
+- Annotation identity helpers: `computeAnnotationCID(url, exact)`, `normalizeQuotedText`, `annotationPassageKey`, `canonicalizeAnnotationUrl`. `computeAnnotationCID` is synchronous and dependency-free, so clients can build `/annotation/{cid}` links without a server round-trip.
+- Request/response types for every new endpoint above.
+
+## Modified types
+
+These are the breaking changes. Wire formats that only gained optional fields keep working; code compiled against the old types will not.
+
+- `UrlCard` — added optional `connectionCount`, same value as `urlConnectionCount` which it supersedes.
+- Cards in list responses are now `CardItem` (`UrlCard | AnnotationCard`) instead of `UrlCard`. Narrow with `card.type === 'URL'` (or `isUrlCard`) to reach URL-only fields like `cardContent` and `urlLibraryCount`.
+- `connectionsForUrl` response, `connectionsByUser` response and feed connection items — `source` and `target` are now `ConnectionEndpointView` unions tagged with `type: 'URL' | 'CARD'` instead of plain URL metadata, and carry the curator. Check `endpoint.type` before reading URL fields.
+- `searchCards` and `semantic` responses — `urls: UrlView[]` renamed to `results: CardSearchResultView[]`.
+- `similarUrls` response — same rename to `results: CardSearchResultView[]`.
+- `NotificationItem` — connection items use the new endpoint unions; `card` fields are `UrlCard | AnnotationCard`; `MentionNotificationItem.card` likewise.
+- New `NotificationType` values: `USER_CONNECTED_YOUR_ANNOTATION`, `USER_ANNOTATED_YOUR_URL`, `SUBSCRIBED_USER_ANNOTATED_URL`. `AnnotationBatchNotificationItem` covers the latter two — annotations by one actor on one URL batch into a single notification. `MentionSource` gained `ANNOTATION`: @mentions in annotation notes now notify.
+- `UrlAggregateStats` — added `annotationCount` (unique passages on the URL; many users saving the same passage count once). Returned by `urlMetadata` with `includeStats` and by `batchUrlStats`.
+- `User` — added optional `annotationCardCount`.
+- `ActivityType` / `FeedItem` — added `USER_ANNOTATED_URL`; a batched feed item whose `annotations` array holds the actor's annotations on one URL. `CardCollectedFeedItem.card` is now `UrlCard | AnnotationCard`.
+
+## Modified endpoints
+
+- `myUrlCards` is renamed `myCards` (path unchanged, `GET /network.cosmik.card.listMine`). New optional `cardTypes` (`'URL'`, `'ANNOTATION'`, or both, as a comma-separated string or array) — omitted it defaults to URL only, so existing requests return what they did before. `searchText` now also matches annotation notes and highlighted passages.
+- `cardsByUser` (`GET /network.cosmik.card.listByUser`) — same new `cardTypes` filter and widened `searchText`.
+- `searchCards` (`GET /network.cosmik.card.search`) — new optional `cardType` (`'URL'`, `'ANNOTATION'`, or `'ALL'`, the default, which blends both). Full-text search now covers annotation notes, highlighted passages and their URLs.
+- `semantic` and `similarUrls` — new optional `cardType` restricts results to one card type.
+- `connectionsForUrl` (`GET /network.cosmik.connection.getForUrl`) — now also returns connections where an annotation card on the URL is an endpoint. New optional `anchorType` (`'URL'` = direct URL endpoints only, `'ANNOTATION'` = annotation-card endpoints only, omitted = both).
+- `collectionById` and `getByAtUri` — new optional `cardTypes`; the `urlCards` field (name kept for wire compatibility) now returns both card types as `CardItem`s.
+- `taggedItems` — tagged cards can now be annotation cards (via a tagged annotation note); `cards` and blended `items` hold `CardItem`s.
+- Feed endpoints (`globalFeed`, `followingFeed`, `bskyFollowingFeed`) — `activityTypes` and `actorIds` now accept a single value as well as an array, and the feed can return `USER_ANNOTATED_URL` items.
+- `myNotifications` — can return the three new notification types.
+
+## Not in the SDK
+
+A new `canvases` contract (create, list, open, save, share and delete tldraw boards) exists in the API but is internal-only and excluded from the SDK client. Its shared types (`CanvasRecord`, `CanvasDocument`, and friends) ship in `@semble/types`.
+
 # sdk-v0.0.12 - 2026-11-02
 
 This release adds an endpoint that returns Semble stats for many URLs in one request. It also changes how some URL counts are calculated, so a few existing endpoints may now return different numbers.

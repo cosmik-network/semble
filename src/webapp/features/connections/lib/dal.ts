@@ -3,18 +3,20 @@ import { verifySessionOnClient, logoutUser } from '@/lib/auth/dal';
 import { createSembleClient } from '@/services/client.apiClient';
 import {
   GetConnectionsForUrlParams,
+  GetConnectionsForAnnotationParams,
   GetConnectionsParams,
-  SearchUrlsParams,
+  SearchCardsParams,
   ConnectionType,
   UpdateConnectionRequest,
   DeleteConnectionRequest,
 } from '@semble/types';
 import { cache } from 'react';
+import type { ConnectionEndpoint } from './connectionEndpoint';
 
 export const createConnection = cache(
   async (params: {
-    sourceUrl: string;
-    targetUrl: string;
+    source: ConnectionEndpoint;
+    target: ConnectionEndpoint;
     connectionType?: ConnectionType;
     note?: string;
   }) => {
@@ -23,7 +25,14 @@ export const createConnection = cache(
     const client = createSembleClient();
 
     try {
-      const response = await client.createConnection(params);
+      const response = await client.createConnection({
+        sourceType: params.source.type,
+        sourceValue: params.source.value,
+        targetType: params.target.type,
+        targetValue: params.target.value,
+        connectionType: params.connectionType,
+        note: params.note,
+      });
       return response;
     } catch (error) {}
   },
@@ -37,7 +46,15 @@ export const getConnectionsForUrl = cache(
   },
 );
 
-export const searchUrls = cache(async (params: SearchUrlsParams) => {
+export const getConnectionsForAnnotation = cache(
+  async (params: GetConnectionsForAnnotationParams) => {
+    const client = createSembleClient();
+    const response = await client.getConnectionsForAnnotation(params);
+    return response;
+  },
+);
+
+export const searchUrls = cache(async (params: SearchCardsParams) => {
   const client = createSembleClient();
   const response = await client.searchUrls(params);
   return response;

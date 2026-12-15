@@ -5,6 +5,7 @@ import useSimilarCards from '../../lib/queries/useSimilarCards';
 import ErrorState from '@/components/contentDisplay/errorState/ErrorState';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
 import SimilarUrlCard from '../../components/similarUrlCard/SimilarUrlCard';
+import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import { useSearchParams } from 'next/navigation';
 import { UrlType } from '@semble/types';
 import { CardFilters } from '@/features/cards/components/cardFilters/CardFilters';
@@ -15,7 +16,16 @@ interface Props {
 
 export default function SembleAside(props: Props) {
   const searchParams = useSearchParams();
-  const selectedUrlType = searchParams.get('type') as UrlType;
+  const cardTypeParam = searchParams.get('cardType');
+  const cardType =
+    cardTypeParam === 'URL' || cardTypeParam === 'ANNOTATION'
+      ? cardTypeParam
+      : undefined;
+  // Annotations carry no url_type, so the list can't filter them by it
+  const selectedUrlType =
+    cardType === 'ANNOTATION'
+      ? undefined
+      : ((searchParams.get('type') as UrlType | null) ?? undefined);
 
   const {
     data,
@@ -24,9 +34,13 @@ export default function SembleAside(props: Props) {
     hasNextPage,
     isFetchingNextPage,
     isPending,
-  } = useSimilarCards({ url: props.url, urlType: selectedUrlType });
+  } = useSimilarCards({
+    url: props.url,
+    urlType: selectedUrlType,
+    cardType,
+  });
 
-  const allSimilarUrls = data?.pages.flatMap((page) => page.urls ?? []) ?? [];
+  const shownItems = data?.pages.flatMap((page) => page.results ?? []) ?? [];
 
   if (error) {
     return (
@@ -41,7 +55,7 @@ export default function SembleAside(props: Props) {
     );
   }
 
-  if (allSimilarUrls.length === 0) {
+  if (shownItems.length === 0) {
     return (
       <AppShellAside p={'sm'} style={{ overflow: 'scroll' }}>
         <Stack gap={'xs'}>
@@ -50,11 +64,23 @@ export default function SembleAside(props: Props) {
               Similar cards
             </Text>
             <CardFilters.Root>
+              <CardFilters.CardTypeSelect />
               <CardFilters.TypeFilter />
             </CardFilters.Root>
           </Group>
           <Text c={'gray'} fw={600}>
-            No similar {selectedUrlType} cards found
+            {[
+              'No similar',
+              selectedUrlType,
+              cardType === 'ANNOTATION'
+                ? 'annotation'
+                : cardType === 'URL'
+                  ? 'link'
+                  : null,
+              'cards found',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           </Text>
         </Stack>
       </AppShellAside>
@@ -69,22 +95,34 @@ export default function SembleAside(props: Props) {
             Similar cards
           </Text>
           <CardFilters.Root>
+            <CardFilters.CardTypeSelect />
             <CardFilters.TypeFilter />
           </CardFilters.Root>
         </Group>
         <InfiniteScroll
-          dataLength={allSimilarUrls.length}
+          dataLength={shownItems.length}
           hasMore={!!hasNextPage}
           isInitialLoading={isPending}
           isLoading={isFetchingNextPage}
           loadMore={fetchNextPage}
         >
           <Grid gap="xs" mx={'auto'} maw={'100%'}>
-            {allSimilarUrls.map((urlView) => (
-              <Grid.Col key={urlView.url} span={12}>
-                <SimilarUrlCard urlView={urlView} />
-              </Grid.Col>
-            ))}
+            {shownItems.map((item) =>
+              item.cardType === 'ANNOTATION' ? (
+                <Grid.Col key={item.id} span={12}>
+                  <AnnotationCard
+                    annotation={item}
+                    linkToAnnotation
+                    showAuthor
+                    showActions
+                  />
+                </Grid.Col>
+              ) : (
+                <Grid.Col key={item.url} span={12}>
+                  <SimilarUrlCard urlView={item} />
+                </Grid.Col>
+              ),
+            )}
           </Grid>
         </InfiniteScroll>
       </Stack>

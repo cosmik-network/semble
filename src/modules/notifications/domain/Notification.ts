@@ -22,7 +22,14 @@ export interface ConnectionNotificationMetadata {
   connectionId: string;
 }
 
-export type MentionSource = 'NOTE' | 'CONNECTION' | 'COLLECTION';
+// USER_ANNOTATED_YOUR_URL — annotations by one actor on one URL, batched
+// within a time window into a single notification.
+export interface AnnotationBatchNotificationMetadata {
+  url: string;
+  annotationIds: string[];
+}
+
+export type MentionSource = 'NOTE' | 'CONNECTION' | 'COLLECTION' | 'ANNOTATION';
 
 // Exactly one of cardId/connectionId/collectionId is set, per mentionSource.
 export interface MentionNotificationMetadata {
@@ -305,6 +312,82 @@ export class Notification extends AggregateRoot<NotificationProps> {
     });
   }
 
+  public static createUserConnectedYourAnnotation(
+    recipientUserId: CuratorId,
+    actorUserId: CuratorId,
+    connectionId: ConnectionId,
+  ): Result<Notification> {
+    const typeResult = NotificationType.userConnectedYourAnnotation();
+    if (typeResult.isErr()) {
+      return err(typeResult.error);
+    }
+
+    const metadata: ConnectionNotificationMetadata = {
+      connectionId: connectionId.getStringValue(),
+    };
+
+    return this.create({
+      recipientUserId,
+      actorUserId,
+      type: typeResult.value,
+      metadata: metadata as any,
+    });
+  }
+
+  public static createUserAnnotatedYourUrl(
+    recipientUserId: CuratorId,
+    actorUserId: CuratorId,
+    url: string,
+    annotationIds: string[],
+  ): Result<Notification> {
+    return this.createAnnotatedUrlBatch(
+      recipientUserId,
+      actorUserId,
+      NotificationType.userAnnotatedYourUrl(),
+      url,
+      annotationIds,
+    );
+  }
+
+  public static createSubscribedUserAnnotatedUrl(
+    recipientUserId: CuratorId,
+    actorUserId: CuratorId,
+    url: string,
+    annotationIds: string[],
+  ): Result<Notification> {
+    return this.createAnnotatedUrlBatch(
+      recipientUserId,
+      actorUserId,
+      NotificationType.subscribedUserAnnotatedUrl(),
+      url,
+      annotationIds,
+    );
+  }
+
+  private static createAnnotatedUrlBatch(
+    recipientUserId: CuratorId,
+    actorUserId: CuratorId,
+    typeResult: Result<NotificationType>,
+    url: string,
+    annotationIds: string[],
+  ): Result<Notification> {
+    if (typeResult.isErr()) {
+      return err(typeResult.error);
+    }
+
+    const metadata: AnnotationBatchNotificationMetadata = {
+      url,
+      annotationIds,
+    };
+
+    return this.create({
+      recipientUserId,
+      actorUserId,
+      type: typeResult.value,
+      metadata: metadata as any,
+    });
+  }
+
   public static createSubscribedUserAddedCard(
     recipientUserId: CuratorId,
     actorUserId: CuratorId,
@@ -427,7 +510,8 @@ export class Notification extends AggregateRoot<NotificationProps> {
     source:
       | { mentionSource: 'NOTE'; cardId: CardId }
       | { mentionSource: 'CONNECTION'; connectionId: ConnectionId }
-      | { mentionSource: 'COLLECTION'; collectionId: CollectionId },
+      | { mentionSource: 'COLLECTION'; collectionId: CollectionId }
+      | { mentionSource: 'ANNOTATION'; cardId: CardId },
   ): Result<Notification> {
     const typeResult = NotificationType.userMentionedYou();
     if (typeResult.isErr()) {
@@ -437,7 +521,7 @@ export class Notification extends AggregateRoot<NotificationProps> {
     const metadata: MentionNotificationMetadata = {
       mentionSource: source.mentionSource,
       cardId:
-        source.mentionSource === 'NOTE'
+        source.mentionSource === 'NOTE' || source.mentionSource === 'ANNOTATION'
           ? source.cardId.getStringValue()
           : undefined,
       connectionId:
@@ -456,6 +540,20 @@ export class Notification extends AggregateRoot<NotificationProps> {
       type: typeResult.value,
       metadata: metadata as any,
     });
+  }
+
+  /**
+   * Append an annotation card to a USER_ANNOTATED_YOUR_URL batch. No-op if
+   * the card is already in the batch.
+   */
+  public addAnnotationToBatch(cardId: CardId): void {
+    const metadata = this.props
+      .metadata as unknown as AnnotationBatchNotificationMetadata;
+    const cardIdStr = cardId.getStringValue();
+    if (!metadata.annotationIds.includes(cardIdStr)) {
+      metadata.annotationIds.push(cardIdStr);
+    }
+    this.props.updatedAt = new Date();
   }
 
   public markAsRead(): void {

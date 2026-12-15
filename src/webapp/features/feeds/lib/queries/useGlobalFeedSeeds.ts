@@ -39,6 +39,8 @@ export default function useGlobalFeedSeeds(props?: Props) {
       const cards = [];
       for (const activity of feed.activities) {
         if (activity.activityType !== ActivityType.CARD_COLLECTED) continue;
+        // Annotation cards carry no URL metadata to seed a recommendation from
+        if (activity.card.type !== 'URL') continue;
         const url = activity.card.url?.trim();
         if (!url || seen.has(url)) continue;
         seen.add(url);

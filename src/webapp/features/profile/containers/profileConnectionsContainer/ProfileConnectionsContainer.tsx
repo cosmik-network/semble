@@ -9,11 +9,7 @@ import { useDisclosure } from '@mantine/hooks';
 import EditConnectionModal from '@/features/connections/components/editConnectionModal/EditConnectionModal';
 import { ConnectionFilters } from '@/features/connections/components/connectionFilters/ConnectionFilters';
 import { useState } from 'react';
-import {
-  ConnectionType,
-  ConnectionWithSourceAndTarget,
-  User,
-} from '@semble/types';
+import { ConnectionType, ConnectionWithEndpoints, User } from '@semble/types';
 import ProfileConnectionItem from '@/features/connections/components/profileConnectionItem/ProfileConnectionItem';
 import useProfile from '../../lib/queries/useProfile';
 
@@ -31,21 +27,25 @@ export default function ProfileConnectionsContainer(props: Props) {
     null,
   );
   const [connectionToEdit, setConnectionToEdit] = useState<{
-    connection: ConnectionWithSourceAndTarget['connection'] & {
+    connection: ConnectionWithEndpoints['connection'] & {
       curator: User;
     };
     sourceUrl: string;
     targetUrl: string;
   } | null>(null);
 
-  const handleOpenEditModal = (connection: ConnectionWithSourceAndTarget) => {
+  // CARD endpoints resolve to their annotation card's URL for the edit form
+  const endpointUrl = (endpoint: ConnectionWithEndpoints['source']) =>
+    endpoint.type === 'URL' ? endpoint.url : endpoint.card.url;
+
+  const handleOpenEditModal = (connection: ConnectionWithEndpoints) => {
     setConnectionToEdit({
       connection: {
         ...connection.connection,
         curator: profile,
       },
-      sourceUrl: connection.source.url,
-      targetUrl: connection.target.url,
+      sourceUrl: endpointUrl(connection.source),
+      targetUrl: endpointUrl(connection.target),
     });
     openModal();
   };

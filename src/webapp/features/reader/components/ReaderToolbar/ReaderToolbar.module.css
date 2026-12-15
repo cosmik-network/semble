@@ -1,0 +1,11 @@
+/* With the label dropped, the sections' inner margins would leave the icon
+   and badge off-centre */
+@media (max-width: calc($mantine-breakpoint-xs - 1px)) {
+  .section[data-position='left'] {
+    margin-inline-end: 0;
+  }
+
+  .section[data-position='right'] {
+    margin-inline-start: 6px;
+  }
+}

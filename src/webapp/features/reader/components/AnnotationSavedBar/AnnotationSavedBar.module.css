@@ -1,0 +1,15 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Two rows of three (status | Add note, Undo | Share via): grid columns
+   size to their content, where a wrapped flex row keeps its full width */
+@media (width < $mantine-breakpoint-xs) {
+  .bar {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-items: start;
+  }
+}

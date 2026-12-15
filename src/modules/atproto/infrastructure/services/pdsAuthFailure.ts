@@ -5,7 +5,10 @@ import {
   TokenRefreshError,
   TokenRevokedError,
 } from '@atproto/oauth-client-node';
-import { AuthenticationError } from 'src/shared/core/AuthenticationError';
+import {
+  AuthenticationError,
+  PdsScopeMissingError,
+} from 'src/shared/core/AuthenticationError';
 
 /**
  * Where in the PDS auth lifecycle a failure was observed:
@@ -75,6 +78,29 @@ export function formatCauseChain(error: unknown): string {
       : JSON.stringify(e),
   );
   return parts.join(' <- ') || String(error);
+}
+
+const SCOPE_MISSING_MESSAGE = /^Missing required scope "(.+)"$/;
+
+/**
+ * Detects a PDS scope rejection in an error (or its cause chain) and returns
+ * it as a PdsScopeMissingError, preserving the demanded scope. The PDS throws
+ * ScopeMissingError (HTTP 403); by the time it reaches a publisher's catch
+ * block it is a plain Error carrying the original message, so match on the
+ * message signature or the class name. Returns undefined for anything else,
+ * leaving the caller free to keep its generic handling.
+ */
+export function toPdsScopeMissingError(
+  error: unknown,
+): PdsScopeMissingError | undefined {
+  for (const cause of causeChain(error)) {
+    if (!(cause instanceof Error)) continue;
+    const match = SCOPE_MISSING_MESSAGE.exec(cause.message);
+    if (match || errorClassName(cause) === 'ScopeMissingError') {
+      return new PdsScopeMissingError(cause.message, match?.[1]);
+    }
+  }
+  return undefined;
 }
 
 export interface PdsAuthFailureDetails {

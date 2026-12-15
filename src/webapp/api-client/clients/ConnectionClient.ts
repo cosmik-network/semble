@@ -7,25 +7,12 @@ import {
   UpdateConnectionResponse,
   DeleteConnectionRequest,
   DeleteConnectionResponse,
-  ConnectionType,
 } from '@semble/types';
 
 export class ConnectionClient extends BaseClient {
-  async createConnection(params: {
-    sourceUrl: string;
-    targetUrl: string;
-    connectionType?: ConnectionType;
-    note?: string;
-  }): Promise<CreateConnectionResponse> {
-    const request: CreateConnectionRequest = {
-      sourceType: 'URL',
-      sourceValue: params.sourceUrl,
-      targetType: 'URL',
-      targetValue: params.targetUrl,
-      connectionType: params.connectionType,
-      note: params.note,
-    };
-
+  async createConnection(
+    request: CreateConnectionRequest,
+  ): Promise<CreateConnectionResponse> {
     const res = await this.client.connections.createConnection({
       body: request,
     });

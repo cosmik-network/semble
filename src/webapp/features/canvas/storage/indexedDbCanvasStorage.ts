@@ -18,7 +18,7 @@ import {
   type KnownLinks,
   type OpenedCanvas,
 } from './canvasStorage';
-import { countLinks } from '../model/linkCards';
+import { countCards } from '../model/linkCards';
 
 export const CANVAS_DB_NAME = 'semble-canvas';
 const DB_VERSION = 2;
@@ -614,7 +614,7 @@ export class IndexedDbCanvasStorage implements CanvasStorage, BoardStorage {
     if (record && isWriter) {
       canvases.put({
         ...record,
-        linkCount: countLinks(doc.store),
+        linkCount: countCards(doc.store),
         tldrawVersion: this.options.tldrawVersion,
         updatedAt: new Date().toISOString(),
       });

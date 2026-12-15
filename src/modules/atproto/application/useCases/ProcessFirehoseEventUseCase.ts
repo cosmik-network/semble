@@ -26,7 +26,9 @@ import { Record as CollectionLinkRemovalRecord } from '../../infrastructure/lexi
 import { Record as FollowRecord } from '../../infrastructure/lexicon/types/network/cosmik/follow';
 import { Record as ConnectionRecord } from '../../infrastructure/lexicon/types/network/cosmik/connection';
 
-// Margin Note Record type definition
+// Margin Note Record type definition. The $type is environment-dependent:
+// at.margin.note in prod (ours and third parties'), network.cosmik.{env}
+// .annotation for our own dev/local writes — the record shape is identical.
 interface MarginNoteTarget {
   title?: string;
   source: string;
@@ -35,7 +37,7 @@ interface MarginNoteTarget {
 }
 
 interface MarginNoteRecord {
-  $type: 'at.margin.note';
+  $type: string;
   target: MarginNoteTarget;
   createdAt: string;
   motivation?: string;
@@ -237,7 +239,10 @@ export class ProcessFirehoseEventUseCase implements UseCase<
             ...request,
             record: request.record as MarginCollectionItemRecord | undefined,
           });
+        // In prod both are 'at.margin.note'; in dev/local our own annotations
+        // publish under the env-suffixed cosmik NSID instead
         case collections.marginNote:
+        case collections.annotation:
           // Validate MarginNoteRecord structure
           if (
             request.record &&

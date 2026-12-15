@@ -1,4 +1,5 @@
 import {
+  Anchor,
   Box,
   Card,
   Group,
@@ -25,6 +26,8 @@ import classes from './ExtendBento.module.css';
 function BentoCard(props: {
   area: string;
   group: IntegrationGroup;
+  // Replaces the group's plain-text description when it needs a link
+  description?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -42,7 +45,7 @@ function BentoCard(props: {
           <Text fw={600} fz="lg" mt={4}>
             {props.group.title}
           </Text>
-          <Text c="dimmed">{props.group.description}</Text>
+          <Text c="dimmed">{props.description ?? props.group.description}</Text>
         </Stack>
         {props.children}
       </Stack>
@@ -135,7 +138,19 @@ function PreviewWithLink(props: {
 export default function ExtendBento() {
   return (
     <Box className={classes.bento} maw={900} w="100%" mt="1rem">
-      <BentoCard area="extension" group={extension}>
+      <BentoCard
+        area="extension"
+        group={extension}
+        description={
+          <>
+            {extension.description}. Or save with the{' '}
+            <Anchor href="/bookmarklet" c="blue" inherit>
+              bookmarklet
+            </Anchor>
+            , no install needed
+          </>
+        }
+      >
         <TileGrid group={extension} />
       </BentoCard>
 

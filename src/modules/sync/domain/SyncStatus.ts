@@ -4,9 +4,11 @@ import { Guard, IGuardArgument } from 'src/shared/core/Guard';
 import { err, ok, Result } from 'src/shared/core/Result';
 import { DID } from 'src/modules/user/domain/value-objects/DID';
 import { SyncState } from './value-objects/SyncState';
+import { SyncType } from './value-objects/SyncType';
 
 export interface SyncStatusProps {
   curatorId: DID;
+  syncType: SyncType;
   syncState: SyncState;
   lastSyncedAt?: Date;
   lastSyncAttemptAt?: Date;
@@ -23,6 +25,10 @@ export class SyncStatus extends AggregateRoot<SyncStatusProps> {
 
   get curatorId(): DID {
     return this.props.curatorId;
+  }
+
+  get syncType(): SyncType {
+    return this.props.syncType;
   }
 
   get syncState(): SyncState {
@@ -83,6 +89,7 @@ export class SyncStatus extends AggregateRoot<SyncStatusProps> {
   ): Result<SyncStatus> {
     const guardArgs: IGuardArgument[] = [
       { argument: props.curatorId, argumentName: 'curatorId' },
+      { argument: props.syncType, argumentName: 'syncType' },
       { argument: props.syncState, argumentName: 'syncState' },
       { argument: props.createdAt, argumentName: 'createdAt' },
       { argument: props.updatedAt, argumentName: 'updatedAt' },
@@ -99,11 +106,15 @@ export class SyncStatus extends AggregateRoot<SyncStatusProps> {
     return ok(syncStatus);
   }
 
-  public static createNew(curatorId: DID): Result<SyncStatus> {
+  public static createNew(
+    curatorId: DID,
+    syncType: SyncType,
+  ): Result<SyncStatus> {
     const now = new Date();
 
     return SyncStatus.create({
       curatorId,
+      syncType,
       syncState: SyncState.notSynced(),
       createdAt: now,
       updatedAt: now,
