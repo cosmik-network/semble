@@ -1,0 +1,66 @@
+.root {
+  position: relative;
+  isolation: isolate;
+
+  --surface: rgb(255 255 255 / 0.75);
+  --surface-hover: rgb(255 255 255);
+  --surface-edge: rgb(0 0 0 / 0.06);
+  --surface-shadow: rgb(0 0 0 / 0.08);
+  /* Large text only: 3.8:1 on the light sky */
+  --recap-accent: light-dark(
+    var(--mantine-color-green-9),
+    var(--mantine-color-green-4)
+  );
+
+  [data-mantine-color-scheme='dark'] & {
+    --surface: rgb(255 255 255 / 0.1);
+    --surface-hover: rgb(255 255 255 / 0.18);
+    --surface-edge: rgb(255 255 255 / 0.12);
+    --surface-shadow: transparent;
+  }
+  width: 100%;
+  min-height: 100svh;
+
+  &[data-fixed] {
+    height: 100svh;
+
+    /* Phones on their side and zoomed-in screens have too little height left
+       between the header and the buttons, so the whole page scrolls instead */
+    @media (max-height: 30rem) {
+      height: auto;
+    }
+  }
+}
+
+/* Buttons give a little when pressed, except the story's Back and Next */
+.press,
+.surface {
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* A quiet control on the sky: white by day, a faint glow by night */
+.surface {
+  background: var(--surface);
+  color: inherit;
+  /* Drawn in forced colors, where the shadow isn't */
+  border: 1px solid transparent;
+  box-shadow:
+    0 0 0 1px var(--surface-edge),
+    0 1px 3px var(--surface-shadow);
+
+  @mixin hover {
+    background: var(--surface-hover);
+    color: inherit;
+  }
+}
+
+.title {
+  white-space: nowrap;
+  color: var(--recap-accent);
+}

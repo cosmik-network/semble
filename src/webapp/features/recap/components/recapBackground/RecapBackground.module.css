@@ -1,0 +1,78 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.day,
+.night {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  /* The left side is the calmest, and the text is on it */
+  background-position: left top;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.day {
+  background-image: url('../../../../assets/semble-bg.webp');
+  /* At full strength the orange and gray text on it is too faint */
+  opacity: 0.75;
+
+  @mixin dark {
+    display: none;
+  }
+}
+
+.night {
+  /* The image ends in this color, so it also covers a page taller than it */
+  height: 100%;
+  background-color: var(--mantine-color-dark-7);
+  background-image: url('../../../../assets/semble-bg-dark.webp');
+  background-size: max(100%, 182svh) 100svh;
+
+  @mixin light {
+    display: none;
+  }
+}
+
+/* The share image's lime glow */
+.glow {
+  --at: -2%;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  background: radial-gradient(
+    ellipse 95% var(--tall, 12%) at 50% var(--at),
+    var(--glow-1),
+    var(--glow-2) 30%,
+    var(--glow-3) 58%,
+    transparent
+  );
+  --glow-1: var(--mantine-color-lime-5);
+  --glow-2: var(--mantine-color-lime-4);
+  --glow-3: var(--mantine-color-lime-3);
+  opacity: 0.7;
+
+  &[data-below] {
+    --at: 102%;
+    --tall: 20%;
+    inset: auto 0 0;
+  }
+
+  /* Lime turns olive on the night sky */
+  @mixin dark {
+    --glow-1: var(--mantine-color-teal-8);
+    --glow-2: var(--mantine-color-teal-9);
+    --glow-3: var(--mantine-color-teal-9);
+    --tall: 24%;
+    opacity: 0.4;
+
+    &[data-below] {
+      --tall: 32%;
+    }
+  }
+}
