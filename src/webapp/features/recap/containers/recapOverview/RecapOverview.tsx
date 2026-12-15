@@ -13,6 +13,7 @@ import Ledger from '../../components/overview/Ledger';
 import People, { getPeopleLists } from '../../components/overview/People';
 import Section from '../../components/overview/Section';
 import Thread from '../../components/overview/Thread';
+import RecapDownload from '../../components/recapDownload/RecapDownload';
 import RecapShell from '../../components/recapShell/RecapShell';
 import shellClasses from '../../components/recapShell/RecapShell.module.css';
 import { getLedger } from '../../lib/ledger';
@@ -136,6 +137,7 @@ export default function RecapOverview(props: Props) {
               >
                 See the network recap
               </LinkButton>
+              <RecapDownload handle={props.recap.profile.handle} size="md" />
             </Group>
             <LinkButton
               href={homeHref}

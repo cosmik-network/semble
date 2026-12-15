@@ -8,6 +8,9 @@ export const getRecapHref = (handle: string) => `${RECAP_PATH}/${handle}`;
 export const getRecapStoryHref = (handle: string) =>
   `${getRecapHref(handle)}/story`;
 
+export const getRecapImageHref = (handle: string) =>
+  `${getRecapHref(handle)}/opengraph-image`;
+
 export const getRecapShareUrl = (handle: string, origin = getAppOrigin()) =>
   `${origin}${getRecapHref(handle)}`;
 

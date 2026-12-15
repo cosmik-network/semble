@@ -138,7 +138,7 @@ export default function OutroSlide(props: RecapPartProps) {
                 </>
               )}
             </Text>
-            <RecapShare recap={props.recap} isOwner={props.isOwner} />
+            <RecapShare recap={props.recap} isOwner={props.isOwner} download />
           </Stack>
         }
       />

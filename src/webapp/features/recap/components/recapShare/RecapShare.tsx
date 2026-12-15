@@ -7,11 +7,12 @@ import {
 } from '@mantine/core';
 import { BiCheck } from 'react-icons/bi';
 import { FaBluesky } from 'react-icons/fa6';
-import { MdIosShare } from 'react-icons/md';
+import { TbLink } from 'react-icons/tb';
 import { ARCHETYPES } from '../../lib/archetypes';
 import { getRecapBlueskyHref, getRecapShareUrl } from '../../lib/recapLinks';
 import { getSubject } from '../../lib/recapText';
 import type { RecapPartProps } from '../../lib/recapView';
+import RecapDownload from '../recapDownload/RecapDownload';
 import shellClasses from '../recapShell/RecapShell.module.css';
 
 const BLUESKY_BLUE = '#0085ff';
@@ -19,9 +20,11 @@ const BLUESKY_BLUE = '#0085ff';
 interface Props extends RecapPartProps {
   /** Defaults to md, or lg on wider screens. */
   size?: ButtonProps['size'];
+  /** Adds a button that saves the share image. */
+  download?: boolean;
 }
 
-/** Both ways to share, out in the open. */
+/** Every way to share, out in the open. */
 export default function RecapShare(props: Props) {
   const { profile, archetype } = props.recap;
   const url = getRecapShareUrl(profile.handle);
@@ -51,20 +54,17 @@ export default function RecapShare(props: Props) {
       <CopyButton value={url}>
         {({ copied, copy }) => (
           <Button
-            // The phone's own share sheet where there is one, or else the link
-            onClick={() => {
-              if (navigator.share) navigator.share({ url }).catch(() => {});
-              else copy();
-            }}
+            onClick={copy}
             size={size}
             variant="default"
-            leftSection={copied ? <BiCheck /> : <MdIosShare />}
+            leftSection={copied ? <BiCheck /> : <TbLink />}
             className={shellClasses.press}
           >
-            {copied ? 'Link copied' : 'Share'}
+            {copied ? 'Link copied' : 'Copy link'}
           </Button>
         )}
       </CopyButton>
+      {props.download && <RecapDownload handle={profile.handle} size={size} />}
     </Group>
   );
 }
