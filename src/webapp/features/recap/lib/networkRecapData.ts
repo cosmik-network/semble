@@ -72,4 +72,5 @@ export const networkTotals: NetworkTotals = {
   collectionFollows: prodData.totalCollectionsFollowed[0].collection_follows,
   usersFirstLinked: prodData.totalUsersFirstLinked[0].users_first_linked,
   monthlyRollup: prodData.monthlyRollup,
+  urlCardsByUrlType: prodData.urlCardsByUrlType,
 };

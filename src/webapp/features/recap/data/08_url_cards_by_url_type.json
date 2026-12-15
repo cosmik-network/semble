@@ -1,0 +1,52 @@
+[
+  {
+    "url_type": "link",
+    "url_cards": 41327,
+    "distinct_savers": 872
+  },
+  {
+    "url_type": "article",
+    "url_cards": 39423,
+    "distinct_savers": 661
+  },
+  {
+    "url_type": "social",
+    "url_cards": 5833,
+    "distinct_savers": 180
+  },
+  {
+    "url_type": "video",
+    "url_cards": 3249,
+    "distinct_savers": 238
+  },
+  {
+    "url_type": "research",
+    "url_cards": 3178,
+    "distinct_savers": 222
+  },
+  {
+    "url_type": "software",
+    "url_cards": 2189,
+    "distinct_savers": 193
+  },
+  {
+    "url_type": "(none)",
+    "url_cards": 2020,
+    "distinct_savers": 182
+  },
+  {
+    "url_type": "book",
+    "url_cards": 346,
+    "distinct_savers": 86
+  },
+  {
+    "url_type": "audio",
+    "url_cards": 184,
+    "distinct_savers": 53
+  },
+  {
+    "url_type": "event",
+    "url_cards": 105,
+    "distinct_savers": 27
+  }
+]

@@ -20,3 +20,4 @@ export { default as totalPeopleFollowed } from './04_total_people_followed.json'
 export { default as totalCollectionsFollowed } from './05_total_collections_followed.json';
 export { default as totalUsersFirstLinked } from './06_total_users_first_linked.json';
 export { default as monthlyRollup } from './07_monthly_rollup.json';
+export { default as urlCardsByUrlType } from './08_url_cards_by_url_type.json';

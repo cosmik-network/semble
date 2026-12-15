@@ -137,6 +137,13 @@ export interface MonthlyRollupRow {
   users_first_linked: number;
 }
 
+/** One row of the URL-type breakdown of URL cards saved. */
+export interface UrlCardsByUrlTypeRow {
+  url_type: string;
+  url_cards: number;
+  distinct_savers: number;
+}
+
 /**
  * Network-wide 2026 totals, flattened from the single-row totals JSON
  * exports into scalar fields.
@@ -153,4 +160,5 @@ export interface NetworkTotals {
   collectionFollows: number;
   usersFirstLinked: number;
   monthlyRollup: MonthlyRollupRow[];
+  urlCardsByUrlType: UrlCardsByUrlTypeRow[];
 }

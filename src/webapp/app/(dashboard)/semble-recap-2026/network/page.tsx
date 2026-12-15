@@ -9,6 +9,7 @@ import RecapUserList from '@/features/recap/components/RecapUserList';
 import RecapCollectionList from '@/features/recap/components/RecapCollectionList';
 import RecapStatTiles from '@/features/recap/components/RecapStatTiles';
 import RecapMonthlyBars from '@/features/recap/components/RecapMonthlyBars';
+import RecapUrlTypeBars from '@/features/recap/components/RecapUrlTypeBars';
 import { LinkAnchor } from '@/components/link/MantineLink';
 
 export const metadata: Metadata = {
@@ -112,6 +113,10 @@ export default async function Page() {
 
         <Section title="Month by month">
           <RecapMonthlyBars rows={totals.monthlyRollup} />
+        </Section>
+
+        <Section title="What the network saved">
+          <RecapUrlTypeBars rows={totals.urlCardsByUrlType} />
         </Section>
 
         <Section title="Most cards saved">
