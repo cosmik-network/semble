@@ -1,36 +1,43 @@
-import { Card, Group, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { Card, SimpleGrid, Stack, Text } from '@mantine/core';
 
 interface Stat {
   label: string;
   value: string | number;
 }
 
-export default function RecapStatTiles(props: { stats: Stat[] }) {
+interface Props {
+  stats: Stat[];
+  /** Replaces the card's border, e.g. with the recap sky's surface. */
+  tileClassName?: string;
+}
+
+export default function RecapStatTiles(props: Props) {
   return (
     <SimpleGrid
       cols={{ base: 2, xs: 3, sm: 4, lg: 5 }}
       spacing="sm"
       style={{ listStyle: 'none' }}
       component="ul"
+      p={0}
+      m={0}
     >
       {props.stats.map((stat) => (
         <Card
           key={stat.label}
-          withBorder
+          withBorder={!props.tileClassName}
+          className={props.tileClassName}
           radius="lg"
           p="sm"
           component="li"
           h="100%"
         >
           <Stack gap="xxs" h="100%" justify="space-between">
-            <Title order={3} fz="h1" c="bright" fw={700}>
+            <Text fz="h1" lh="h1" c="bright" fw={700}>
               {stat.value}
-            </Title>
-            <Group gap={4} wrap="nowrap">
-              <Text fz="sm" c="dimmed" lineClamp={2}>
-                {stat.label}
-              </Text>
-            </Group>
+            </Text>
+            <Text fz="sm" c="dimmed">
+              {stat.label}
+            </Text>
           </Stack>
         </Card>
       ))}

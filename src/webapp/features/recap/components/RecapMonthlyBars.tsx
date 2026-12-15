@@ -1,5 +1,6 @@
 import {
   Card,
+  SimpleGrid,
   Stack,
   Table,
   TableScrollContainer,
@@ -47,25 +48,25 @@ const METRICS: Metric[] = [
     key: 'cards_saved',
     label: 'Cards saved',
     unit: 'cards',
-    color: 'var(--mantine-color-tangerine-6)',
+    color: 'var(--mantine-color-tangerine-7)',
   },
   {
     key: 'collections_created',
     label: 'Collections created',
     unit: 'collections',
-    color: 'var(--mantine-color-blue-6)',
+    color: 'var(--mantine-color-blue-8)',
   },
   {
     key: 'connections_created',
     label: 'Connections created',
     unit: 'connections',
-    color: 'var(--mantine-color-grape-6)',
+    color: 'var(--mantine-color-grape-7)',
   },
   {
     key: 'follows_total',
     label: 'Follows',
     unit: 'follows',
-    color: 'var(--mantine-color-teal-6)',
+    color: 'var(--mantine-color-teal-8)',
   },
   {
     key: 'users_first_linked',
@@ -75,7 +76,8 @@ const METRICS: Metric[] = [
   },
 ];
 
-const W = 640;
+// Drawn close to the size it is shown at, so its labels stay readable on a phone
+const W = 320;
 const H = 130;
 const PAD_X = 8;
 const BASELINE = 100;
@@ -159,7 +161,7 @@ function MonthlyChart({
                 x={x + BAR_W / 2}
                 y={BASELINE + 14}
                 textAnchor="middle"
-                fontSize={10}
+                fontSize={12}
                 fill="var(--mantine-color-dimmed)"
               >
                 {monthName[0]}
@@ -169,7 +171,7 @@ function MonthlyChart({
                   x={x + BAR_W / 2}
                   y={BASELINE - h - 5}
                   textAnchor="middle"
-                  fontSize={11}
+                  fontSize={12}
                   fontWeight={600}
                   fill="var(--mantine-color-text)"
                 >
@@ -192,9 +194,11 @@ export default function RecapMonthlyBars({
   return (
     <Card withBorder radius="lg" p="md">
       <Stack gap="md">
-        {METRICS.map((metric) => (
-          <MonthlyChart key={metric.key} rows={rows} metric={metric} />
-        ))}
+        <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }} spacing="lg">
+          {METRICS.map((metric) => (
+            <MonthlyChart key={metric.key} rows={rows} metric={metric} />
+          ))}
+        </SimpleGrid>
 
         {/* Table view — the accessible/relief channel for the chart above */}
         <details>
@@ -204,7 +208,7 @@ export default function RecapMonthlyBars({
             </Text>
           </summary>
           <TableScrollContainer minWidth={560} mt="xs">
-            <Table fz="sm" highlightOnHover>
+            <Table fz="sm" tabularNums highlightOnHover>
               <TableThead>
                 <TableTr>
                   <TableTh>Month</TableTh>
