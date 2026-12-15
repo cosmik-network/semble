@@ -24,32 +24,30 @@ export const ARCHETYPES = {
   CATALYST: {
     label: 'Catalyst',
     description:
-      'Your open collections draw people in — others contributed to what you built.',
+      'You maintain open collections and consistently receive contributions from others.',
   },
   SCOUT: {
     label: 'Scout',
-    description:
-      'You find things first — a big share of your saves were links nobody else had touched yet.',
+    description: 'You frequently save content to Semble before anyone else.',
   },
   CONNECTOR: {
     label: 'Connector',
-    description:
-      'You link ideas together — connections are a natural part of how you save.',
+    description: "You don't just save links, but often connect them together.",
   },
   COLLABORATOR: {
     label: 'Collaborator',
     description:
-      "You show up in other people's open collections, adding to what they started.",
+      "You frequently contribute to other people's open collections.",
   },
   GARDENER: {
     label: 'Gardener',
     description:
-      'You tend collections — organizing your saves into curated, growing spaces.',
+      'You tend to your links with care, often adding them to multiple collections and/or connecting them.',
   },
   ARCHIVIST: {
     label: 'Archivist',
     description:
-      'You save voraciously and follow sparingly — the library is yours.',
+      'You save what you find on Semble, building up your own library of references.',
   },
 } as const;
 
