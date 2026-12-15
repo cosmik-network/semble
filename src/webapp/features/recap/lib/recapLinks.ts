@@ -19,9 +19,7 @@ export function getRecapBlueskyHref(opts: {
   url: string;
   /** "My" or "Ana’s" */
   possessive: string;
-  archetype?: string;
 }) {
-  const title = `${opts.possessive} 2026 on Semble`;
-  const text = `${opts.archetype ? `${title}: ${opts.archetype}` : title}\n\n${opts.url}`;
+  const text = `${opts.possessive} 2026 on Semble\n\n${opts.url}`;
   return `https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`;
 }

@@ -8,7 +8,6 @@ import {
 import { BiCheck } from 'react-icons/bi';
 import { FaBluesky } from 'react-icons/fa6';
 import { TbLink } from 'react-icons/tb';
-import { ARCHETYPES } from '../../lib/archetypes';
 import { getRecapBlueskyHref, getRecapShareUrl } from '../../lib/recapLinks';
 import { getSubject } from '../../lib/recapText';
 import type { RecapPartProps } from '../../lib/recapView';
@@ -26,7 +25,7 @@ interface Props extends RecapPartProps {
 
 /** Every way to share, out in the open. */
 export default function RecapShare(props: Props) {
-  const { profile, archetype } = props.recap;
+  const { profile } = props.recap;
   const url = getRecapShareUrl(profile.handle);
   const responsiveSize = useMatches({ base: 'md', md: 'lg' });
   const size = props.size ?? responsiveSize;
@@ -40,7 +39,6 @@ export default function RecapShare(props: Props) {
           possessive: props.isOwner
             ? 'My'
             : getSubject(profile, false).possessive,
-          archetype: archetype ? ARCHETYPES[archetype].label : undefined,
         })}
         target="_blank"
         rel="noopener noreferrer"

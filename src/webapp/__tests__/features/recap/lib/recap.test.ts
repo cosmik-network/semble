@@ -332,11 +332,7 @@ describe('recap text and links', () => {
     const url = getRecapShareUrl(ana.handle, 'https://semble.so');
     expect(url).toBe('https://semble.so/semble-recap-2026/ana.test');
 
-    const href = new URL(
-      getRecapBlueskyHref({ url, possessive: 'My', archetype: 'Scout' }),
-    );
-    expect(href.searchParams.get('text')).toBe(
-      `My 2026 on Semble: Scout\n\n${url}`,
-    );
+    const href = new URL(getRecapBlueskyHref({ url, possessive: 'My' }));
+    expect(href.searchParams.get('text')).toBe(`My 2026 on Semble\n\n${url}`);
   });
 });
