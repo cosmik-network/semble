@@ -1,0 +1,556 @@
+/* Solid tiles on a tinted tray, as on the landing page */
+.tray {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
+  padding: var(--mantine-spacing-xs);
+  list-style: none;
+  border-radius: var(--mantine-radius-lg);
+  background: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-4)
+  );
+}
+
+.narrow {
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+}
+
+.tile {
+  padding: var(--mantine-spacing-sm);
+  border-radius: var(--mantine-radius-md);
+  background: light-dark(
+    var(--mantine-color-white),
+    var(--mantine-color-dark-6)
+  );
+}
+
+/* Hero */
+
+.hero {
+  justify-content: center;
+  min-height: 75svh;
+  padding-block: var(--mantine-spacing-xl);
+
+  /* The thread ends the hero, so the spare height goes above the content */
+  &:has(.thread) {
+    min-height: 60svh;
+    padding-bottom: 0;
+
+    &::before {
+      content: '';
+      flex: 1;
+    }
+  }
+}
+
+/* As in the story: tilted, on a soft shadow */
+.avatar {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  rotate: -3deg;
+}
+
+.heroTitle {
+  max-width: 40rem;
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.year {
+  color: var(--recap-accent);
+  font-weight: 800;
+}
+
+.archetype {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  padding-block: 3rem;
+  container-type: inline-size;
+
+  /* The archetype's color, rising behind it as in the story */
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: -1;
+    /* Sized to the glow, so it fades out before any edge */
+    width: min(46rem, 100vw);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    pointer-events: none;
+    background: light-dark(var(--tint-light), var(--tint-dark));
+    /* Eased falloff, so the glow has no visible rim */
+    mask-image: radial-gradient(
+      circle closest-side,
+      rgb(0 0 0 / 1),
+      rgb(0 0 0 / 0.7) 20%,
+      rgb(0 0 0 / 0.35) 40%,
+      rgb(0 0 0 / 0.12) 58%,
+      rgb(0 0 0 / 0.03) 72%,
+      transparent 85%
+    );
+
+    @mixin dark {
+      opacity: 0.5;
+    }
+  }
+}
+
+.archetypeHeadline {
+  font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.archetypeLabel {
+  display: block;
+  margin-block: 0.06em;
+  font-size: min(4.5rem, 14cqi);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.archetypeSupport {
+  max-width: 28rem;
+  color: light-dark(var(--ink-light), var(--ink-dark));
+  font-size: var(--mantine-font-size-lg);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+/* By the numbers: a bento, one figure a tile, cards saved the largest */
+
+.bentoWrap {
+  width: 100%;
+  container-type: inline-size;
+}
+
+.bento {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+
+  @container (min-width: 40rem) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.bentoTile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-lg);
+  min-height: 9rem;
+  padding: var(--mantine-spacing-lg);
+  grid-column: span var(--span-narrow, 1);
+
+  @container (min-width: 40rem) {
+    grid-column: span var(--span-wide, 1);
+  }
+}
+
+.bentoLead {
+  grid-column: span 2;
+
+  @container (min-width: 40rem) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+.bentoWide {
+  grid-column: span 2;
+
+  @container (min-width: 40rem) {
+    grid-column: span 2;
+  }
+}
+
+/* Decorative, so it sits back far enough not to compete with the text */
+.watermark {
+  --size: 3.5rem;
+  position: absolute;
+  /* Tucked into the corner; the glyph's own margin keeps it off the edge */
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: var(--size);
+  height: var(--size);
+  stroke-width: 1.5;
+  color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  pointer-events: none;
+
+  .bentoLead & {
+    --size: 7rem;
+  }
+}
+
+.leadValue,
+.statValue,
+.rank {
+  display: block;
+  color: light-dark(
+    var(--mantine-color-tangerine-7),
+    var(--mantine-color-tangerine-4)
+  );
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.leadValue,
+.statValue,
+.rank {
+  font-weight: 700;
+}
+
+/* Sized to the tile's width, so long counts still fit */
+.leadValue {
+  font-size: min(8rem, 22cqi);
+  letter-spacing: -0.05em;
+
+  @container (min-width: 40rem) {
+    font-size: min(8rem, 13cqi);
+  }
+}
+
+.statValue {
+  font-size: clamp(2.25rem, 1.9rem + 1.4vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+.capitalize::first-letter {
+  text-transform: uppercase;
+}
+
+.strong {
+  color: var(--mantine-color-bright);
+  font-weight: 700;
+}
+
+.eyebrow {
+  display: inline-flex;
+  margin-bottom: var(--mantine-spacing-md);
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 999px;
+  background: light-dark(
+    var(--mantine-color-white),
+    var(--mantine-color-dark-6)
+  );
+  box-shadow: 0 0 0 1px
+    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  color: var(--mantine-color-bright);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms ease-out;
+
+  @mixin hover {
+    background: light-dark(
+      var(--mantine-color-gray-0),
+      var(--mantine-color-dark-5)
+    );
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.eyebrowArrow {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-4)
+  );
+}
+
+.rankRow {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-md);
+}
+
+.rank {
+  flex: none;
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  letter-spacing: -0.04em;
+}
+
+.rankCount {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity::first-letter {
+  text-transform: uppercase;
+}
+
+.cameLater {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 5.5rem;
+  padding-inline: var(--mantine-spacing-sm);
+}
+
+.cameLaterValue {
+  color: light-dark(
+    var(--mantine-color-tangerine-7),
+    var(--mantine-color-tangerine-4)
+  );
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cameLaterLabel {
+  color: light-dark(
+    var(--mantine-color-tangerine-8),
+    var(--mantine-color-tangerine-3)
+  );
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Rows of links and people */
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  &[data-tiles] {
+    gap: var(--mantine-spacing-xs);
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  /* The hover fill hangs past the tile's text edge */
+  margin-inline: calc(var(--mantine-spacing-xs) * -1);
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-md);
+  transition: background-color 150ms ease;
+
+  @mixin hover {
+    background: light-dark(
+      var(--mantine-color-gray-0),
+      var(--mantine-color-dark-5)
+    );
+  }
+
+  [data-tiles] & {
+    margin-inline: 0;
+    padding: var(--mantine-spacing-sm);
+    background: light-dark(
+      var(--mantine-color-white),
+      var(--mantine-color-dark-6)
+    );
+
+    @mixin hover {
+      background: light-dark(
+        var(--mantine-color-gray-0),
+        var(--mantine-color-dark-5)
+      );
+    }
+  }
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.thumb {
+  flex: none;
+  width: 4.5rem;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--mantine-radius-sm);
+  object-fit: cover;
+  outline: 1px solid light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.1));
+  outline-offset: -1px;
+  background: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-5)
+  );
+
+  &[data-empty] {
+    display: grid;
+    place-items: center;
+    outline: none;
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+/* Each count as a bar against the list's top person */
+.barBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.barHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  min-width: 0;
+}
+
+.nowrap {
+  flex: none;
+  white-space: nowrap;
+}
+
+.track {
+  height: 6px;
+  border-radius: 999px;
+  background: light-dark(
+    var(--mantine-color-gray-1),
+    var(--mantine-color-dark-4)
+  );
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--recap-accent);
+}
+
+/* Medium screens stack lists in two columns, so a short one leaves no hole */
+.columns {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: block;
+    column-count: min(var(--lists, 1), 2);
+    column-gap: var(--mantine-spacing-xs);
+
+    & > * {
+      break-inside: avoid;
+      margin-bottom: var(--mantine-spacing-xs);
+    }
+  }
+
+  @media (min-width: $mantine-breakpoint-md) {
+    display: grid;
+    column-count: auto;
+    grid-template-columns: repeat(var(--lists, 1), minmax(0, 1fr));
+
+    & > * {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.attached {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--mantine-radius-lg);
+  background: light-dark(
+    var(--mantine-color-gray-0),
+    var(--mantine-color-dark-5)
+  );
+  box-shadow: inset 0 0 0 1px
+    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+
+  & > :first-child {
+    flex: 1;
+  }
+}
+
+.strip {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md)
+    var(--mantine-spacing-sm);
+  color: light-dark(
+    var(--mantine-color-tangerine-7),
+    var(--mantine-color-tangerine-4)
+  );
+}
+
+.stripValue {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stripUnit {
+  flex: 1;
+}
+
+.stripIcon {
+  flex: none;
+  align-self: center;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.5;
+}
+
+/* Both ends of the thread sit on the center line */
+.thread {
+  display: block;
+  flex: none;
+  width: 60px;
+  height: 218px;
+  overflow: visible;
+  mask-image: linear-gradient(transparent, #000 24px, #000 60%, transparent);
+
+  &[data-between] {
+    height: 9rem;
+    margin-block: var(--mantine-spacing-md);
+    mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
+  }
+
+  &[data-mirrored] {
+    scale: -1 1;
+  }
+}
+
+/* The archetype's padding holds its glow; the thread still meets its badge */
+.thread + .archetype {
+  margin-top: -3rem;
+}
