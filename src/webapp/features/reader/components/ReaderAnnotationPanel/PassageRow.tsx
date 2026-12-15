@@ -38,9 +38,9 @@ export default function PassageRow(props: Props) {
             </Text>
           </Group>
           <Text size="xs" c="dimmed">
-            {props.group.count}{' '}
-            {props.group.count === 1 ? 'annotation' : 'annotations'}
-            {props.group.isMine && ' · Including yours'}
+            {props.group.count} {props.group.count === 1 ? 'save' : 'saves'}
+            {props.group.noteCount > 0 &&
+              ` · ${props.group.noteCount} ${props.group.noteCount === 1 ? 'note' : 'notes'}`}
           </Text>
         </Stack>
       </UnstyledButton>
