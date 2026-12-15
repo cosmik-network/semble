@@ -23,31 +23,49 @@ import type { RecapResponse } from '../types';
 export const ARCHETYPES = {
   CATALYST: {
     label: 'Catalyst',
+    article: 'a',
     description:
       'You maintain open collections and consistently receive contributions from others.',
+    visitorDescription:
+      'They maintain open collections and consistently receive contributions from others.',
   },
   SCOUT: {
     label: 'Scout',
+    article: 'a',
     description: 'You frequently save content to Semble before anyone else.',
+    visitorDescription:
+      'They frequently save content to Semble before anyone else.',
   },
   CONNECTOR: {
     label: 'Connector',
+    article: 'a',
     description: "You don't just save links, but often connect them together.",
+    visitorDescription:
+      "They don't just save links, but often connect them together.",
   },
   COLLABORATOR: {
     label: 'Collaborator',
+    article: 'a',
     description:
       "You frequently contribute to other people's open collections.",
+    visitorDescription:
+      "They frequently contribute to other people's open collections.",
   },
   GARDENER: {
     label: 'Gardener',
+    article: 'a',
     description:
       'You tend to your links with care, often adding them to multiple collections and/or connecting them.',
+    visitorDescription:
+      'They tend to their links with care, often adding them to multiple collections and/or connecting them.',
   },
   ARCHIVIST: {
     label: 'Archivist',
+    article: 'an',
     description:
       'You save what you find on Semble, building up your own library of references.',
+    visitorDescription:
+      'They save what they find on Semble, building up their own library of references.',
   },
 } as const;
 
