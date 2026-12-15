@@ -1,0 +1,75 @@
+.root {
+  --size: min(clamp(4.5rem, 14svh, 8rem), 27vw);
+
+  display: flex;
+  align-items: center;
+  gap: calc(var(--size) * 0.12);
+  margin-block-end: var(--mantine-spacing-md);
+
+  /* Room for a long name on one line, so the description stays in view */
+  && + div > h1 {
+    max-width: none;
+    --max-height: 19svh;
+  }
+}
+
+/* Leans into the run */
+.avatar {
+  flex: none;
+  rotate: 5deg;
+}
+
+/* Each line breaks up into a dash and a dot */
+.lines {
+  --dash: 10 5 3 5 0.1 99;
+
+  flex: none;
+  width: calc(var(--size) * 0.31);
+  overflow: visible;
+  fill: none;
+  stroke: light-dark(
+    var(--mantine-color-stone-4),
+    var(--mantine-color-stone-5)
+  );
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+
+  & path {
+    /* The same dashes at every size */
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: var(--dash);
+  }
+
+  &[data-owner] {
+    --dash: 22 8 7 8 0.1 99;
+
+    width: calc(var(--size) * 0.62);
+    stroke: var(--story-accent);
+    stroke-width: 4px;
+  }
+}
+
+.others {
+  display: grid;
+  /* Clear of the owner's longest line */
+  margin-inline-end: calc(var(--size) * 0.18);
+  gap: calc(var(--size) * 0.12);
+}
+
+.other {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--size) * 0.06);
+
+  &:first-child {
+    translate: calc(var(--size) * 0.18) 0;
+  }
+}
+
+.face {
+  flex: none;
+  width: calc(var(--size) * 0.44);
+  border-radius: calc(var(--size) * 0.105);
+  overflow: hidden;
+  rotate: 5deg;
+}

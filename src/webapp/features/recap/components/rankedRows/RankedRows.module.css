@@ -1,0 +1,47 @@
+.root {
+  display: grid;
+  /* The widest rank sets the first column, so the names line up */
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  max-width: 30rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+/* A small stone, so it doesn't read as another count */
+.rank {
+  display: grid;
+  place-items: center;
+  min-width: 2.5rem;
+  height: 1.75rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  background: var(--surface);
+  /* Drawn in forced colors, where the shadow isn't */
+  border: 1px solid transparent;
+  box-shadow:
+    0 0 0 1px var(--surface-edge),
+    0 1px 3px var(--surface-shadow);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}

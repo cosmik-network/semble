@@ -1,0 +1,77 @@
+.root {
+  /* Lines the text up with a 75rem column on wide screens */
+  --story-gutter: max(var(--mantine-spacing-md), calc((100% - 75rem) / 2));
+  --story-ink: var(--mantine-color-black);
+  --story-accent: var(--mantine-color-tangerine-6);
+  color: var(--story-ink);
+
+  [data-mantine-color-scheme='dark'] & {
+    --story-ink: var(--mantine-color-stone-0);
+  }
+
+  /* The default orange ring is too faint on the light sky */
+  & :focus-visible {
+    outline-color: var(--story-ink);
+  }
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Taps turn the page: no gray flash on iOS, no zoom on a quick second one */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  /* Keeps a focused link clear of useScrollFade's 38px fade */
+  scroll-padding-block: 38px;
+}
+
+.page {
+  display: flex;
+}
+
+.slide {
+  width: 100%;
+  /* Less below, where the buttons bring the rest, so the center is true */
+  padding: 1.5rem var(--story-gutter) 0.5rem;
+  /* Auto margins center it, and still let a tall slide scroll from its top */
+  margin-block: auto;
+
+  /* Slides come from the side they're on. No more than the gutter, or the
+     stage would scroll sideways. */
+  &[data-direction='forward'] {
+    --enter: 16px 0;
+  }
+
+  &[data-direction='back'] {
+    --enter: -16px 0;
+  }
+
+  /* Centered pages fill the screen instead */
+  &[data-slide='intro'],
+  &[data-slide='saves'],
+  &[data-slide='organizing'],
+  &[data-slide='firsts'],
+  &[data-slide='collections'],
+  &[data-slide='community'],
+  &[data-slide='followers'],
+  &[data-slide='archetype'] {
+    display: grid;
+    margin-block: 0;
+  }
+
+  /* The hidden progress bar (18px) still holds its room above the opening
+     page, and Start sits 5px inside its bar, so this centers between the
+     header and Start */
+  &[data-slide='intro'] {
+    padding-block: 0 13px;
+  }
+
+  /* Keeps the headline and the collections together */
+  &[data-slide='collections'] > div,
+  &[data-slide='community'] > div {
+    align-content: center;
+  }
+}

@@ -1,0 +1,24 @@
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mantine-spacing-md);
+  max-width: 60rem;
+  margin: 1.25rem auto 0;
+}
+
+.column {
+  container-type: inline-size;
+  font-size: clamp(1.25rem, 0.9rem + 1.6vw, 2.25rem);
+}
+
+.number {
+  display: block;
+  margin-block-end: 0.08em;
+  color: var(--story-accent);
+  /* Fits its column: a digit is a little under 0.68em wide */
+  font-size: min(32svh, calc(100cqi / (var(--length) * 0.68)));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}

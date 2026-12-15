@@ -1,0 +1,13 @@
+.root {
+  display: contents;
+  --story-accent: light-dark(
+    var(--mantine-color-green-8),
+    var(--mantine-color-green-4)
+  );
+}
+
+.avatar {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  rotate: -3deg;
+  margin-block-end: var(--mantine-spacing-md);
+}
