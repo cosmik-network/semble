@@ -20,6 +20,7 @@ import overview from '@/features/recap/components/overview/Overview.module.css';
 import Section from '@/features/recap/components/overview/Section';
 import Thread from '@/features/recap/components/overview/Thread';
 import RecapShell from '@/features/recap/components/recapShell/RecapShell';
+import RecapYear from '@/features/recap/components/recapYear/RecapYear';
 import shellClasses from '@/features/recap/components/recapShell/RecapShell.module.css';
 import {
   networkDataThrough,
@@ -279,7 +280,7 @@ export default async function Page() {
                 </span>
               </Link>
               <Title order={1} className={overview.heroTitle}>
-                Everyone’s <span className={overview.year}>2026</span> on Semble
+                Everyone’s <RecapYear /> on Semble
               </Title>
               <Text
                 fw={500}
