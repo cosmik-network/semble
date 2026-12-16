@@ -3,10 +3,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--mantine-spacing-xl);
 
-  &[data-snug] {
-    gap: var(--mantine-spacing-md);
-  }
-
   /* A list moves beside the headline, so both fit without scrolling */
   @media (min-width: $mantine-breakpoint-md) {
     &[data-columns] {

@@ -21,8 +21,6 @@ interface Props {
   /** Sits below the text at every width, unlike children. */
   action?: ReactNode;
   children?: ReactNode;
-  /** Less room between the text and what's below it, where they stack. */
-  snug?: boolean;
 }
 
 export default function SlideFrame(props: Props) {
@@ -38,7 +36,6 @@ export default function SlideFrame(props: Props) {
       data-columns={props.children ? true : undefined}
       data-cover={props.cover || undefined}
       data-staged={props.staged || undefined}
-      data-snug={props.snug || undefined}
     >
       <Stack gap="md" className={classes.head}>
         {props.media}
