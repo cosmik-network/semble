@@ -1,37 +1,48 @@
 import {
+  ActionIcon,
   Button,
   type ButtonProps,
   CopyButton,
   Group,
+  Tooltip,
+  VisuallyHidden,
   useMatches,
 } from '@mantine/core';
 import { BiCheck } from 'react-icons/bi';
 import { FaBluesky } from 'react-icons/fa6';
-import { TbLink } from 'react-icons/tb';
-import { getRecapBlueskyHref, getRecapShareUrl } from '../../lib/recapLinks';
+import { TbDownload, TbLink } from 'react-icons/tb';
+import {
+  getRecapBlueskyHref,
+  getRecapImageHref,
+  getRecapShareUrl,
+} from '../../lib/recapLinks';
 import { getSubject } from '../../lib/recapText';
 import type { RecapPartProps } from '../../lib/recapView';
-import RecapDownload from '../recapDownload/RecapDownload';
 import shellClasses from '../recapShell/RecapShell.module.css';
 
 const BLUESKY_BLUE = '#0085ff';
+// Button's heights, so the icons match the button beside them
+const HEIGHTS = { md: 42, lg: 50 } as const;
 
 interface Props extends RecapPartProps {
   /** Defaults to md, or lg on wider screens. */
-  size?: ButtonProps['size'];
+  size?: 'md' | 'lg';
   /** Adds a button that saves the share image. */
   download?: boolean;
 }
 
-/** Every way to share, out in the open. */
+/** Bluesky with its words, the rest as icons, so it all stays on one row. */
 export default function RecapShare(props: Props) {
   const { profile } = props.recap;
   const url = getRecapShareUrl(profile.handle);
-  const responsiveSize = useMatches({ base: 'md', md: 'lg' });
-  const size = props.size ?? responsiveSize;
+  const responsiveSize = useMatches<ButtonProps['size']>({
+    base: 'md',
+    md: 'lg',
+  });
+  const size = props.size ?? (responsiveSize === 'lg' ? 'lg' : 'md');
 
   return (
-    <Group gap="xs" justify="center">
+    <Group gap="xs" justify="center" wrap="nowrap">
       <Button
         component="a"
         href={getRecapBlueskyHref({
@@ -51,18 +62,39 @@ export default function RecapShare(props: Props) {
       </Button>
       <CopyButton value={url}>
         {({ copied, copy }) => (
-          <Button
-            onClick={copy}
-            size={size}
-            variant="default"
-            leftSection={copied ? <BiCheck /> : <TbLink />}
-            className={shellClasses.press}
-          >
-            {copied ? 'Link copied' : 'Copy link'}
-          </Button>
+          <Tooltip label={copied ? 'Link copied' : 'Copy link'} withArrow>
+            <ActionIcon
+              onClick={copy}
+              size={HEIGHTS[size]}
+              radius="xl"
+              variant="default"
+              aria-label="Copy link"
+              className={shellClasses.press}
+            >
+              {copied ? <BiCheck size={20} /> : <TbLink size={20} />}
+              <VisuallyHidden aria-live="polite">
+                {copied ? 'Link copied' : ''}
+              </VisuallyHidden>
+            </ActionIcon>
+          </Tooltip>
         )}
       </CopyButton>
-      {props.download && <RecapDownload handle={profile.handle} size={size} />}
+      {props.download && (
+        <Tooltip label="Download image" withArrow>
+          <ActionIcon
+            component="a"
+            href={getRecapImageHref(profile.handle)}
+            download={`semble-recap-2026-${profile.handle}.png`}
+            size={HEIGHTS[size]}
+            radius="xl"
+            variant="default"
+            aria-label="Download image"
+            className={shellClasses.press}
+          >
+            <TbDownload size={20} />
+          </ActionIcon>
+        </Tooltip>
+      )}
     </Group>
   );
 }
