@@ -11,7 +11,7 @@ interface Props {
   params: Promise<{ handle: string }>;
 }
 
-export const alt = 'A 2026 recap on Semble';
+export const alt = 'A 2026 Recap on Semble';
 export const contentType = 'image/png';
 export const size = {
   width: 1200,

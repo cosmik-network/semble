@@ -15,11 +15,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const profile = await getProfile(decodeURIComponent(handle)).catch(
     () => null,
   );
-  if (!profile) return { title: '2026 recap', robots };
+  if (!profile) return { title: '2026 Recap', robots };
 
   const name = getRecapName(profile);
   return {
-    title: `${name}’s 2026 recap`,
+    title: `${name}’s 2026 Recap`,
     description: `See what ${name} saved, connected and found first on Semble in 2026.`,
     robots,
   };

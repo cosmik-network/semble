@@ -32,7 +32,7 @@ export default async function ProfileRecapButton(props: Props) {
       <RecapGlow variant="pill" />
       <span className={classes.pillLabel}>
         {props.isOwner && 'Your '}
-        <RecapYear /> recap
+        <RecapYear /> Recap
       </span>
     </RecapCtaButton>
   );

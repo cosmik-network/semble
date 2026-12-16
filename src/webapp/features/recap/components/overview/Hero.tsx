@@ -19,7 +19,7 @@ export default function Hero(props: RecapPartProps & { thread?: boolean }) {
     <Stack component="header" gap="lg" align="center" className={classes.hero}>
       {!props.isOwner && (
         <Link href={RECAP_PATH} className={classes.eyebrow}>
-          See your own 2026 recap
+          See your own 2026 Recap
           <span className={classes.eyebrowArrow}>
             <TbArrowRight size={14} aria-hidden />
           </span>

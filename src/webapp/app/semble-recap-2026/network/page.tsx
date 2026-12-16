@@ -190,7 +190,7 @@ export default async function Page() {
               className={overview.hero}
             >
               <Link href={RECAP_PATH} className={overview.eyebrow}>
-                See your own 2026 recap
+                See your own 2026 Recap
                 <span className={overview.eyebrowArrow}>
                   <TbArrowRight size={14} aria-hidden />
                 </span>
