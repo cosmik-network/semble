@@ -33,7 +33,7 @@ export default async function HomeRecapBanner() {
           Your <RecapYear /> on Semble
         </>
       }
-      description="What you saved, connected and found first"
+      description="A review of your activity over the year"
       href={getRecapStoryHref(user.handle)}
       cta="See your recap"
       placement="home"

@@ -6,11 +6,24 @@ import * as devData from '../dev-data';
  * Network-wide 2026 recap, baked in at build time from offline query
  * results. There is no API call — swap the JSON files to refresh.
  *
- * Source is picked by NEXT_PUBLIC_API_BASE_URL: only an exact
+ * Source is picked by the API the webapp actually talks to: only an exact
  * 'https://api.semble.so' uses the prod export; anything else (dev
- * default, unset, tunnels) uses the dev export. Both sets are bundled —
+ * default, unset, tunnels) uses the dev export. That target is
+ * NEXT_PUBLIC_API_BASE_URL when the browser talks straight to the API, or
+ * API_PROXY_TARGET/API_SERVER_BASE_URL in remote dev mode, where the
+ * browser is same-origin through the /api proxy. Both sets are bundled —
  * the JSON is small and the check must happen at runtime.
  */
+
+const PROD_API_URL = 'https://api.semble.so';
+
+function isProdApi(): boolean {
+  return (
+    process.env.NEXT_PUBLIC_API_BASE_URL === PROD_API_URL ||
+    process.env.API_PROXY_TARGET === PROD_API_URL ||
+    process.env.API_SERVER_BASE_URL === PROD_API_URL
+  );
+}
 
 // Team/internal accounts, kept out of the public leaderboard.
 const EXCLUDED_DIDS = new Set([
@@ -19,12 +32,11 @@ const EXCLUDED_DIDS = new Set([
   'did:plc:3sapfnszmvjc6wa4ml3ybkwb',
   'did:plc:b2p6rujcgpenbtcjposmjuc3',
   'did:plc:k7wclckeajmuibxbamtbejjg',
+  'did:plc:65sucjiel52gefhcdcypynsr',
+  'did:plc:7r5c5jhtphcpkg3y55xu2y64',
 ]);
 
-const raw =
-  process.env.NEXT_PUBLIC_API_BASE_URL === 'https://api.semble.so'
-    ? prodData
-    : devData;
+const raw = isProdApi() ? prodData : devData;
 
 // Keep only rows that don't reference an excluded DID under any of the
 // did-shaped keys the queries use. No top-N trimming here — the list
