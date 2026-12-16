@@ -49,6 +49,8 @@ Every annotation has its own page, just as every link has a Semble page. There y
 * the collections it's in
 * the connections it's part of
 
+<figure><img src="../.gitbook/assets/image (12).png" alt="Annotation tab on the Semble page"><figcaption></figcaption></figure>
+
 ## Map annotations on a canvas
 
 Add annotations to a canvas to map out a complex topic. In this example, passages from several articles are connected to each other and to an essay. See [Canvas mode](canvas-mode.md) to get started.
