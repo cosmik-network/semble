@@ -1,5 +1,7 @@
 import { ErrorBoundary } from 'react-error-boundary';
 import { SimpleGrid, Stack, Text } from '@mantine/core';
+import type { IconType } from 'react-icons';
+import type { GetCollectionPageResponse } from '@semble/types';
 import { TbStackPush, TbUsers } from 'react-icons/tb';
 import CollectionCard from '@/features/collections/components/collectionCard/CollectionCard';
 import { formatCount, getSubject } from '../../lib/recapText';
@@ -28,8 +30,15 @@ function getCollectionLists(props: RecapPartProps) {
   ].filter((list) => list.items.length > 0);
 }
 
-function CollectionGrid(props: {
-  list: ReturnType<typeof getCollectionLists>[number];
+export function CollectionGrid(props: {
+  list: {
+    icon: IconType;
+    items: {
+      collection: GetCollectionPageResponse;
+      count: number;
+      unit: string;
+    }[];
+  };
 }) {
   const Icon = props.list.icon;
   return (

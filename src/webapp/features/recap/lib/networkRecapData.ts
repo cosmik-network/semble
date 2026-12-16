@@ -57,6 +57,9 @@ export const networkRecap: NetworkRecap = {
   topInterminglers: excludingDids(raw.topInterminglers, ['did']),
 };
 
+/** The day the export was taken: the month it falls in is only partly counted */
+export const networkDataThrough = '2026-12-14';
+
 // Totals are aggregate counts with no dev-specific export, so both
 // environments use the prod numbers.
 export const networkTotals: NetworkTotals = {

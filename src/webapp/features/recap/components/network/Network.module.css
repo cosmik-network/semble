@@ -1,0 +1,716 @@
+/* Lists wrap, and a short last row stretches, so the tray never has a hole */
+.lists {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+
+  & > * {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+}
+
+.listNote {
+  margin-top: -6px;
+  text-wrap: pretty;
+}
+
+.statNote {
+  margin-top: 6px;
+}
+
+/* Open collections: the share beside the count, in the app's open green */
+.split {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+}
+
+.waffle {
+  --waffle-open: light-dark(
+    var(--mantine-color-green-6),
+    var(--mantine-color-green-5)
+  );
+  --waffle-rest: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+  flex: none;
+}
+
+/* One hue for every chart: each is a single series, so its title says what it is */
+.accent,
+.charts {
+  --chart-accent: light-dark(
+    var(--mantine-color-tangerine-6),
+    var(--mantine-color-tangerine-5)
+  );
+  --chart-tint: light-dark(
+    var(--mantine-color-tangerine-2),
+    var(--mantine-color-tangerine-9)
+  );
+  --chart-ink: light-dark(
+    var(--mantine-color-tangerine-7),
+    var(--mantine-color-tangerine-4)
+  );
+}
+
+/* Month by month: the lead measure as a chart, the rest as a grid below it */
+.charts {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.chartHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.chartTotal {
+  color: var(--chart-ink);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Link types: piles of dots on a shelf, in the lime the app gives kinds of link */
+.kinds {
+  --glyph-w: 13px;
+  --dot: light-dark(var(--mantine-color-lime-4), var(--mantine-color-lime-7));
+  --dot-ink: light-dark(
+    var(--mantine-color-lime-9),
+    var(--mantine-color-lime-4)
+  );
+  container-type: inline-size;
+  display: grid;
+
+  @media (min-width: $mantine-breakpoint-xs) {
+    --glyph-w: 16px;
+  }
+
+  gap: var(--mantine-spacing-lg);
+  margin: 0;
+  padding: var(--mantine-spacing-md);
+}
+
+.kindsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+
+.kindsKey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The piles stand on a shelf. Rows are balanced so none is left with one
+   pile, and their auto columns stretch so the shelf runs edge to edge */
+.piles {
+  display: grid;
+  grid-template-columns: repeat(var(--cols-s), auto);
+  align-items: end;
+  row-gap: var(--mantine-spacing-xl);
+
+  @container (min-width: 30rem) {
+    grid-template-columns: repeat(var(--cols-m), auto);
+  }
+
+  @container (min-width: 56rem) {
+    grid-template-columns: repeat(var(--cols-l), auto);
+  }
+
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  /* Pointing at one pile sets it apart from the rest */
+  &:has(.pile:hover) .pile:not(:hover) {
+    opacity: 0.35;
+  }
+}
+
+.pile {
+  display: grid;
+  align-content: end;
+  transition: opacity 150ms ease;
+}
+
+.glyphs {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--glyph-w));
+  gap: 3px;
+  /* Flipped, so this is the gap above the shelf */
+  padding: 4px var(--mantine-spacing-sm) 0 0;
+  /* Filled from the bottom row up, so a pile's short row sits on top */
+  transform: scaleY(-1);
+}
+
+/* A dot per card */
+.glyph {
+  display: inline-block;
+  width: var(--glyph-w, 16px);
+  height: var(--glyph-w, 16px);
+  border-radius: 50%;
+  background: var(--dot);
+
+  .pile[data-muted] & {
+    background: light-dark(
+      var(--mantine-color-gray-3),
+      var(--mantine-color-dark-4)
+    );
+  }
+
+  .kindsKey & {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.pileCaption {
+  display: grid;
+  align-content: start;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-lg) 0 0;
+  /* The shelf, unbroken from one pile to the next */
+  border-top: 2px solid
+    light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  line-height: 1.3;
+}
+
+.pileName {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pileIcon {
+  flex: none;
+  color: var(--dot-ink);
+}
+
+.pile[data-muted] .pileCount {
+  color: var(--mantine-color-dimmed);
+}
+
+/* Who a pile belongs to, sitting on top of it */
+.pileHead {
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.face {
+  border: 2px solid
+    light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+}
+
+.pileLink {
+  max-width: 9rem;
+  color: var(--mantine-color-text);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.pileCount {
+  color: var(--mantine-color-dimmed);
+}
+
+/* Who a pile belongs to, sitting on top of it */
+.pileHead {
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.face {
+  border: 2px solid
+    light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+}
+
+.pileLink {
+  max-width: 9rem;
+  color: var(--mantine-color-text);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.pileCount {
+  color: var(--dot-ink);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.capitalize::first-letter {
+  text-transform: uppercase;
+}
+
+/* Year chart */
+.yearChart {
+  margin-top: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-sm);
+  touch-action: pan-y;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 4px;
+  }
+
+  & svg {
+    display: block;
+    overflow: visible;
+  }
+}
+
+.grid,
+.baseline,
+.grid {
+  stroke: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  stroke-dasharray: 4 4;
+}
+
+.baseline {
+  stroke: light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3));
+}
+
+.chartNote {
+  padding: 0 var(--mantine-spacing-sm);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.axisText {
+  fill: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+
+  &[data-active] {
+    fill: var(--mantine-color-text);
+    font-weight: 700;
+  }
+}
+
+.callout {
+  fill: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.calloutLead {
+  fill: var(--mantine-color-text);
+  font-weight: 700;
+}
+
+.yearBar {
+  fill: var(--chart-tint);
+
+  &[data-labeled] {
+    fill: var(--chart-accent);
+  }
+
+  /* Still running: striped (its fill is the hatch), outlined in the accent */
+  &[data-partial] {
+    stroke: var(--chart-accent);
+    stroke-width: 1;
+  }
+}
+
+.hatchStripe {
+  fill: var(--chart-accent);
+}
+
+.hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+/* Month grid */
+.monthGrid {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-sm);
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 4px;
+  }
+}
+
+/* Name and figure over the bars; beside them once there's room */
+.monthRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name value'
+    'bars bars';
+  align-items: end;
+  gap: 6px var(--mantine-spacing-md);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    grid-template-columns: 10rem minmax(0, 1fr) 6rem;
+    grid-template-areas: 'name bars value';
+  }
+}
+
+.monthName {
+  grid-area: name;
+  text-wrap: balance;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    padding-bottom: 2px;
+  }
+}
+
+.monthValue {
+  grid-area: value;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  & > :first-child {
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 700;
+  }
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
+
+.bars {
+  grid-area: bars;
+  display: grid;
+  grid-template-columns: repeat(var(--months, 12), minmax(0, 1fr));
+  gap: max(2px, 1cqi);
+  height: 52px;
+  padding-top: 16px;
+  box-sizing: content-box;
+  border-bottom: 1px solid
+    light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+}
+
+.barSlot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.monthBar {
+  position: relative;
+  width: 100%;
+  max-width: 32px;
+  min-height: 2px;
+  border-radius: 3px 3px 0 0;
+  background: var(--chart-tint);
+
+  &[data-highlight] {
+    background: var(--chart-accent);
+  }
+
+  &[data-zero] {
+    min-height: 0;
+  }
+
+  &[data-partial] {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--chart-accent) 0 1.5px,
+      transparent 1.5px 4px
+    );
+    box-shadow: inset 0 0 0 1px var(--chart-accent);
+  }
+}
+
+.axis {
+  height: auto;
+  padding-top: 0;
+  border-bottom: 0;
+}
+
+.monthLabel {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  text-align: center;
+
+  &[data-active] {
+    color: var(--mantine-color-text);
+    font-weight: 700;
+  }
+}
+
+.short {
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: none;
+  }
+}
+
+.long {
+  display: none;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    display: inline;
+  }
+}
+
+/* Top curators: a heap of faces beside a heap of everyone else */
+.concentration {
+  margin: 0;
+  padding: var(--mantine-spacing-md);
+}
+
+.heaps {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  margin-top: var(--mantine-spacing-lg);
+}
+
+.heapReadout {
+  min-height: 1.5em;
+}
+
+.heapSvg {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  height: auto;
+  overflow: visible;
+}
+
+.heapFace {
+  cursor: pointer;
+  transition: opacity 150ms ease;
+
+  &:focus {
+    outline: none;
+  }
+
+  .heapSvg[data-dimmed] &:not([data-active]) {
+    opacity: 0.4;
+  }
+}
+
+.heapFaceBack {
+  fill: light-dark(
+    var(--mantine-color-tangerine-2),
+    var(--mantine-color-tangerine-9)
+  );
+}
+
+.heapFaceRing {
+  fill: none;
+  stroke: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  /* In screen pixels, so a small face isn't eaten by its ring */
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+
+  .heapFace[data-active] & {
+    stroke: var(--mantine-color-tangerine-6);
+    stroke-width: 3;
+  }
+
+  .heapFace:focus-visible & {
+    stroke: var(--mantine-primary-color-filled);
+    stroke-width: 3;
+  }
+}
+
+.heapGrain {
+  fill: light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+}
+
+/* Both shares on one line, split where the cards were */
+.shareLine {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+}
+
+.shareTrack {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+
+  & > span {
+    flex-basis: 0;
+    border-radius: 4px;
+    background: light-dark(
+      var(--mantine-color-tangerine-6),
+      var(--mantine-color-tangerine-5)
+    );
+  }
+
+  & > [data-rest] {
+    background: light-dark(
+      var(--mantine-color-gray-4),
+      var(--mantine-color-dark-3)
+    );
+  }
+}
+
+.shareLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  line-height: 1.3;
+}
+
+.shareRest {
+  text-align: right;
+}
+
+.heapShare {
+  display: block;
+  color: light-dark(
+    var(--mantine-color-tangerine-7),
+    var(--mantine-color-tangerine-4)
+  );
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.heapShareRest {
+  color: var(--mantine-color-dimmed);
+}
+
+/* Each total's year as a small bar chart under it */
+.mspark {
+  container-type: inline-size;
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: var(--mantine-spacing-md);
+}
+
+.msparkBars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* Bands with a little padding between them, as a band scale would */
+  column-gap: max(2px, 1.5cqi);
+  height: 44px;
+  /* Room for the label above the tallest bar */
+  padding-top: 18px;
+  box-sizing: content-box;
+  border-bottom: 1px solid
+    light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3));
+
+  .mspark[data-tall] & {
+    height: 104px;
+  }
+}
+
+.msparkSlot {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  cursor: default;
+}
+
+.msparkBar {
+  position: relative;
+  width: 100%;
+  min-height: 1px;
+  border-radius: 2px 2px 0 0;
+  background: var(--chart-tint);
+
+  &[data-labeled] {
+    background: var(--chart-accent);
+  }
+
+  /* Still running: striped, so it doesn't read as a drop */
+  &[data-partial] {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--chart-accent) 0 1.5px,
+      transparent 1.5px 4px
+    );
+    box-shadow: inset 0 0 0 1px var(--chart-accent);
+  }
+}
+
+.msparkLabel {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding-bottom: 3px;
+  transform: translateX(-50%);
+  color: var(--chart-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+
+  .mspark[data-tall] & {
+    font-size: var(--mantine-font-size-xs);
+  }
+
+  &[data-anchor='start'] {
+    left: 0;
+    transform: none;
+  }
+
+  &[data-anchor='end'] {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+}
+
+.msparkAxis {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: max(2px, 1.5cqi);
+  color: var(--mantine-color-dimmed);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+
+  & > [data-labeled] {
+    color: var(--mantine-color-text);
+    font-weight: 700;
+  }
+}
+
+/* Three-letter months where the bars are wide enough for them */
+.msparkLong {
+  display: none;
+
+  @container (min-width: 24rem) {
+    display: inline;
+  }
+}
+
+.msparkShort {
+  @container (min-width: 24rem) {
+    display: none;
+  }
+}

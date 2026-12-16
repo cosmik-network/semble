@@ -43,7 +43,7 @@ function Watermark(props: { icon: IconType }) {
 
 /** Columns one tile takes so the final row ends flush, in a grid of
     `columns` where the other tiles fill `cells` */
-const fill = (cells: number, columns: number) =>
+export const fill = (cells: number, columns: number) =>
   ((columns - (cells % columns) - 1) % columns) + 1;
 
 export default function Ledger(props: RecapPartProps) {
