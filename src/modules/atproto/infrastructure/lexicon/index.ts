@@ -19,12 +19,14 @@ export class Server {
   network: NetworkNS;
   com: ComNS;
   at: AtNS;
+  app: AppNS;
 
   constructor(options?: XrpcOptions) {
     this.xrpc = createXrpcServer(schemas, options);
     this.network = new NetworkNS(this);
     this.com = new ComNS(this);
     this.at = new AtNS(this);
+    this.app = new AppNS(this);
   }
 }
 
@@ -85,6 +87,34 @@ export class AtNS {
 }
 
 export class AtMarginNS {
+  _server: Server;
+
+  constructor(server: Server) {
+    this._server = server;
+  }
+}
+
+export class AppNS {
+  _server: Server;
+  bsky: AppBskyNS;
+
+  constructor(server: Server) {
+    this._server = server;
+    this.bsky = new AppBskyNS(server);
+  }
+}
+
+export class AppBskyNS {
+  _server: Server;
+  richtext: AppBskyRichtextNS;
+
+  constructor(server: Server) {
+    this._server = server;
+    this.richtext = new AppBskyRichtextNS(server);
+  }
+}
+
+export class AppBskyRichtextNS {
   _server: Server;
 
   constructor(server: Server) {
