@@ -1,6 +1,8 @@
 import { sanitizeText } from '@/lib/utils/text';
 
-const numberFormat = new Intl.NumberFormat('en-US');
+const numberFormat = new Intl.NumberFormat('en-US', {
+  maximumFractionDigits: 1,
+});
 
 export const formatCount = (count: number) => numberFormat.format(count);
 

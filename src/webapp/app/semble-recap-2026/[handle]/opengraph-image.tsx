@@ -1,4 +1,4 @@
-import { ApiError } from '@/api-client/errors';
+import { isRecapNotFound } from '@/features/recap/lib/profile';
 import RecapOpenGraph, {
   type Segment,
 } from '@/features/openGraph/components/openGraphCard/RecapOpenGraph';
@@ -90,12 +90,7 @@ export default async function Image(props: Props) {
   } catch (error) {
     // Unknown handles get the generic card; anything else rethrows so
     // crawlers don't cache it for a real recap
-    if (
-      error instanceof ApiError &&
-      (error.statusCode === 400 || error.statusCode === 404)
-    ) {
-      return await RecapOpenGraph({});
-    }
+    if (isRecapNotFound(error)) return await RecapOpenGraph({});
     throw error;
   }
 }

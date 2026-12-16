@@ -1,4 +1,6 @@
+import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
+import { getProfile } from '@/features/profile/lib/dal';
 import { getApiBaseUrl } from '@/lib/apiBase';
 import { createSembleClient } from '@/services/client.apiClient';
 import type { GetCollectionPageResponse } from '@semble/types';
@@ -19,16 +21,36 @@ export const getRecap = cache(async (did: string): Promise<RecapResponse> => {
   return res.json();
 });
 
+// Recap lists hydrate dozens of rows per view. Server fetches carry no
+// session, so the responses are the same for everyone and safe to share
+// across requests. Errors aren't cached.
+const HYDRATION_CACHE = { revalidate: 60 * 60 };
+
+export const getRecapProfile = cache(
+  unstable_cache(
+    (did: string) => getProfile(did),
+    ['recap-profile'],
+    HYDRATION_CACHE,
+  ),
+);
+
 /**
  * Hydrate a recap collection id into a full Collection for CollectionCard.
  * limit 1 keeps the payload minimal — only the collection fields are used.
  * Unauthenticated on purpose — the network recap is a public page, and the
  * underlying endpoints use optionalAuth anyway.
  */
-export const getRecapCollection = cache(async (collectionId: string) => {
-  const client = createSembleClient();
-  return client.getCollectionPage(collectionId, { page: 1, limit: 1 });
-});
+export const getRecapCollection = cache(
+  unstable_cache(
+    (collectionId: string) =>
+      createSembleClient().getCollectionPage(collectionId, {
+        page: 1,
+        limit: 1,
+      }),
+    ['recap-collection'],
+    HYDRATION_CACHE,
+  ),
+);
 
 /**
  * Same as getRecapCollection, but resolves the collection by its web URL
@@ -36,15 +58,17 @@ export const getRecapCollection = cache(async (collectionId: string) => {
  * recap rows that only carry a semble.so collection URL.
  */
 export const getRecapCollectionByAtUri = cache(
-  async (handle: string, recordKey: string) => {
-    const client = createSembleClient();
-    return client.getCollectionPageByAtUri({
-      handle,
-      recordKey,
-      page: 1,
-      limit: 1,
-    });
-  },
+  unstable_cache(
+    (handle: string, recordKey: string) =>
+      createSembleClient().getCollectionPageByAtUri({
+        handle,
+        recordKey,
+        page: 1,
+        limit: 1,
+      }),
+    ['recap-collection-by-at-uri'],
+    HYDRATION_CACHE,
+  ),
 );
 
 /** For hydrateTop: without a uri there's no page to link its card to. */

@@ -1,5 +1,5 @@
 import { Text } from '@mantine/core';
-import { getProfile } from '@/features/profile/lib/dal';
+import { getRecapProfile } from '../../lib/dal.server';
 import { formatCount, getRecapName } from '../../lib/recapText';
 import overview from '../overview/Overview.module.css';
 import CuratorHeaps from './CuratorHeaps';
@@ -27,7 +27,7 @@ export default async function Concentration(props: {
 }) {
   // A face that won't load is drawn blank instead of dropping its curator
   const profiles = await Promise.all(
-    props.rows.map((row) => getProfile(row.did).catch(() => null)),
+    props.rows.map((row) => getRecapProfile(row.did).catch(() => null)),
   );
   const top = sum(props.rows.map((row) => row.count));
   const rest = Math.max(0, props.total - top);

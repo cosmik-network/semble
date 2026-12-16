@@ -6,7 +6,8 @@ import {
   getRecapCollectionByAtUri,
   requirePublished,
 } from '../../lib/dal.server';
-import { hydrateTop } from '../../lib/hydrateTop';
+import { hydrateTop, UnavailableError } from '../../lib/hydrateTop';
+import { isExcludedDid } from '../../lib/networkRecapData';
 import { CollectionGrid } from '../overview/Collections';
 import overview from '../overview/Overview.module.css';
 
@@ -39,12 +40,17 @@ export async function loadCollectionLists(
       items: (
         await hydrateTop(
           rows,
-          async (row) =>
-            requirePublished(
+          async (row) => {
+            const collection = requirePublished(
               await (row.collectionId
                 ? getRecapCollection(row.collectionId)
                 : getRecapCollectionByAtUri(row.handle!, row.recordKey!)),
-            ),
+            );
+            if (isExcludedDid(collection.author.id)) {
+              throw new UnavailableError('Excluded author');
+            }
+            return collection;
+          },
           ITEMS,
         )
       ).map(({ row, item }) => ({ collection: item, count: row.count })),

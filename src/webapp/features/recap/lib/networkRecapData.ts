@@ -38,6 +38,8 @@ const EXCLUDED_DIDS = new Set([
 
 const raw = isProdApi() ? prodData : devData;
 
+export const isExcludedDid = (did: string) => EXCLUDED_DIDS.has(did);
+
 // Keep only rows that don't reference an excluded DID under any of the
 // did-shaped keys the queries use. No top-N trimming here — the list
 // components trim after hydration so unresolvable entries backfill.
@@ -56,6 +58,7 @@ export const networkRecap: NetworkRecap = {
   topCollectionsByFollowers: excludingDids(raw.topCollectionsByFollowers, [
     'owner_did',
   ]),
+  // Rows carry only a collection URL; CollectionLists drops excluded authors
   topCollectionsBySavesConnections: raw.topCollectionsBySavesConnections,
   topInfluencers: excludingDids(raw.topInfluencers, ['influencer_did']),
   topCollaborators: excludingDids(raw.topCollaborators, ['collaborator_did']),

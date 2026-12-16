@@ -105,12 +105,15 @@ const RANKED_LISTS = [
   },
   {
     label: 'top context weavers',
-    stat: 'Links in context',
+    stat: 'Context per link',
     activity: 'putting links in context',
     rows: networkRecap.topInterminglers,
     didKey: 'did',
-    countKey: 'distinct_urls',
-    unit: ['link', 'links'],
+    countKey: 'avg_associations_per_url',
+    unit: [
+      'collection or connection per link',
+      'collections and connections per link',
+    ],
   },
 ] as const;
 

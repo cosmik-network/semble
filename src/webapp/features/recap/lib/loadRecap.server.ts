@@ -1,11 +1,10 @@
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { ApiError } from '@/api-client/errors';
 import { getProfile } from '@/features/profile/lib/dal';
 import { buildRecap, type RecapRef } from './buildRecap';
 import { getRecap, getRecapCollection, requirePublished } from './dal.server';
 import { hydrateTop } from './hydrateTop';
-import { getProfileOrSkip } from './profile';
+import { getProfileOrSkip, isRecapNotFound } from './profile';
 import { networkTotals } from './networkRecapData';
 import type { RecapCollection, RecapPerson, RecapView } from './recapView';
 
@@ -70,13 +69,7 @@ export async function loadRecapPage(handleParam: string): Promise<RecapView> {
     // Page params stay encoded, which matters for the colons in a DID
     return await loadRecap(decodeURIComponent(handleParam));
   } catch (error) {
-    // 400 is a malformed handle, 404 an unknown one
-    if (
-      error instanceof ApiError &&
-      (error.statusCode === 400 || error.statusCode === 404)
-    ) {
-      notFound();
-    }
+    if (isRecapNotFound(error)) notFound();
     throw error;
   }
 }
