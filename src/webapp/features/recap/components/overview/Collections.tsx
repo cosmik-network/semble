@@ -53,7 +53,11 @@ export function CollectionGrid(props: {
       {props.list.items.map((item) => (
         <ErrorBoundary key={item.collection.id} fallback={null}>
           <li className={classes.attached}>
-            <CollectionCard collection={item.collection} showAuthor />
+            <CollectionCard
+              collection={item.collection}
+              showAuthor
+              hideActions
+            />
             <div className={classes.strip}>
               <span className={classes.stripValue}>
                 {formatCount(item.count)}
