@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Fragment, type ReactNode } from 'react';
 import { Container, Group, Stack, Text, Title } from '@mantine/core';
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { TbArrowRight, TbLink, TbUsers } from 'react-icons/tb';
 import { LinkButton } from '@/components/link/MantineLink';
 import Concentration from '@/features/recap/components/network/Concentration';
@@ -109,6 +110,8 @@ const collectionLists: CollectionList[] = [
 ];
 
 export default async function Page() {
+  // Rendered per request: at build time a failed lookup fails the deploy
+  await connection();
   // Loaded before anything renders, so a list or section with no one left in
   // it is left out instead of shown empty
   const [active, collections, community, standouts] = await Promise.all([
