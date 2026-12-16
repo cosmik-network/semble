@@ -19,7 +19,7 @@ export default function IntroSlide(props: RecapPartProps) {
           <Avatar
             src={profile.avatarUrl}
             alt={getRecapName(profile)}
-            size="clamp(6.5rem, 20svh, 11rem)"
+            size="clamp(5.75rem, 17.5svh, 9.5rem)"
             radius="xl"
             className={classes.avatar}
           />

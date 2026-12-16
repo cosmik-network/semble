@@ -1,5 +1,7 @@
 .root {
   display: contents;
+  /* Caps the year below SlideFrame's 24svh, which dwarfs the avatar */
+  --max-size: 8rem;
   --story-accent: light-dark(
     var(--mantine-color-green-8),
     var(--mantine-color-green-4)
