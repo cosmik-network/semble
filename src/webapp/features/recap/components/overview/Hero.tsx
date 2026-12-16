@@ -2,7 +2,11 @@ import { Group, Stack, Text, Title } from '@mantine/core';
 import { TbArrowRight } from 'react-icons/tb';
 import Link from 'next/link';
 import { LinkButton } from '@/components/link/MantineLink';
-import { getRecapStoryHref, RECAP_PATH } from '../../lib/recapLinks';
+import {
+  getRecapStoryHref,
+  NETWORK_RECAP_PATH,
+  RECAP_PATH,
+} from '../../lib/recapLinks';
 import { getSubject } from '../../lib/recapText';
 import type { RecapPartProps } from '../../lib/recapView';
 import RecapShare from '../recapShare/RecapShare';
@@ -11,7 +15,33 @@ import shellClasses from '../recapShell/RecapShell.module.css';
 import classes from './Overview.module.css';
 import Thread from './Thread';
 
-export default function Hero(props: RecapPartProps & { thread?: boolean }) {
+interface Props extends RecapPartProps {
+  thread?: boolean;
+  /** Whether there are slides to play. */
+  story: boolean;
+  /** No activity at all in 2026: nothing to play or share. */
+  empty: boolean;
+}
+
+function Empty(props: { isOwner: boolean }) {
+  return (
+    <Stack gap="lg" align="center">
+      <Text fw={500} c="dimmed" ta="center" className={classes.lede}>
+        Nothing saved, connected or followed in 2026.
+        {props.isOwner && ' Next year’s yours.'}
+      </Text>
+      <LinkButton
+        href={NETWORK_RECAP_PATH}
+        size="md"
+        className={shellClasses.press}
+      >
+        See the network recap
+      </LinkButton>
+    </Stack>
+  );
+}
+
+export default function Hero(props: Props) {
   const profile = props.recap.profile;
   const storyHref = getRecapStoryHref(profile.handle);
 
@@ -34,12 +64,22 @@ export default function Hero(props: RecapPartProps & { thread?: boolean }) {
         <span>on Semble</span>
       </Title>
 
-      <Group gap="xs" justify="center">
-        <LinkButton href={storyHref} size="md" className={shellClasses.press}>
-          {props.isOwner ? 'Replay the story' : 'Play the story'}
-        </LinkButton>
-        <RecapShare {...props} size="md" />
-      </Group>
+      {props.empty ? (
+        <Empty isOwner={props.isOwner} />
+      ) : (
+        <Group gap="xs" justify="center">
+          {props.story && (
+            <LinkButton
+              href={storyHref}
+              size="md"
+              className={shellClasses.press}
+            >
+              {props.isOwner ? 'Replay the story' : 'Play the story'}
+            </LinkButton>
+          )}
+          <RecapShare recap={props.recap} isOwner={props.isOwner} size="md" />
+        </Group>
+      )}
 
       {props.recap.incomplete && (
         <Text c="dimmed" fw={500} ta="center" maw={340}>

@@ -21,6 +21,7 @@ import { getLedger } from '../../lib/ledger';
 import { getRecapStoryHref, NETWORK_RECAP_PATH } from '../../lib/recapLinks';
 import { formatCount, getSubject } from '../../lib/recapText';
 import type { RecapView } from '../../lib/recapView';
+import { hasStory, isEmptyRecap } from '../../lib/slides';
 import useHomeHref from '../../lib/useHomeHref';
 import useIsRecapOwner from '../../lib/useIsRecapOwner';
 
@@ -43,6 +44,17 @@ export default function RecapOverview(props: Props) {
   const subject = getSubject(props.recap.profile, isOwner);
   const possessive = isOwner ? 'your' : subject.possessive;
   const ledger = getLedger(part);
+  const story = hasStory(props.recap);
+
+  if (isEmptyRecap(props.recap)) {
+    return (
+      <RecapShell glowBelow>
+        <Container size="lg" w="100%" px="md" pb="14rem">
+          <Hero {...part} story={false} empty />
+        </Container>
+      </RecapShell>
+    );
+  }
 
   const sections: SectionSpec[] = [
     {
@@ -105,7 +117,12 @@ export default function RecapOverview(props: Props) {
       <Container size="lg" w="100%" px="md" pb="14rem">
         <Stack gap="9rem" align="center">
           <Stack gap={0} align="center" w="100%">
-            <Hero {...part} thread={Boolean(firstSection)} />
+            <Hero
+              {...part}
+              thread={Boolean(firstSection)}
+              story={story}
+              empty={false}
+            />
             {firstSection}
             {restSections.map((section, index) => (
               <Fragment key={section.key}>
@@ -121,17 +138,20 @@ export default function RecapOverview(props: Props) {
               That was 2026
             </Title>
             <Text fw={500} c="dimmed" className={overview.lede}>
-              Watch it play out slide by slide, or see what everyone on Semble
-              did together.
+              {story
+                ? 'Watch it play out slide by slide, or see what everyone on Semble did together.'
+                : 'See what everyone on Semble did together.'}
             </Text>
             <Group gap="xs" justify="center" mt="sm">
-              <LinkButton
-                href={getRecapStoryHref(props.recap.profile.handle)}
-                size="md"
-                className={shellClasses.press}
-              >
-                {isOwner ? 'Replay the story' : 'Play the story'}
-              </LinkButton>
+              {story && (
+                <LinkButton
+                  href={getRecapStoryHref(props.recap.profile.handle)}
+                  size="md"
+                  className={shellClasses.press}
+                >
+                  {isOwner ? 'Replay the story' : 'Play the story'}
+                </LinkButton>
+              )}
               <LinkButton
                 href={NETWORK_RECAP_PATH}
                 size="md"

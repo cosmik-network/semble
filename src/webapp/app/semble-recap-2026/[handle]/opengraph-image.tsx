@@ -6,6 +6,7 @@ import { ARCHETYPES } from '@/features/recap/lib/archetypes';
 import type { Recap } from '@/features/recap/lib/buildRecap';
 import { loadRecapSummary } from '@/features/recap/lib/loadRecap.server';
 import { formatCount, getRecapName } from '@/features/recap/lib/recapText';
+import { isEmptyRecap } from '@/features/recap/lib/slides';
 
 interface Props {
   params: Promise<{ handle: string }>;
@@ -80,6 +81,7 @@ export default async function Image(props: Props) {
   try {
     // Params stay encoded, which matters for the colons in a DID
     const summary = await loadRecapSummary(decodeURIComponent(handle));
+    if (isEmptyRecap(summary.recap)) return await RecapOpenGraph({});
     return await RecapOpenGraph({
       curator: {
         name: getRecapName(summary.profile),

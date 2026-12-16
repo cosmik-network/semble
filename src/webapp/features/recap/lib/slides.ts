@@ -1,3 +1,4 @@
+import type { Recap } from './buildRecap';
 import type { RecapView } from './recapView';
 
 export type SlideId =
@@ -51,6 +52,19 @@ const SLIDES: { id: SlideId; shows: (recap: RecapView) => boolean }[] = [
 
 export const getSlides = (recap: RecapView): SlideId[] =>
   SLIDES.filter((slide) => slide.shows(recap)).map((slide) => slide.id);
+
+// Lives here, not in buildRecap, so client code doesn't bundle the network JSON
+/** Nothing at all in 2026, as opposed to stats that failed to load. */
+export const isEmptyRecap = (
+  recap: Pick<Recap, 'totals' | 'ranks' | 'incomplete'>,
+) =>
+  !recap.incomplete &&
+  recap.ranks.length === 0 &&
+  Object.values(recap.totals).every((total) => !total);
+
+/** Whether anything plays between the intro and the outro. */
+export const hasStory = (recap: RecapView) =>
+  getSlides(recap).some((id) => id !== 'intro' && id !== 'outro');
 
 /** Position of the `?slide=` value, or the start if it isn't in this story. */
 export const getSlideIndex = (slides: SlideId[], param: string | null) =>

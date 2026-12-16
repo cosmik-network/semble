@@ -24,7 +24,12 @@ import {
   getSavesCopy,
   toPlainText,
 } from '@/features/recap/lib/storyCopy';
-import { getSlideIndex, getSlides } from '@/features/recap/lib/slides';
+import {
+  getSlideIndex,
+  getSlides,
+  hasStory,
+  isEmptyRecap,
+} from '@/features/recap/lib/slides';
 import type { RecapResponse } from '@/features/recap/types';
 
 const ana = { id: 'did:plc:ana', name: 'Ana', handle: 'ana.test' };
@@ -148,6 +153,32 @@ describe('getSlides', () => {
     expect(getSlideIndex(['intro', 'saves', 'outro'], 'saves')).toBe(1);
     expect(getSlideIndex(['intro', 'outro'], 'saves')).toBe(0);
     expect(getSlideIndex(['intro', 'outro'], null)).toBe(0);
+  });
+});
+
+describe('empty recaps', () => {
+  it('is empty with no activity at all', () => {
+    expect(isEmptyRecap(buildRecap(response()))).toBe(true);
+    expect(hasStory(view(response()))).toBe(false);
+  });
+
+  it('is not empty when the only activity is follows, which have no slide', () => {
+    const recap = view(response({ usersFollowed: [{ users_followed: '3' }] }));
+    expect(isEmptyRecap(recap)).toBe(false);
+    expect(hasStory(recap)).toBe(false);
+  });
+
+  it('is not empty when a query failed, so missing stats are not read as none', () => {
+    const recap = buildRecap(
+      response({ cardsCreated: null, errors: { cardsCreated: 'timeout' } }),
+    );
+    expect(isEmptyRecap(recap)).toBe(false);
+  });
+
+  it('has a story once a slide has something to say', () => {
+    const recap = view(response({ cardsCreated: [{ cards_created: '1' }] }));
+    expect(isEmptyRecap(recap)).toBe(false);
+    expect(hasStory(recap)).toBe(true);
   });
 });
 
