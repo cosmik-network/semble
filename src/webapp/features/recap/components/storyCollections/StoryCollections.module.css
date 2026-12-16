@@ -8,7 +8,8 @@
   /* Room between rows for the badges */
   gap: 1.75rem var(--gap);
   max-width: calc(var(--columns) * 24rem);
-  margin: 0 auto;
+  /* Clears the first row's badges, so the space above starts at their top */
+  margin: 0.875rem auto 0;
   padding: 0;
   list-style: none;
 
