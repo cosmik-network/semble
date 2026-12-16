@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { Center, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Center, Group, Stack, Text, Title } from '@mantine/core';
 import { useRouter } from 'next/navigation';
 import { LinkButton } from '@/components/link/MantineLink';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,6 +11,7 @@ import {
   NETWORK_RECAP_PATH,
   RECAP_PATH,
 } from '../../lib/recapLinks';
+import RecapLoader from '../recapLoader/RecapLoader';
 import overviewClasses from '../overview/Overview.module.css';
 import RecapShell from '../recapShell/RecapShell';
 import shellClasses from '../recapShell/RecapShell.module.css';
@@ -32,7 +33,7 @@ export default function RecapEntry() {
     <RecapShell>
       <Center flex={1} p="md">
         {isLoading || handle ? (
-          <Loader role="status" aria-label="Loading your recap" />
+          <RecapLoader label="Finding your recap…" />
         ) : (
           <Stack align="center" gap="xl" maw={480}>
             <Stack align="center" gap="xs">

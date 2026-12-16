@@ -1,11 +1,13 @@
-import { Center, Loader } from '@mantine/core';
-import RecapBackground from '@/features/recap/components/recapBackground/RecapBackground';
+import { Center } from '@mantine/core';
+import RecapLoader from '@/features/recap/components/recapLoader/RecapLoader';
+import RecapShell from '@/features/recap/components/recapShell/RecapShell';
 
 export default function Loading() {
   return (
-    <Center h="100svh" pos="relative" style={{ isolation: 'isolate' }}>
-      <RecapBackground />
-      <Loader aria-label="Loading recap" />
-    </Center>
+    <RecapShell fixed>
+      <Center flex={1} p="md">
+        <RecapLoader label="Gathering the year’s best…" />
+      </Center>
+    </RecapShell>
   );
 }
