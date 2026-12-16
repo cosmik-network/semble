@@ -87,8 +87,8 @@
 
   [data-cover] .text:first-child > & {
     max-width: none;
-    --max-size: 100cqi;
-    --max-height: 38svh;
+    --max-size: min(100cqi, 14rem);
+    --max-height: 32svh;
     /* Only numbers here, which are narrower than letters */
     --character: 0.58;
   }

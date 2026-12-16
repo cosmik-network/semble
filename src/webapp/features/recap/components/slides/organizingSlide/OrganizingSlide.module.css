@@ -16,7 +16,7 @@
   margin-block-end: 0.08em;
   color: var(--story-accent);
   /* Fits its column: a digit is a little under 0.68em wide */
-  font-size: min(32svh, calc(100cqi / (var(--length) * 0.68)));
+  font-size: min(12rem, 28svh, calc(100cqi / (var(--length) * 0.68)));
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.04em;
