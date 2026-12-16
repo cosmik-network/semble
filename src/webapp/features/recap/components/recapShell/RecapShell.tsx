@@ -77,7 +77,10 @@ export default function RecapShell(props: Props) {
                   href={homeHref}
                   size={40}
                   radius="xl"
-                  className={classes.surface}
+                  variant="light"
+                  color="gray"
+                  c="bright"
+                  className={classes.press}
                   aria-label="Back to Semble"
                   hiddenFrom="xs"
                 >
