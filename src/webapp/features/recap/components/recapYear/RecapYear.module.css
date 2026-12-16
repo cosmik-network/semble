@@ -1,0 +1,16 @@
+/* Sized by its caller */
+.year {
+  display: inline-flex;
+  align-items: center;
+  color: var(--story-accent, var(--recap-accent));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.zero {
+  margin-inline: 0.04em 0.06em;
+  box-shadow: 0 0 0 0.05em currentColor;
+  rotate: -6deg;
+}

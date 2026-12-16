@@ -1,6 +1,6 @@
-import { Avatar, VisuallyHidden } from '@mantine/core';
 import { getSubject } from '../../../lib/recapText';
 import type { RecapPartProps } from '../../../lib/recapView';
+import RecapYear from '../../recapYear/RecapYear';
 import SlideFrame from '../slideFrame/SlideFrame';
 import classes from './IntroSlide.module.css';
 
@@ -15,25 +15,7 @@ export default function IntroSlide(props: RecapPartProps) {
         headline={
           <span className={classes.headline}>
             <span>{getSubject(profile, props.isOwner).possessive}</span>{' '}
-            <span className={classes.year}>
-              2{/* The avatar stands in for the 0, when there is one */}
-              {profile.avatarUrl ? (
-                <>
-                  <Avatar
-                    src={profile.avatarUrl}
-                    alt=""
-                    aria-hidden
-                    radius={999}
-                    className={classes.zero}
-                    style={{ width: '0.64em', height: '0.76em' }}
-                  />
-                  <VisuallyHidden>0</VisuallyHidden>
-                </>
-              ) : (
-                '0'
-              )}
-              26
-            </span>{' '}
+            <RecapYear avatarUrl={profile.avatarUrl} className={classes.year} />{' '}
             <span>on Semble</span>
           </span>
         }

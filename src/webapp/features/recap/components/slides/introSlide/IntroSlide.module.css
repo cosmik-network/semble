@@ -14,18 +14,5 @@
 }
 
 .year {
-  display: inline-flex;
-  align-items: center;
-  color: var(--story-accent);
   font-size: min(10rem, 26svh, 27vw);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  white-space: nowrap;
-}
-
-.zero {
-  margin-inline: 0.04em 0.06em;
-  box-shadow: 0 0 0 0.05em var(--story-accent);
-  rotate: -6deg;
 }
