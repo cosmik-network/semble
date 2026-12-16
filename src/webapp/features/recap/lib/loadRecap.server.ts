@@ -5,13 +5,14 @@ import { getProfile } from '@/features/profile/lib/dal';
 import { buildRecap, type RecapRef } from './buildRecap';
 import { getRecap, getRecapCollection } from './dal.server';
 import { hydrateTop, UnavailableError } from './hydrateTop';
+import { getProfileOrSkip } from './profile';
 import { networkTotals } from './networkRecapData';
 import type { RecapCollection, RecapPerson, RecapView } from './recapView';
 
 const TOP = 5;
 
 async function people(refs: RecapRef[]): Promise<RecapPerson[]> {
-  const rows = await hydrateTop(refs, (ref) => getProfile(ref.id), TOP);
+  const rows = await hydrateTop(refs, (ref) => getProfileOrSkip(ref.id), TOP);
   return rows.map(({ row, item }) => ({ profile: item, count: row.count }));
 }
 

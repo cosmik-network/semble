@@ -1,6 +1,6 @@
 import { Stack, Text } from '@mantine/core';
 import type { GetProfileResponse } from '@/api-client';
-import { getProfile } from '@/features/profile/lib/dal';
+import { getProfileOrSkip } from '../../lib/profile';
 import { hydrateTop } from '../../lib/hydrateTop';
 import overview from '../overview/Overview.module.css';
 import PersonBars from '../overview/PersonBars';
@@ -34,7 +34,7 @@ export async function loadPeopleLists(
       title: list.title,
       note: list.note,
       people: (
-        await hydrateTop(list.rows, (row) => getProfile(row.did), ROWS)
+        await hydrateTop(list.rows, (row) => getProfileOrSkip(row.did), ROWS)
       ).map(({ row, item }) => ({ profile: item, count: row.count })),
     })),
   );
