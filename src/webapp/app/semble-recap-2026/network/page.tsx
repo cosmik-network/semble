@@ -18,6 +18,14 @@ import PeopleLists, {
 import overview from '@/features/recap/components/overview/Overview.module.css';
 import Section from '@/features/recap/components/overview/Section';
 import Thread from '@/features/recap/components/overview/Thread';
+import Community, {
+  hasCommunity,
+  loadCommunity,
+} from '@/features/recap/components/network/awards/Community';
+import Standouts, {
+  hasStandouts,
+  loadStandouts,
+} from '@/features/recap/components/network/awards/Standouts';
 import RecapShell from '@/features/recap/components/recapShell/RecapShell';
 import RecapYear from '@/features/recap/components/recapYear/RecapYear';
 import shellClasses from '@/features/recap/components/recapShell/RecapShell.module.css';
@@ -79,76 +87,6 @@ const activeLists: PeopleList[] = [
   },
 ];
 
-const communityLists: PeopleList[] = [
-  {
-    title: 'Top recommenders',
-    note: 'Cards others saved after finding them in their library',
-    rows: recap.topInfluencers.map((row) => ({
-      did: row.influencer_did,
-      count: row.referrals,
-    })),
-  },
-  {
-    title: 'Top contributors',
-    note: 'Cards added to other people’s open collections',
-    rows: recap.topCollaborators.map((row) => ({
-      did: row.collaborator_did,
-      count: row.contributions,
-    })),
-  },
-  {
-    title: 'Top stewards',
-    note: 'Cards others added to their open collections',
-    rows: recap.topCommunityOrganizers.map((row) => ({
-      did: row.organizer_did,
-      count: row.contributions_received,
-    })),
-  },
-];
-
-const standoutLists: PeopleList[] = [
-  {
-    title: 'Trend setters',
-    note: 'Links they saved before anyone else did',
-    rows: recap.topTrendSetters.map((row) => ({
-      did: row.did,
-      count: row.trendsetter_links,
-    })),
-  },
-  {
-    title: 'Discourse masters',
-    note: 'Supports and opposes connections made',
-    rows: recap.topDiscourseMasters.map((row) => ({
-      did: row.did,
-      count: row.total,
-    })),
-  },
-  {
-    title: 'Meta-organizers',
-    note: 'Collections they saved and connected',
-    rows: recap.topMetaOrganizers.map((row) => ({
-      did: row.did,
-      count: row.collection_refs,
-    })),
-  },
-  {
-    title: 'Scholarly curators',
-    note: 'Research links saved',
-    rows: recap.topScholarlyCurators.map((row) => ({
-      did: row.did,
-      count: row.research_cards,
-    })),
-  },
-  {
-    title: 'Context weavers',
-    note: 'Collections and connections per link, on average',
-    rows: recap.topInterminglers.map((row) => ({
-      did: row.did,
-      count: row.avg_associations_per_url,
-    })),
-  },
-];
-
 const collectionLists: CollectionList[] = [
   {
     title: 'Most followed',
@@ -176,8 +114,8 @@ export default async function Page() {
   const [active, collections, community, standouts] = await Promise.all([
     loadPeopleLists(activeLists),
     loadCollectionLists(collectionLists),
-    loadPeopleLists(communityLists),
-    loadPeopleLists(standoutLists),
+    loadCommunity(recap),
+    loadStandouts(recap),
   ]);
 
   const sections: {
@@ -228,14 +166,14 @@ export default async function Page() {
     {
       badge: 'Community',
       title: 'The people who shared the most',
-      show: community.length > 0,
-      content: <PeopleLists lists={community} />,
+      show: hasCommunity(community),
+      content: <Community community={community} />,
     },
     {
       badge: 'Standouts',
       title: 'Curators with a signature move',
-      show: standouts.length > 0,
-      content: <PeopleLists lists={standouts} />,
+      show: hasStandouts(standouts),
+      content: <Standouts standouts={standouts} />,
     },
   ];
   const shown = sections.filter((section) => section.show);

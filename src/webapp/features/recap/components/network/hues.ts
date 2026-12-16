@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 /** Each measure wears the color Semble gives what it counts */
-export type Hue = 'tangerine' | 'grape' | 'green' | 'blue';
+export type Hue = 'tangerine' | 'grape' | 'green' | 'blue' | 'teal';
 
 export const hueVars = (hue: Hue) =>
   ({
