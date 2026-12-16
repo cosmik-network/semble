@@ -124,11 +124,7 @@ export default function RecapStory(props: Props) {
         >
           {/* Stays while slides change, so the fade can follow its height */}
           <div className={classes.page}>
-            <div
-              key={slide}
-              className={classes.slide}
-              data-slide={slide}
-            >
+            <div key={slide} className={classes.slide} data-slide={slide}>
               <Slide recap={props.recap} isOwner={isOwner} />
             </div>
           </div>
