@@ -1,15 +1,31 @@
 .root {
   display: contents;
-  /* Caps the year below SlideFrame's 24svh, which dwarfs the avatar */
-  --max-size: 8rem;
   --story-accent: light-dark(
     var(--mantine-color-green-8),
     var(--mantine-color-green-4)
   );
 }
 
-.avatar {
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
-  rotate: -3deg;
-  margin-block-end: var(--mantine-spacing-md);
+.headline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+}
+
+.year {
+  display: inline-flex;
+  align-items: center;
+  color: var(--story-accent);
+  font-size: min(10rem, 26svh, 27vw);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.zero {
+  margin-inline: 0.04em 0.06em;
+  box-shadow: 0 0 0 0.05em var(--story-accent);
+  rotate: -6deg;
 }

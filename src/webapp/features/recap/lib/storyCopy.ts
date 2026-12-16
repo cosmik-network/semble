@@ -21,16 +21,6 @@ interface SlideCopy {
 
 const WEEKS = 52;
 
-export function getIntroCopy({ recap, isOwner }: RecapPartProps): SlideCopy {
-  return {
-    headline: [
-      isOwner ? 'Your ' : `${getRecapName(recap.profile)}’s `,
-      focus('2026'),
-      ' on Semble',
-    ],
-  };
-}
-
 export function getSavesCopy({ recap, isOwner }: RecapPartProps): SlideCopy {
   const saved = recap.totals.cardsSaved ?? 0;
   const name = getRecapName(recap.profile);
