@@ -6,6 +6,10 @@
     var(--mantine-color-gray-0)
   );
   color: var(--story-ink);
+  --story-accent: light-dark(
+    var(--mantine-color-green-8),
+    var(--mantine-color-green-4)
+  );
   --enter: 0 0;
   --pace: 1.8;
 
