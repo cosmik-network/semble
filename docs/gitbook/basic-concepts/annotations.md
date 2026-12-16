@@ -49,7 +49,7 @@ Every annotation has its own page, just as every link has a Semble page. There y
 * the collections it's in
 * the connections it's part of
 
-<figure><img src="../.gitbook/assets/image (12).png" alt="Annotation tab on the Semble page"><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (13).png" alt="Annotation page example"><figcaption></figcaption></figure>
 
 ## Map annotations on a canvas
 
