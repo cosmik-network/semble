@@ -1,6 +1,6 @@
 'use client';
 
-import { Center, Stack } from '@mantine/core';
+import { Button, Center, Stack } from '@mantine/core';
 import { BiHash } from 'react-icons/bi';
 import { usePathname } from 'next/navigation';
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
@@ -10,6 +10,7 @@ import UrlCard from '@/features/cards/components/urlCard/UrlCard';
 import AnnotationCard from '@/features/cards/components/annotationCard/AnnotationCard';
 import { CardSaveSource } from '@/features/analytics/types';
 import useTaggedItems from '../../lib/queries/useTaggedItems';
+import useTagFilterParams from '../../lib/useTagFilterParams';
 
 interface Props {
   tag: string;
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function TaggedCardsContainerContent(props: Props) {
+  const filters = useTagFilterParams();
   const pathname = usePathname();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useTaggedItems({
@@ -34,9 +36,18 @@ export default function TaggedCardsContainerContent(props: Props) {
           icon={BiHash}
           message={`No cards tagged #${props.tag} here`}
           description={
-            props.handleOrDid
-              ? 'Try clearing the profile filter'
-              : 'Try another tab'
+            props.handleOrDid ? 'Try removing a filter.' : 'Try another tab.'
+          }
+          button={
+            props.handleOrDid ? (
+              <Button
+                variant="light"
+                color="red"
+                onClick={filters.clearFilters}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
           }
         />
       </Center>
