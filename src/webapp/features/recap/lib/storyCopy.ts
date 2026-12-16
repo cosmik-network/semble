@@ -183,8 +183,6 @@ export function getFollowersCopy({
       focus(formatCount(followers)),
       followers === 1 ? ' follower' : ' followers',
     ],
-    // Semble's own follows, not Bluesky's
-    support: `People who followed ${isOwner ? 'you' : name} on Semble in 2026.`,
   };
 }
 
