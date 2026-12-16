@@ -88,11 +88,8 @@ export function getFirstsCopy({ recap, isOwner }: RecapPartProps): SlideCopy {
 
   return {
     headline: [
-      `${name} saved `,
       focus(formatCount(first)),
-      first === 1
-        ? ' link first before anyone else'
-        : ' links first before anyone else',
+      `${first === 1 ? ' link' : ' links'} ${isOwner ? 'you' : name} saved before anyone else`,
     ],
     support:
       only > 0
