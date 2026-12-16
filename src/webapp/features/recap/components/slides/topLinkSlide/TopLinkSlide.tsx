@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Card, Stack, Text } from '@mantine/core';
 import type { RecapPartProps } from '../../../lib/recapView';
 import { getSubject } from '../../../lib/recapText';
@@ -5,6 +6,7 @@ import { getFinder, getTopLinkCopy } from '../../../lib/storyCopy';
 import useLinkPreviews from '../../../lib/useLinkPreviews';
 import SlideFrame from '../slideFrame/SlideFrame';
 import LinkRow from './LinkRow';
+import classes from './TopLinkSlide.module.css';
 
 export default function TopLinkSlide(props: RecapPartProps) {
   const links = props.recap.firstLinks;
@@ -29,7 +31,7 @@ export default function TopLinkSlide(props: RecapPartProps) {
           </Card>
         </Stack>
         {rest.length > 0 && (
-          <Stack component="section" gap={8}>
+          <Stack component="section" gap={8} className={classes.more}>
             <Text component="h2" fz="md" fw={600} c="bright" lh={1.2}>
               {rest.length === 1
                 ? `Another link ${finder} found first`
@@ -43,8 +45,12 @@ export default function TopLinkSlide(props: RecapPartProps) {
                 m={0}
                 style={{ listStyle: 'none' }}
               >
-                {rest.map((link) => (
-                  <li key={link.url}>
+                {rest.map((link, index) => (
+                  <li
+                    key={link.url}
+                    className={classes.link}
+                    style={{ '--index': index } as CSSProperties}
+                  >
                     <LinkRow {...link} />
                   </li>
                 ))}

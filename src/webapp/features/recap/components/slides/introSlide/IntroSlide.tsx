@@ -15,7 +15,11 @@ export default function IntroSlide(props: RecapPartProps) {
         headline={
           <span className={classes.headline}>
             <span>{getSubject(profile, props.isOwner).possessive}</span>{' '}
-            <RecapYear avatarUrl={profile.avatarUrl} className={classes.year} />{' '}
+            <RecapYear
+              avatarUrl={profile.avatarUrl}
+              className={classes.year}
+              settle
+            />{' '}
             <span>on Semble</span>
           </span>
         }

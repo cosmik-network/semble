@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Avatar, Group, Text } from '@mantine/core';
 import { LinkAnchor } from '@/components/link/MantineLink';
 import classes from './RankedRows.module.css';
@@ -25,8 +25,12 @@ interface Props {
 export default function RankedRows(props: Props) {
   return (
     <ul className={classes.root}>
-      {props.rows.map((row) => (
-        <li key={row.key} className={classes.row}>
+      {props.rows.map((row, index) => (
+        <li
+          key={row.key}
+          className={classes.row}
+          style={{ '--index': index } as CSSProperties}
+        >
           <Text span c="dimmed" className={classes.rank}>
             {row.rank}
           </Text>

@@ -30,6 +30,9 @@
 
 .page {
   display: flex;
+  /* Slides and their parts come in from the side, and narrow screens leave
+     no room for that past the edge: clipped, the stage can't scroll sideways */
+  overflow-x: clip;
 }
 
 .slide {
@@ -39,8 +42,7 @@
   /* Auto margins center it, and still let a tall slide scroll from its top */
   margin-block: auto;
 
-  /* Slides come from the side they're on. No more than the gutter, or the
-     stage would scroll sideways. */
+  /* Slides come from the side they're on */
   &[data-direction='forward'] {
     --enter: 16px 0;
   }

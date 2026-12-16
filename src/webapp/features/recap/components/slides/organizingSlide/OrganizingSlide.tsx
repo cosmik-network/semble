@@ -30,12 +30,12 @@ export default function OrganizingSlide(props: RecapPartProps) {
           >
             <span className={classes.column}>
               <span className={classes.number}>{collections}</span>
-              {collectionsUnit}
+              <span className={classes.unit}>{collectionsUnit}</span>
             </span>
             <VisuallyHidden>{and}</VisuallyHidden>
             <span className={classes.column}>
               <span className={classes.number}>{connections}</span>
-              {unit}
+              <span className={classes.unit}>{unit}</span>
             </span>
           </span>
         </>

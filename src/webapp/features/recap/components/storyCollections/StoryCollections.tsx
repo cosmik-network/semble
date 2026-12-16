@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Text } from '@mantine/core';
 import { ErrorBoundary } from 'react-error-boundary';
 import CollectionCard from '@/features/collections/components/collectionCard/CollectionCard';
@@ -21,10 +22,13 @@ export default function StoryCollections(props: Props) {
       data-count={props.items.length}
       aria-live="off"
     >
-      {props.items.map((item) => (
+      {props.items.map((item, index) => (
         // Previews load on their own: one that fails only takes its card away
         <ErrorBoundary key={item.collection.id} fallback={null}>
-          <li className={classes.item}>
+          <li
+            className={classes.item}
+            style={{ '--index': index } as CSSProperties}
+          >
             <CollectionCard
               collection={item.collection}
               showAuthor={props.showAuthor}

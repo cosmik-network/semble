@@ -4,12 +4,17 @@ import classes from './RecapYear.module.css';
 interface Props {
   avatarUrl?: string;
   className?: string;
+  /** The avatar drops into the 0's place as it arrives. */
+  settle?: boolean;
 }
 
 /** "2026", with the avatar standing in for the 0 when there is one. */
 export default function RecapYear(props: Props) {
   return (
-    <span className={`${classes.year} ${props.className ?? ''}`}>
+    <span
+      className={`${classes.year} ${props.className ?? ''}`}
+      data-settle={props.settle || undefined}
+    >
       2
       {props.avatarUrl ? (
         <>

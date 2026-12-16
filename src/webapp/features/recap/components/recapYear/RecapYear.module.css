@@ -13,4 +13,24 @@
   margin-inline: 0.04em 0.06em;
   box-shadow: 0 0 0 0.05em currentColor;
   rotate: -6deg;
+
+  [data-settle] > & {
+    --from-scale: 0.6;
+    --from-rotate: -24deg;
+
+    animation: settle 500ms cubic-bezier(0.34, 1.4, 0.64, 1) 260ms backwards;
+
+    @media (prefers-reduced-motion: reduce) {
+      --from-scale: 1;
+      --from-rotate: -6deg;
+    }
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    scale: var(--from-scale);
+    rotate: var(--from-rotate);
+  }
 }
