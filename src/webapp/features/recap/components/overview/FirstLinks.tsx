@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useState } from 'react';
 import { Image, Text } from '@mantine/core';
-import { useElementSize, useInViewport, useMergedRef } from '@mantine/hooks';
+import { useElementSize } from '@mantine/hooks';
 import { LinkAnchor } from '@/components/link/MantineLink';
 import { getDisplayUrl, getDomain, getSembleHref } from '@/lib/utils/link';
 import { formatCount, getSubject } from '../../lib/recapText';
@@ -173,11 +173,7 @@ export default function FirstLinks(props: RecapPartProps) {
   const previews = useLinkPreviews(links);
   const subject = getSubject(props.recap.profile, props.isOwner);
 
-  const { ref: sizeRef, width } = useElementSize();
-  const { ref: viewRef, inViewport } = useInViewport();
-  const ref = useMergedRef(sizeRef, viewRef);
-  const [shown, setShown] = useState(false);
-  if (inViewport && !shown) setShown(true);
+  const { ref, width } = useElementSize();
   const [broken, setBroken] = useState<string[]>([]);
   // Follows the reader's browser font size
   const [metrics] = useState(() =>
@@ -201,7 +197,6 @@ export default function FirstLinks(props: RecapPartProps) {
       <ol
         ref={ref}
         className={classes.board}
-        data-shown={shown || undefined}
         data-measured={height > 0 || undefined}
         style={{ height: height || undefined }}
       >
@@ -235,7 +230,6 @@ export default function FirstLinks(props: RecapPartProps) {
                   top: rect.y + GAP / 2,
                   width: rect.w - GAP,
                   height: rect.h - GAP,
-                  '--delay': `${rect.index * 100}ms`,
                   '--count-size': `${layout.countSize}px`,
                   '--thumb': `${layout.thumb}px`,
                 } as CSSProperties

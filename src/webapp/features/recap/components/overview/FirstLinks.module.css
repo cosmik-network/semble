@@ -27,23 +27,6 @@
 .tile {
   position: absolute;
   container-type: size;
-  opacity: 0;
-  transition: opacity 300ms ease-out var(--delay);
-
-  .board[data-shown] & {
-    opacity: 1;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    translate: 0 12px;
-    filter: blur(4px);
-    transition-property: opacity, translate, filter;
-
-    .board[data-shown] & {
-      translate: 0 0;
-      filter: none;
-    }
-  }
 }
 
 .link {
