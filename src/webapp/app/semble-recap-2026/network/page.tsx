@@ -11,7 +11,6 @@ import CollectionLists, {
 } from '@/features/recap/components/network/CollectionLists';
 import LinkTypes from '@/features/recap/components/network/LinkTypes';
 import { LINK_TYPE_LABELS } from '@/features/recap/components/network/linkTypeLabels';
-import MonthlyCharts from '@/features/recap/components/network/MonthlyCharts';
 import NetworkLedger from '@/features/recap/components/network/NetworkLedger';
 import PeopleLists, {
   loadPeopleLists,
@@ -211,17 +210,6 @@ export default async function Page() {
       title: '2026 by the numbers',
       show: totals.cardsSaved > 0,
       content: <NetworkLedger totals={totals} through={networkDataThrough} />,
-    },
-    {
-      badge: 'Month by month',
-      title: 'How the year unfolded',
-      show: totals.monthlyRollup.length > 0,
-      content: (
-        <MonthlyCharts
-          rows={totals.monthlyRollup}
-          through={networkDataThrough}
-        />
-      ),
     },
     {
       badge: 'Links',
