@@ -63,4 +63,6 @@
 .title {
   white-space: nowrap;
   color: var(--recap-accent);
+  /* Centers the letters, not the line box, against the logo */
+  text-box: trim-both cap alphabetic;
 }

@@ -40,7 +40,7 @@ export default function RecapShell(props: Props) {
             <Anchor component={Link} href={homeHref} aria-label="Semble home">
               <Image src={SembleLogo.src} alt="" h={28} w="auto" />
             </Anchor>
-            <Text fw={800} className={classes.title}>
+            <Text fw={800} lh={1} className={classes.title}>
               2026 recap
             </Text>
           </Group>
