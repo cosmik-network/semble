@@ -33,6 +33,7 @@ const EXCLUDED_DIDS = new Set([
   'did:plc:b2p6rujcgpenbtcjposmjuc3',
   'did:plc:k7wclckeajmuibxbamtbejjg',
   'did:plc:65sucjiel52gefhcdcypynsr',
+  'did:plc:7r5c5jhtphcpkg3y55xu2y64',
 ]);
 
 const raw = isProdApi() ? prodData : devData;
