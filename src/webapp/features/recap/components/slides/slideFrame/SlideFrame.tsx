@@ -37,7 +37,7 @@ export default function SlideFrame(props: Props) {
       data-cover={props.cover || undefined}
       data-staged={props.staged || undefined}
     >
-      <Stack gap="md" className={classes.head}>
+      <Stack gap="xl" className={classes.head}>
         {props.media}
         <Stack gap="sm" className={classes.text}>
           <Title

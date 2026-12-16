@@ -8,8 +8,8 @@
   /* Room between rows for the badges */
   gap: 1.75rem var(--gap);
   max-width: calc(var(--columns) * 24rem);
-  /* Clears the first row's badges, so the space above starts at their top */
-  margin: 0.875rem auto 0;
+  /* Clears the first row's badges, plus some room below the headline */
+  margin: calc(0.875rem + var(--mantine-spacing-md)) auto 0;
   padding: 0;
   list-style: none;
 
