@@ -25,7 +25,10 @@ export default function Hero(props: RecapPartProps & { thread?: boolean }) {
           </span>
         </Link>
       )}
-      <Title order={1} className={classes.heroTitle}>
+      <Title
+        order={1}
+        className={`${classes.heroTitle} ${classes.heroTitleLarge}`}
+      >
         <span>{getSubject(profile, props.isOwner).possessive}</span>{' '}
         <RecapYear avatarUrl={profile.avatarUrl} className={classes.heroYear} />{' '}
         <span>on Semble</span>
