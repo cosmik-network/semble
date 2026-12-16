@@ -401,6 +401,8 @@
   background: var(--chart-tint);
 
   &[data-labeled] {
+    /* Above the later bars, which would otherwise paint over its label */
+    z-index: 1;
     background: var(--chart-accent);
   }
 
@@ -419,8 +421,14 @@
   position: absolute;
   bottom: 100%;
   left: 50%;
-  padding-bottom: 3px;
+  padding: 1px 2px 3px;
   transform: translateX(-50%);
+  border-radius: 3px;
+  /* The tile's surface, so a taller neighbour doesn't run through the text */
+  background: light-dark(
+    var(--mantine-color-white),
+    var(--mantine-color-dark-6)
+  );
   color: var(--chart-ink);
   font-size: 11px;
   font-weight: 700;
