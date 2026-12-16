@@ -114,8 +114,9 @@ export function getTopLinkCopy(
 ): SlideCopy {
   return {
     headline: [
+      `${isOwner ? 'You' : getRecapName(recap.profile)} found this first. `,
       focus(countPeople(top.count)),
-      ` found this after ${getFinder({ recap, isOwner })}`,
+      ' found it later',
     ],
   };
 }

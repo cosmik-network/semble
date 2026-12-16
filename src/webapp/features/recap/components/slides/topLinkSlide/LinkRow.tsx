@@ -43,7 +43,10 @@ export default function LinkRow(props: Props) {
           {title}
         </LinkAnchor>
         <Text fz="sm" c="dimmed" lh={1.4} truncate>
-          Found later by {countPeople(props.count)} · {getDomain(props.url)}
+          {/* The headline already gives the large row's count */}
+          {props.large
+            ? getDomain(props.url)
+            : `${countPeople(props.count)} found it later · ${getDomain(props.url)}`}
         </Text>
       </Stack>
     </Group>
