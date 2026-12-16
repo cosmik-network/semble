@@ -1,8 +1,5 @@
-'use client';
-
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { Avatar, Text } from '@mantine/core';
-import { useInViewport } from '@mantine/hooks';
 import { LinkAnchor } from '@/components/link/MantineLink';
 import classes from './Awards.module.css';
 
@@ -28,13 +25,10 @@ const placeOf = (rank: number, count: number) => {
 };
 
 export default function Podium(props: { people: PodiumPerson[] }) {
-  const { ref, inViewport } = useInViewport();
-  const [shown, setShown] = useState(false);
-  if (inViewport && !shown) setShown(true);
   const max = props.people[0].count;
 
   return (
-    <ol ref={ref} className={classes.podium} data-shown={shown || undefined}>
+    <ol className={classes.podium}>
       {props.people.map((person, rank) => {
         const height = Math.max(6, (person.count / max) * TALLEST);
         const place = placeOf(rank, props.people.length);
@@ -47,8 +41,6 @@ export default function Podium(props: { people: PodiumPerson[] }) {
               {
                 order: place,
                 '--step': `${height}px`,
-                // Last place rises first, the winner last
-                '--delay': `${(props.people.length - 1 - rank) * 90}ms`,
               } as CSSProperties
             }
           >
@@ -59,40 +51,38 @@ export default function Podium(props: { people: PodiumPerson[] }) {
               className={classes.placeLink}
               aria-label={`${rank + 1}. ${person.name}, ${person.detail}`}
             >
-              <span className={classes.stage}>
-                <span className={classes.riser}>
-                  <span className={classes.who}>
-                    <Avatar
-                      src={person.avatarUrl}
-                      alt=""
-                      size={rank === 0 ? 52 : 40}
-                      className={classes.avatar}
-                    />
-                    <span className={classes.medal} aria-hidden>
-                      {rank + 1}
-                    </span>
+              <span className={classes.riser}>
+                <span className={classes.who}>
+                  <Avatar
+                    src={person.avatarUrl}
+                    alt=""
+                    size={rank === 0 ? 52 : 40}
+                    className={classes.avatar}
+                  />
+                  <span className={classes.medal} aria-hidden>
+                    {rank + 1}
                   </span>
-                  <span className={classes.value} aria-hidden>
-                    {person.value}
-                  </span>
-                  <span className={classes.step} aria-hidden>
-                    {person.split && (
-                      <>
-                        {person.split.opposes > 0 && (
-                          <span
-                            data-stance="opposes"
-                            style={{ flexGrow: person.split.opposes }}
-                          />
-                        )}
-                        {person.split.supports > 0 && (
-                          <span
-                            data-stance="supports"
-                            style={{ flexGrow: person.split.supports }}
-                          />
-                        )}
-                      </>
-                    )}
-                  </span>
+                </span>
+                <span className={classes.value} aria-hidden>
+                  {person.value}
+                </span>
+                <span className={classes.step} aria-hidden>
+                  {person.split && (
+                    <>
+                      {person.split.opposes > 0 && (
+                        <span
+                          data-stance="opposes"
+                          style={{ flexGrow: person.split.opposes }}
+                        />
+                      )}
+                      {person.split.supports > 0 && (
+                        <span
+                          data-stance="supports"
+                          style={{ flexGrow: person.split.supports }}
+                        />
+                      )}
+                    </>
+                  )}
                 </span>
               </span>
               <Text
