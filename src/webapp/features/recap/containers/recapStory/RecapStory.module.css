@@ -35,7 +35,7 @@
 .slide {
   width: 100%;
   /* Less below, where the buttons bring the rest, so the center is true */
-  padding: 1.5rem var(--story-gutter) 0.5rem;
+  padding: 4rem var(--story-gutter) 3rem;
   /* Auto margins center it, and still let a tall slide scroll from its top */
   margin-block: auto;
 
