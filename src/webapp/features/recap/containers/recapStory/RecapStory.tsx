@@ -62,8 +62,6 @@ export default function RecapStory(props: Props) {
     getSlideIndex(slides, searchParams.get('slide')),
   );
 
-  const [direction, setDirection] = useState<'forward' | 'back'>();
-
   const stageRef = useRef<HTMLDivElement>(null);
   const { setViewport, maskImage, updateFade } = useScrollFade();
   const mergedStageRef = useMergedRef(stageRef, setViewport);
@@ -77,7 +75,6 @@ export default function RecapStory(props: Props) {
   const goTo = (next: number) => {
     if (next < 0 || next >= slides.length) return;
     setIndex(next);
-    setDirection(next > index ? 'forward' : 'back');
     window.history.replaceState(null, '', `?slide=${slides[next]}`);
     // A tall slide scrolls here, or with the page on a very short screen
     stageRef.current?.scrollTo(0, 0);
@@ -131,7 +128,6 @@ export default function RecapStory(props: Props) {
               key={slide}
               className={classes.slide}
               data-slide={slide}
-              data-direction={direction}
             >
               <Slide recap={props.recap} isOwner={isOwner} />
             </div>

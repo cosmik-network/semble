@@ -30,8 +30,8 @@
 
 .page {
   display: flex;
-  /* Slides and their parts come in from the side, and narrow screens leave
-     no room for that past the edge: clipped, the stage can't scroll sideways */
+  /* Some parts run in from the side, and narrow screens leave no room for
+     that past the edge: clipped, the stage can't scroll sideways */
   overflow-x: clip;
 }
 
@@ -41,15 +41,6 @@
   padding: 4rem var(--story-gutter) 3rem;
   /* Auto margins center it, and still let a tall slide scroll from its top */
   margin-block: auto;
-
-  /* Slides come from the side they're on */
-  &[data-direction='forward'] {
-    --enter: 16px 0;
-  }
-
-  &[data-direction='back'] {
-    --enter: -16px 0;
-  }
 
   /* Centered pages fill the screen instead */
   &[data-slide='intro'],

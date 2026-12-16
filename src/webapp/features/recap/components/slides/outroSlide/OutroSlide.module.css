@@ -6,6 +6,8 @@
     var(--mantine-color-gray-0)
   );
   color: var(--story-ink);
+  --enter: 0 0;
+  --pace: 1.8;
 
   & h1 {
     font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);

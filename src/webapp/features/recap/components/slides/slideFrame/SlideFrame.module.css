@@ -15,7 +15,9 @@
 
 .head {
   container-type: inline-size;
-  animation: enter 300ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  /* --pace slows a slide's entrance */
+  animation: enter calc(300ms * var(--pace, 1)) cubic-bezier(0.23, 1, 0.32, 1)
+    backwards;
 }
 
 .root[data-cover] .text {
@@ -30,7 +32,8 @@
 }
 
 .body {
-  animation: enter 300ms cubic-bezier(0.23, 1, 0.32, 1) 60ms backwards;
+  animation: enter calc(300ms * var(--pace, 1)) cubic-bezier(0.23, 1, 0.32, 1)
+    calc(60ms * var(--pace, 1)) backwards;
 }
 
 /* Stacked, the headline and its list share the middle */
@@ -135,7 +138,8 @@
 }
 
 .support {
-  animation: enter 400ms cubic-bezier(0.23, 1, 0.32, 1) 160ms backwards;
+  animation: enter calc(400ms * var(--pace, 1)) cubic-bezier(0.23, 1, 0.32, 1)
+    calc(160ms * var(--pace, 1)) backwards;
   max-width: 34rem;
   font-size: clamp(1.25rem, 1.125rem + 0.4vw, 1.5rem);
   font-weight: 600;
@@ -148,11 +152,11 @@
   }
 }
 
-/* The story sets where a slide comes from */
 @keyframes enter {
   from {
     opacity: 0;
     translate: var(--enter, 0 12px);
+    filter: blur(4px);
   }
 }
 
