@@ -1,11 +1,12 @@
 'use client';
 
-import { Center, Stack } from '@mantine/core';
+import { Button, Center, Stack } from '@mantine/core';
 import { BiHash } from 'react-icons/bi';
 import EmptyState from '@/components/contentDisplay/emptyState/EmptyState';
 import InfiniteScroll from '@/components/contentDisplay/infiniteScroll/InfiniteScroll';
 import ProfileConnectionItem from '@/features/connections/components/profileConnectionItem/ProfileConnectionItem';
 import useTaggedItems from '../../lib/queries/useTaggedItems';
+import useTagFilterParams from '../../lib/useTagFilterParams';
 
 interface Props {
   tag: string;
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export default function TaggedConnectionsContainerContent(props: Props) {
+  const filters = useTagFilterParams();
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useTaggedItems({
       tag: props.tag,
@@ -29,9 +31,18 @@ export default function TaggedConnectionsContainerContent(props: Props) {
           icon={BiHash}
           message={`No connections tagged #${props.tag} here`}
           description={
-            props.handleOrDid
-              ? 'Try clearing the profile filter'
-              : 'Try another tab'
+            props.handleOrDid ? 'Try removing a filter.' : 'Try another tab.'
+          }
+          button={
+            props.handleOrDid ? (
+              <Button
+                variant="light"
+                color="red"
+                onClick={filters.clearFilters}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
           }
         />
       </Center>

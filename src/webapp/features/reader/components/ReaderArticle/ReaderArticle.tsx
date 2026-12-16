@@ -161,6 +161,8 @@ export default function ReaderArticle(props: Props) {
   // from it rather than from the article
   const layerRef = useRef<HTMLDivElement>(null);
   const passageCount = useRef(0);
+  // Whether the current press began in the article's text
+  const pressedInArticle = useRef(false);
   const [active, setActive] = useState<ActivePassage | null>(null);
   const addAnnotation = useAddAnnotation();
   const removeAnnotation = useRemoveCardFromLibrary();
@@ -494,6 +496,44 @@ export default function ReaderArticle(props: Props) {
       },
     });
   };
+
+  // A drag that starts in the text can end in the margin beside it, where the
+  // article's own mouseup never fires; the document catches those releases
+  const selectFromRelease = useEffectEvent(() => handleTextSelection());
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      pressedInArticle.current =
+        e.target instanceof Node && !!articleRef.current?.contains(e.target);
+    };
+    const onMouseUp = (e: MouseEvent) => {
+      // Releases inside the article reach its own mouseup handler
+      if (e.target instanceof Node && articleRef.current?.contains(e.target)) {
+        return;
+      }
+      if (!pressedInArticle.current) return;
+      selectFromRelease();
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('mouseup', onMouseUp, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('mouseup', onMouseUp, true);
+    };
+  }, [selectFromRelease]);
+
+  // Chrome collapses a click inside the selection only after mouseup, so the
+  // article's handler still sees the selection and keeps the button alive
+  // over plain text; closing on the collapse clears it
+  useEffect(() => {
+    if (stage !== 'select') return;
+    const onSelectionChange = () => {
+      const selection = document.getSelection();
+      if (!selection || selection.isCollapsed) setActive(null);
+    };
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () =>
+      document.removeEventListener('selectionchange', onSelectionChange);
+  }, [stage]);
 
   const annotate = () => {
     if (!active) return;

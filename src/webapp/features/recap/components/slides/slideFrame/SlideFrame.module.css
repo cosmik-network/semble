@@ -1,0 +1,176 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-xl);
+
+  /* A list moves beside the headline, so both fit without scrolling */
+  @media (min-width: $mantine-breakpoint-md) {
+    &[data-columns] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4rem;
+      align-items: center;
+    }
+  }
+}
+
+.head {
+  container-type: inline-size;
+  /* --pace slows a slide's entrance */
+  animation: enter calc(300ms * var(--pace, 1)) cubic-bezier(0.23, 1, 0.32, 1)
+    backwards;
+}
+
+.root[data-cover] .text {
+  width: 100%;
+  align-items: center;
+}
+
+.root[data-cover] .head {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.body {
+  animation: enter calc(300ms * var(--pace, 1)) cubic-bezier(0.23, 1, 0.32, 1)
+    calc(60ms * var(--pace, 1)) backwards;
+}
+
+/* Stacked, the headline and its list share the middle */
+@media (width < $mantine-breakpoint-md) {
+  .root[data-columns] .head {
+    align-items: center;
+    text-align: center;
+  }
+
+  .root[data-columns] .text {
+    align-items: center;
+  }
+
+  .root[data-columns] .body > * {
+    width: min(100%, 30rem);
+    margin-inline: auto;
+  }
+}
+
+.root[data-staged] {
+  --enter: 0 12px;
+
+  & .head {
+    animation: none;
+  }
+
+  & .head > :first-child {
+    animation: arrive 500ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  & .headline {
+    animation: enter 400ms cubic-bezier(0.23, 1, 0.32, 1) 140ms backwards;
+  }
+
+  & .display {
+    animation-delay: 200ms;
+  }
+
+  & .support {
+    animation: enter 400ms cubic-bezier(0.23, 1, 0.32, 1) 220ms backwards;
+  }
+}
+
+.headline {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  --max-height: 30svh;
+
+  [data-cover] & {
+    width: 100%;
+    max-width: 36rem;
+    --max-height: 24svh;
+  }
+
+  [data-cover] .text:first-child > & {
+    max-width: none;
+    --max-size: min(100cqi, 14rem);
+    --max-height: 32svh;
+    /* Only numbers here, which are narrower than letters */
+    --character: 0.58;
+  }
+
+  /* Leaves room for the list below it */
+  [data-columns] & {
+    --max-height: 18svh;
+
+    @media (min-width: $mantine-breakpoint-md) {
+      --max-height: 30svh;
+    }
+  }
+}
+
+.focus {
+  color: var(--story-accent);
+  font-weight: 800;
+
+  &[data-person] {
+    color: var(--mantine-color-blue-6);
+  }
+}
+
+/* The longest string that still fits on one line: a character is about 0.62em
+   wide. Capped by height too, so the support text still fits. */
+.display {
+  color: var(--story-accent);
+  display: block;
+  margin-block: 0.06em;
+  font-size: min(
+    var(--max-size, 18rem),
+    var(--max-height),
+    calc(100cqi / (var(--length) * var(--character, 0.62)))
+  );
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  animation: arrive 500ms cubic-bezier(0.23, 1, 0.32, 1) 80ms backwards;
+}
+
+.support {
+  animation: enter calc(400ms * var(--pace, 1)) cubic-bezier(0.23, 1, 0.32, 1)
+    calc(160ms * var(--pace, 1)) backwards;
+  max-width: 34rem;
+  font-size: clamp(1.25rem, 1.125rem + 0.4vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+
+  /* Centered lines look ragged with a short last one */
+  [data-cover] & {
+    text-wrap: balance;
+  }
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: var(--enter, 0 12px);
+    filter: blur(4px);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: var(--arrive, 0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  .root[data-staged] {
+    --enter: 0 0;
+    --arrive: 1;
+  }
+}

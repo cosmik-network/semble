@@ -30,6 +30,8 @@ interface Props {
   onFollowChange?: (isFollowing: boolean) => void;
   /** Where the card is listed, sent as the collection page's entry_source */
   entryRef?: EntrySource;
+  /** Leaves out the follow button and the owner's menu. */
+  hideActions?: boolean;
 }
 
 export default function CollectionCard(props: Props) {
@@ -67,7 +69,7 @@ export default function CollectionCard(props: Props) {
             {collection.description && (
               <RichTextRenderer
                 text={collection.description}
-                textProps={{ fz: 'sm', c: 'gray', lineClamp: 3 }}
+                textProps={{ fz: 'sm', c: 'dimmed', lineClamp: 3 }}
               />
             )}
           </Stack>
@@ -99,18 +101,20 @@ export default function CollectionCard(props: Props) {
                 size={'sm'}
               />
             )}
-            <Text c={'gray'} fz={'sm'} lineClamp={1}>
+            <Text c={'dimmed'} fz={'sm'} lineClamp={1}>
               {collection.cardCount}{' '}
               {collection.cardCount === 1 ? 'card' : 'cards'}
               {' · '}
               {time}
             </Text>
           </Group>
-          <CollectionCardActions
-            collection={collection}
-            followSource={props.followSource}
-            onFollowChange={props.onFollowChange}
-          />
+          {!props.hideActions && (
+            <CollectionCardActions
+              collection={collection}
+              followSource={props.followSource}
+              onFollowChange={props.onFollowChange}
+            />
+          )}
         </Group>
       </Stack>
     </Card>

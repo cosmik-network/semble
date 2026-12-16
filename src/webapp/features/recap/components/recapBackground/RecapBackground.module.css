@@ -1,0 +1,40 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.day,
+.night {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  /* The left side is the calmest, and the text is on it */
+  background-position: left top;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.day {
+  background-image: url('../../../../assets/semble-bg.webp');
+  /* At full strength the orange and gray text on it is too faint */
+  opacity: 0.75;
+
+  @mixin dark {
+    display: none;
+  }
+}
+
+.night {
+  /* The image ends in this color, so it also covers a page taller than it */
+  height: 100%;
+  background-color: var(--mantine-color-dark-7);
+  background-image: url('../../../../assets/semble-bg-dark.webp');
+  background-size: max(100%, 182svh) 100svh;
+
+  @mixin light {
+    display: none;
+  }
+}

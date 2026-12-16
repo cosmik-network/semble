@@ -1,0 +1,85 @@
+.list {
+  --columns: 1;
+  --gap: var(--mantine-spacing-md);
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  /* Room between rows for the badges */
+  gap: 1.75rem var(--gap);
+  max-width: calc(var(--columns) * 24rem);
+  /* Clears the first row's badges, plus some room below the headline */
+  margin: calc(0.875rem + var(--mantine-spacing-md)) auto 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    &[data-count='2'],
+    &[data-count='4'] {
+      --columns: 2;
+    }
+
+    &[data-count='3'],
+    &[data-count='5'] {
+      --columns: 3;
+    }
+  }
+}
+
+.item {
+  position: relative;
+  width: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
+  animation: enter 400ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  animation-delay: calc(120ms + var(--index) * 60ms);
+
+  /* The card's link has no height of its own, so its ring goes on the card */
+  & a:empty:focus-visible {
+    outline: none;
+
+    &::after {
+      border-radius: var(--mantine-radius-lg);
+      outline: 2px solid var(--story-ink);
+      /* Inside, where the card doesn't cut it off */
+      outline-offset: -2px;
+    }
+  }
+}
+
+/* Sits across the card's top edge, shaped like the ranks in RankedRows */
+.badge {
+  --tint: light-dark(
+    var(--mantine-color-grape-0),
+    var(--mantine-color-grape-light)
+  );
+
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: var(--mantine-spacing-md);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  height: 1.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  /* The tint is see-through in dark mode, so the card's color goes under it */
+  background:
+    linear-gradient(var(--tint), var(--tint)) border-box,
+    light-dark(var(--mantine-color-grape-0), var(--mantine-color-dark-6));
+  border: 1px solid var(--surface-edge);
+  color: light-dark(var(--mantine-color-grape-9), var(--mantine-color-grape-2));
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  /* Clicks go to the card */
+  pointer-events: none;
+}
+
+/* SlideFrame zeroes --enter for reduced motion */
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: var(--enter, 0 12px);
+    filter: blur(4px);
+  }
+}

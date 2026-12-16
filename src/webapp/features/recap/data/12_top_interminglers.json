@@ -1,0 +1,122 @@
+[
+  {
+    "did": "did:plc:34mbm5v3umztwvvgnttvcz6e",
+    "associations": 1524,
+    "distinct_urls": 135,
+    "avg_associations_per_url": 11.29
+  },
+  {
+    "did": "did:plc:ngokl2gnmpbvuvrfckja3g7p",
+    "associations": 2467,
+    "distinct_urls": 355,
+    "avg_associations_per_url": 6.95
+  },
+  {
+    "did": "did:plc:h5zp6tlw3brziizzohxbi4hs",
+    "associations": 263,
+    "distinct_urls": 45,
+    "avg_associations_per_url": 5.84
+  },
+  {
+    "did": "did:plc:pbnes4ybbgpaasohghfxa43t",
+    "associations": 287,
+    "distinct_urls": 60,
+    "avg_associations_per_url": 4.78
+  },
+  {
+    "did": "did:plc:e4roiqtkr4dxzhqrwwceqz2w",
+    "associations": 526,
+    "distinct_urls": 135,
+    "avg_associations_per_url": 3.9
+  },
+  {
+    "did": "did:plc:4j7exarb62djxycrgdfhuulr",
+    "associations": 3209,
+    "distinct_urls": 1115,
+    "avg_associations_per_url": 2.88
+  },
+  {
+    "did": "did:plc:lnplgrkhstcqly2nnnjpguyt",
+    "associations": 139,
+    "distinct_urls": 49,
+    "avg_associations_per_url": 2.84
+  },
+  {
+    "did": "did:plc:efdajcvda6petptij7wmncqj",
+    "associations": 36,
+    "distinct_urls": 13,
+    "avg_associations_per_url": 2.77
+  },
+  {
+    "did": "did:plc:5274glghhkfnmpnzmssjjnju",
+    "associations": 94,
+    "distinct_urls": 34,
+    "avg_associations_per_url": 2.76
+  },
+  {
+    "did": "did:plc:7oyzfpde4xg23u447zkp3b2i",
+    "associations": 72,
+    "distinct_urls": 27,
+    "avg_associations_per_url": 2.67
+  },
+  {
+    "did": "did:plc:encd5o6kebdu3ot32nn2jljp",
+    "associations": 13,
+    "distinct_urls": 5,
+    "avg_associations_per_url": 2.6
+  },
+  {
+    "did": "did:plc:2pg7rrfzdkvzapsp2q3lkndb",
+    "associations": 158,
+    "distinct_urls": 63,
+    "avg_associations_per_url": 2.51
+  },
+  {
+    "did": "did:plc:m5ilb5uprefiapiu6iujrxb5",
+    "associations": 730,
+    "distinct_urls": 292,
+    "avg_associations_per_url": 2.5
+  },
+  {
+    "did": "did:plc:oce3kuj4qnyw5vjdl2afm5mj",
+    "associations": 11,
+    "distinct_urls": 5,
+    "avg_associations_per_url": 2.2
+  },
+  {
+    "did": "did:plc:hbr6mbqygegg3p3s7fxd2czc",
+    "associations": 72,
+    "distinct_urls": 33,
+    "avg_associations_per_url": 2.18
+  },
+  {
+    "did": "did:plc:i7vd7szhlklkky6zsw6kqshn",
+    "associations": 18667,
+    "distinct_urls": 8598,
+    "avg_associations_per_url": 2.17
+  },
+  {
+    "did": "did:plc:j5kbwhmd443ek6crecv66bzu",
+    "associations": 87,
+    "distinct_urls": 41,
+    "avg_associations_per_url": 2.12
+  },
+  {
+    "did": "did:plc:cykxvhursmk4hqgriavf274i",
+    "associations": 99,
+    "distinct_urls": 47,
+    "avg_associations_per_url": 2.11
+  },
+  {
+    "did": "did:plc:bpotnohnlgcj3fbmp7ugx4en",
+    "associations": 1467,
+    "distinct_urls": 705,
+    "avg_associations_per_url": 2.08
+  },
+  {
+    "did": "did:plc:r6exze6x3qjennl34jxhk3ny",
+    "associations": 38,
+    "distinct_urls": 19,
+    "avg_associations_per_url": 2.0
+  }
+]

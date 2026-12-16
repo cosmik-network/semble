@@ -47,14 +47,14 @@ export default function ProfileCard(props: Props) {
                 </Text>
                 {isBotAccount(props.profile) && <BotLabel />}
               </Group>
-              <Text fw={600} c={'gray'} lineClamp={1}>
+              <Text fw={600} c={'dimmed'} lineClamp={1}>
                 @{props.profile.handle}
               </Text>
             </Stack>
           </Group>
 
           {time && (
-            <Text c={'gray'} fz={'sm'}>
+            <Text c={'dimmed'} fz={'sm'}>
               {time}
             </Text>
           )}

@@ -23,7 +23,7 @@ export default function FeedItem(props: Props) {
 
   if (props.item.activityType === ActivityType.USER_ANNOTATED_URL) {
     const [first] = props.item.annotations;
-    // A single annotation keeps its source in its card, as anywhere else
+    // A bundle keeps its notes on the cards below; a single one shows its note here
     const isBundle = props.item.annotations.length > 1;
     return (
       <Stack gap={'xs'} align="stretch" h={'100%'}>
@@ -32,7 +32,7 @@ export default function FeedItem(props: Props) {
           activityType={ActivityType.USER_ANNOTATED_URL}
           createdAt={props.item.createdAt}
           annotatedSource={
-            isBundle && first
+            first
               ? {
                   url: first.url,
                   href: getSembleHref(first.url, { viaCardId: first.id }),

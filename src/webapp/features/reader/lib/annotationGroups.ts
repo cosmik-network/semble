@@ -23,7 +23,13 @@ export interface AnnotationGroup {
   isMine: boolean;
   /** Annotations across every passage */
   count: number;
+  /** Note-bearing cards across every passage — from each view's capped
+   * notes-first preview, so exact unless a passage has more notes than that */
+  noteCount: number;
 }
+
+const noteCountOf = (view: AnnotationView) =>
+  view.annotationCards.filter((card) => card.note).length;
 
 export interface GroupedAnnotations {
   /** Strokes on the article, in reading order */
@@ -67,6 +73,7 @@ export function groupAnnotations(
       same.passages.push(passage);
       same.isMine ||= !!myCardId;
       same.count += view.libraryCount;
+      same.noteCount += noteCountOf(view);
       same.id += `+${view.cid}`;
     } else {
       unanchored.set(quote, {
@@ -76,6 +83,7 @@ export function groupAnnotations(
         passages: [passage],
         isMine: !!myCardId,
         count: view.libraryCount,
+        noteCount: noteCountOf(view),
       });
     }
   }
@@ -90,6 +98,7 @@ export function groupAnnotations(
       last.passages.push(passage);
       last.isMine ||= !!passage.myCardId;
       last.count += passage.view.libraryCount;
+      last.noteCount += noteCountOf(passage.view);
       last.id += `+${passage.view.cid}`;
     } else {
       groups.push({
@@ -99,6 +108,7 @@ export function groupAnnotations(
         passages: [passage],
         isMine: !!passage.myCardId,
         count: passage.view.libraryCount,
+        noteCount: noteCountOf(passage.view),
       });
     }
   }

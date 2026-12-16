@@ -1,0 +1,65 @@
+/* Held back a moment, so a quick load never flashes it */
+.root {
+  display: grid;
+  justify-items: center;
+  gap: var(--mantine-spacing-md);
+  animation: appear 300ms ease-out 200ms backwards;
+
+  & > [aria-hidden] {
+    font-size: clamp(3.5rem, 2.5rem + 5vw, 5.5rem);
+  }
+}
+
+.label {
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  text-wrap: balance;
+}
+
+/* The avatar's place in RecapYear */
+.zero {
+  width: 0.64em;
+  height: 0.76em;
+  margin-inline: 0.04em 0.06em;
+  rotate: -6deg;
+  overflow: visible;
+}
+
+.track,
+.arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 10;
+}
+
+.track {
+  opacity: 0.18;
+}
+
+.arc {
+  stroke-dasharray: 28 72;
+  stroke-linecap: round;
+  animation: travel 1.1s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    stroke-dasharray: none;
+    animation: breathe 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes travel {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.3;
+  }
+}

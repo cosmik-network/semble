@@ -1,0 +1,62 @@
+[
+  {
+    "collection_id": "05093e22-957b-410b-a311-af4b71d2aa68",
+    "name": "AT Protocol apps",
+    "owner_did": "did:plc:i7vd7szhlklkky6zsw6kqshn",
+    "follower_count": 2
+  },
+  {
+    "collection_id": "57d8dea6-4d88-41df-bf05-10d3ae327439",
+    "name": "My own collection for testing",
+    "owner_did": "did:plc:rlknsba2qldjkicxsmni3vyn",
+    "follower_count": 2
+  },
+  {
+    "collection_id": "1ba7982b-2b5a-4178-8788-198d5d5f1c4c",
+    "name": "semble api info",
+    "owner_did": "did:plc:rlknsba2qldjkicxsmni3vyn",
+    "follower_count": 1
+  },
+  {
+    "collection_id": "1d6b696e-b4c4-4641-beae-b9da9a8b8a5c",
+    "name": "physics",
+    "owner_did": "did:plc:rnnz5odw3v5zab4zhmexkxi6",
+    "follower_count": 1
+  },
+  {
+    "collection_id": "8ad48917-3c01-4a67-82df-359a640ea44e",
+    "name": "vibe",
+    "owner_did": "did:plc:rnnz5odw3v5zab4zhmexkxi6",
+    "follower_count": 1
+  },
+  {
+    "collection_id": "9aed42e8-1d54-48a1-9b71-bb38aef4d45c",
+    "name": "Research tools",
+    "owner_did": "did:plc:i7vd7szhlklkky6zsw6kqshn",
+    "follower_count": 1
+  },
+  {
+    "collection_id": "b9f1906d-b513-45e6-ab46-2220240ff31a",
+    "name": "from lea",
+    "owner_did": "did:plc:rlknsba2qldjkicxsmni3vyn",
+    "follower_count": 1
+  },
+  {
+    "collection_id": "c40eb5cb-f708-44ac-b7a1-518b6ec04e5f",
+    "name": "New collection! with a really, really, really, really, really, really, really, really long title",
+    "owner_did": "did:plc:3sapfnszmvjc6wa4ml3ybkwb",
+    "follower_count": 1
+  },
+  {
+    "collection_id": "d302e01c-556a-436c-b3a7-10ead1c4bf9a",
+    "name": "Open Collection Test",
+    "owner_did": "did:plc:3sapfnszmvjc6wa4ml3ybkwb",
+    "follower_count": 1
+  },
+  {
+    "collection_id": "ff795372-270e-4925-b338-2fb670918c4f",
+    "name": "Open collabfest",
+    "owner_did": "did:plc:rtf3bjc3w2yn4syxtm4r7jt2",
+    "follower_count": 1
+  }
+]
