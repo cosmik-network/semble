@@ -224,8 +224,7 @@
 }
 
 .leadValue,
-.statValue,
-.rank {
+.statValue {
   display: block;
   color: light-dark(
     var(--mantine-color-tangerine-7),
@@ -236,8 +235,7 @@
 }
 
 .leadValue,
-.statValue,
-.rank {
+.statValue {
   font-weight: 700;
 }
 
@@ -307,25 +305,57 @@
   color: var(--mantine-color-white);
 }
 
-.rankRow {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-md);
-}
-
-.rank {
-  flex: none;
-  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
-  letter-spacing: -0.04em;
-}
-
-.rankCount {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-
 .activity::first-letter {
   text-transform: uppercase;
+}
+
+/* Top 20: the list's places as dots, theirs filled with its number */
+.honor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+}
+
+.places {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.place {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: light-dark(
+    var(--mantine-color-gray-3),
+    var(--mantine-color-dark-3)
+  );
+
+  &[data-self] {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    background: light-dark(
+      var(--mantine-color-tangerine-7),
+      var(--mantine-color-tangerine-4)
+    );
+    color: light-dark(var(--mantine-color-white), var(--mantine-color-dark-8));
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    /* A soft halo, so it lifts off the dots beside it */
+    box-shadow: 0 0 0 3px
+      light-dark(var(--mantine-color-tangerine-1), var(--mantine-color-dark-4));
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .cameLater {
