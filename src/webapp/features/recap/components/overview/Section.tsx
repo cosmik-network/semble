@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Badge, Stack, Text, Title } from '@mantine/core';
+import classes from './Overview.module.css';
 
 interface Props {
   badge: string;
@@ -13,11 +14,11 @@ export default function Section(props: Props) {
     <Stack component="section" gap="xl" align="center" w="100%">
       <Stack gap="xs" align="center" ta="center">
         <Badge variant="default">{props.badge}</Badge>
-        <Title order={2} maw={420} style={{ textWrap: 'balance' }}>
+        <Title order={2} className={classes.sectionTitle}>
           {props.title}
         </Title>
         {props.description && (
-          <Text fw={500} fz="lg" c="dimmed" maw={340}>
+          <Text fw={500} c="dimmed" className={classes.lede}>
             {props.description}
           </Text>
         )}

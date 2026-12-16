@@ -10,6 +10,7 @@ import FirstLinks from '../../components/overview/FirstLinks';
 import Hero from '../../components/overview/Hero';
 import Honors from '../../components/overview/Honors';
 import Ledger from '../../components/overview/Ledger';
+import overview from '../../components/overview/Overview.module.css';
 import People, { getPeopleLists } from '../../components/overview/People';
 import Section from '../../components/overview/Section';
 import Thread from '../../components/overview/Thread';
@@ -114,8 +115,10 @@ export default function RecapOverview(props: Props) {
           </Stack>
 
           <Stack component="footer" gap="xs" align="center" ta="center">
-            <Title order={2}>That was 2026</Title>
-            <Text fw={500} fz="lg" c="dimmed" maw={340}>
+            <Title order={2} className={overview.sectionTitle}>
+              That was 2026
+            </Title>
+            <Text fw={500} c="dimmed" className={overview.lede}>
               Watch it play out slide by slide, or see what everyone on Semble
               did together.
             </Text>

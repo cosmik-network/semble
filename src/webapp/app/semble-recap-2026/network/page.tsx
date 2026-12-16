@@ -10,7 +10,6 @@ import CollectionLists, {
   type CollectionList,
 } from '@/features/recap/components/network/CollectionLists';
 import LinkTypes from '@/features/recap/components/network/LinkTypes';
-import { LINK_TYPE_LABELS } from '@/features/recap/components/network/linkTypeLabels';
 import NetworkLedger from '@/features/recap/components/network/NetworkLedger';
 import PeopleLists, {
   loadPeopleLists,
@@ -59,24 +58,6 @@ function parseCollectionUrl(
 }
 
 const recap = networkRecap;
-
-/** The two biggest kinds of link, and their share of everything saved */
-function linkTypesNote() {
-  const [first, second] = [...networkTotals.urlCardsByUrlType]
-    .filter((row) => row.url_type !== '(none)')
-    .sort((a, b) => b.url_cards - a.url_cards);
-  const all = networkTotals.urlCardsByUrlType.reduce(
-    (sum, row) => sum + row.url_cards,
-    0,
-  );
-  if (!first || !second || all === 0) return 'Cards saved, by kind of link.';
-  const percent = Math.round(
-    ((first.url_cards + second.url_cards) / all) * 100,
-  );
-  return `${LINK_TYPE_LABELS[first.url_type] ?? first.url_type} and ${(
-    LINK_TYPE_LABELS[second.url_type] ?? second.url_type
-  ).toLowerCase()} made up ${percent}% of every card saved.`;
-}
 const totals = networkTotals;
 
 const activeLists: PeopleList[] = [
@@ -215,7 +196,6 @@ export default async function Page() {
     {
       badge: 'Links',
       title: 'What everyone saved',
-      description: linkTypesNote(),
       show: totals.urlCardsByUrlType.length > 0,
       content: <LinkTypes rows={totals.urlCardsByUrlType} />,
     },
@@ -248,8 +228,6 @@ export default async function Page() {
     {
       badge: 'Community',
       title: 'The people who shared the most',
-      description:
-        'Whose finds others picked up, and who built open collections.',
       show: community.length > 0,
       content: <PeopleLists lists={community} />,
     },
@@ -279,17 +257,13 @@ export default async function Page() {
                   <TbArrowRight size={14} aria-hidden />
                 </span>
               </Link>
-              <Title order={1} className={overview.heroTitle}>
+              <Title
+                order={1}
+                className={`${overview.heroTitle} ${overview.heroTitleLarge}`}
+              >
                 Everyone’s <RecapYear /> on Semble
               </Title>
-              <Text
-                fw={500}
-                fz="lg"
-                c="dimmed"
-                ta="center"
-                maw={380}
-                style={{ textWrap: 'balance' }}
-              >
+              <Text fw={500} c="dimmed" ta="center" className={overview.lede}>
                 {formatCount(totals.usersFirstLinked)} curators joined Semble,
                 and {formatCount(totals.distinctSavers)} curators saved{' '}
                 {formatCount(totals.cardsSaved)} cards.
@@ -312,8 +286,10 @@ export default async function Page() {
           </Stack>
 
           <Stack component="footer" gap="xs" align="center" ta="center">
-            <Title order={2}>That was 2026</Title>
-            <Text fw={500} fz="lg" c="dimmed" maw={340}>
+            <Title order={2} className={overview.sectionTitle}>
+              That was 2026
+            </Title>
+            <Text fw={500} c="dimmed" className={overview.lede}>
               Now see the part you played in it.
             </Text>
             <Group gap="xs" justify="center" mt="sm">

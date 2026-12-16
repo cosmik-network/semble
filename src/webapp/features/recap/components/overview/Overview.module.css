@@ -67,6 +67,26 @@
   overflow-wrap: anywhere;
 }
 
+.heroTitleLarge {
+  font-size: clamp(3rem, 1.9rem + 4.5vw, 5.25rem);
+  letter-spacing: -0.03em;
+}
+
+.sectionTitle {
+  max-width: 36rem;
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 30rem;
+  font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3rem);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
 .heroYear {
   font-size: min(9rem, 24svh, 27vw);
 }
@@ -543,8 +563,8 @@
   mask-image: linear-gradient(transparent, #000 24px, #000 60%, transparent);
 
   &[data-between] {
-    height: 9rem;
-    margin-block: var(--mantine-spacing-md);
+    height: 14rem;
+    margin-block: var(--mantine-spacing-xl);
     mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
   }
 
