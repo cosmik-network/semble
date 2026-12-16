@@ -352,6 +352,8 @@
   padding: 0;
   margin: 0;
   list-style: none;
+  /* A long title would otherwise widen the tray's grid past the screen */
+  min-width: 0;
 
   &[data-tiles] {
     gap: var(--mantine-spacing-xs);
