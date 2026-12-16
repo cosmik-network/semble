@@ -1,16 +1,19 @@
 import MyFeedContainer from '@/features/feeds/containers/myFeedContainer/MyFeedContainer';
 import HomeOnboardingBanner from '@/features/onboarding/components/homeOnboardingBanner/HomeOnboardingBanner';
-import { getSession } from '@/lib/auth/dal.server';
+import HomeRecapBanner from '@/features/recap/components/recapBanner/HomeRecapBanner';
+import NetworkRecapBanner from '@/features/recap/components/recapBanner/NetworkRecapBanner';
+import { getServerSession } from '@/lib/auth/dal.server';
 import { Box, Container } from '@mantine/core';
 import { Fragment, Suspense } from 'react';
 import styles from './home.module.css';
 
 export default async function Page() {
-  const user = await getSession();
+  // Unresolved sessions get neither, as the client may yet log them in
+  const session = await getServerSession();
 
   return (
     <Fragment>
-      {user && (
+      {session.status !== 'unresolved' && (
         <Suspense fallback={null}>
           {/* Aligned with the feed column inside MyFeedContainer (maw 600, centered) */}
           <Container px="xs" size="xl">
@@ -21,7 +24,17 @@ export default async function Page() {
               mb="lg"
               className={styles.bannerSlot}
             >
-              <HomeOnboardingBanner />
+              {session.status === 'authenticated' ? (
+                <>
+                  <HomeOnboardingBanner />
+                  {/* Its own boundary, so the setup banner never waits on the recap */}
+                  <Suspense fallback={null}>
+                    <HomeRecapBanner />
+                  </Suspense>
+                </>
+              ) : (
+                <NetworkRecapBanner placement="home-network" />
+              )}
             </Box>
           </Container>
         </Suspense>

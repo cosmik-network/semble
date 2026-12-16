@@ -1,0 +1,18 @@
+.root {
+  display: grid;
+  /* Orange is too faint on the tint */
+  --story-accent: var(--story-ink);
+  /* The description, in the tint's own hue */
+  --mantine-color-dimmed: light-dark(var(--text-light), var(--text-dark));
+  --max-size: clamp(3.75rem, 10vw, 7.5rem);
+
+  /* The longest name is wider than centered headlines usually get */
+  & [data-cover] h1 {
+    max-width: none;
+  }
+}
+
+.avatar {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  rotate: -3deg;
+}

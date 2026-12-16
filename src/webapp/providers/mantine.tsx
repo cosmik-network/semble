@@ -1,6 +1,7 @@
 'use client';
 
 import '@mantine/core/styles.layer.css';
+import '@mantine/charts/styles.layer.css';
 import '@mantine/notifications/styles.layer.css';
 import '@mantine/code-highlight/styles.layer.css';
 import '@mantine/lightbox/styles.layer.css';

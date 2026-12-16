@@ -14,6 +14,10 @@ import Stepper from '../stepper/Stepper';
 const REST_MARK_COLOR =
   'light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-3))';
 
+// Plain gray is under 3:1 on the sky
+export const SUBTITLE_COLOR =
+  'light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-4))';
+
 interface Props {
   isResuming: boolean;
   resume: ResumePoint;
@@ -46,7 +50,7 @@ export default function HomeOnboardingBannerCard(props: Props) {
             {props.isResuming ? 'Resume setup' : 'Set up your account'}
           </Text>
 
-          <Text fz={'sm'} fw={600} c={'gray'}>
+          <Text fz={'sm'} fw={600} c={SUBTITLE_COLOR}>
             {props.isResuming
               ? `Step ${props.resume.step} of ${TOTAL_STEPS} · ${props.resume.label}`
               : 'Five quick steps to get started'}

@@ -1,0 +1,56 @@
+.root {
+  padding: var(--mantine-spacing-md) var(--story-gutter)
+    max(var(--mantine-spacing-md), env(safe-area-inset-bottom));
+}
+
+.bar {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 4px;
+  border-radius: 999px;
+  /* Drawn in forced colors, where the outline below isn't */
+  border: 1px solid transparent;
+
+  /* Start stands on its own, in the place Next will have */
+  &:not([data-bare]) {
+    /* Solid, so the slide's colors don't show through */
+    --surface: light-dark(
+      var(--mantine-color-white),
+      var(--mantine-color-dark-6)
+    );
+    --surface-hover: light-dark(
+      var(--mantine-color-gray-1),
+      var(--mantine-color-dark-5)
+    );
+    /* Flat, and so is the button in it */
+    --surface-shadow: transparent;
+
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--surface-edge);
+  }
+}
+
+.button {
+  flex: none;
+
+  /* Pressed over and over, so these hold still */
+  .bar &:active {
+    transform: none;
+  }
+}
+
+.back {
+  width: 2.625rem;
+  padding: 0;
+  /* The bar is already its surface */
+  box-shadow: none;
+
+  &:not(:hover) {
+    background: transparent;
+  }
+}
+
+/* Start and Next are one button, so it keeps its width between them */
+.next {
+  min-width: 7rem;
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "month": "2026-01",
+    "cards_saved": 2896,
+    "collections_created": 408,
+    "connections_created": 0,
+    "follows_total": 0,
+    "people_followed": 0,
+    "collections_followed": 0,
+    "users_first_linked": 240
+  },
+  {
+    "month": "2026-02",
+    "cards_saved": 4293,
+    "collections_created": 454,
+    "connections_created": 0,
+    "follows_total": 116,
+    "people_followed": 59,
+    "collections_followed": 57,
+    "users_first_linked": 94
+  },
+  {
+    "month": "2026-03",
+    "cards_saved": 3984,
+    "collections_created": 400,
+    "connections_created": 232,
+    "follows_total": 501,
+    "people_followed": 174,
+    "collections_followed": 327,
+    "users_first_linked": 173
+  },
+  {
+    "month": "2026-04",
+    "cards_saved": 7476,
+    "collections_created": 709,
+    "connections_created": 1443,
+    "follows_total": 658,
+    "people_followed": 319,
+    "collections_followed": 339,
+    "users_first_linked": 327
+  },
+  {
+    "month": "2026-05",
+    "cards_saved": 5128,
+    "collections_created": 460,
+    "connections_created": 1707,
+    "follows_total": 621,
+    "people_followed": 444,
+    "collections_followed": 177,
+    "users_first_linked": 146
+  },
+  {
+    "month": "2026-06",
+    "cards_saved": 5010,
+    "collections_created": 388,
+    "connections_created": 2115,
+    "follows_total": 238,
+    "people_followed": 120,
+    "collections_followed": 118,
+    "users_first_linked": 194
+  },
+  {
+    "month": "2026-07",
+    "cards_saved": 6912,
+    "collections_created": 484,
+    "connections_created": 1431,
+    "follows_total": 491,
+    "people_followed": 265,
+    "collections_followed": 226,
+    "users_first_linked": 176
+  },
+  {
+    "month": "2026-08",
+    "cards_saved": 6449,
+    "collections_created": 473,
+    "connections_created": 1651,
+    "follows_total": 772,
+    "people_followed": 461,
+    "collections_followed": 311,
+    "users_first_linked": 177
+  },
+  {
+    "month": "2026-09",
+    "cards_saved": 10010,
+    "collections_created": 449,
+    "connections_created": 2718,
+    "follows_total": 913,
+    "people_followed": 569,
+    "collections_followed": 344,
+    "users_first_linked": 100
+  },
+  {
+    "month": "2026-10",
+    "cards_saved": 13077,
+    "collections_created": 505,
+    "connections_created": 1997,
+    "follows_total": 719,
+    "people_followed": 495,
+    "collections_followed": 224,
+    "users_first_linked": 111
+  },
+  {
+    "month": "2026-11",
+    "cards_saved": 28474,
+    "collections_created": 570,
+    "connections_created": 1876,
+    "follows_total": 606,
+    "people_followed": 353,
+    "collections_followed": 253,
+    "users_first_linked": 99
+  },
+  {
+    "month": "2026-12",
+    "cards_saved": 3920,
+    "collections_created": 246,
+    "connections_created": 534,
+    "follows_total": 403,
+    "people_followed": 312,
+    "collections_followed": 91,
+    "users_first_linked": 52
+  }
+]

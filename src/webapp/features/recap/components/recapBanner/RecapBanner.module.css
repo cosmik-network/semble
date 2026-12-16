@@ -1,0 +1,53 @@
+/* Same accent as RecapShell */
+.root,
+.pill {
+  --recap-accent: light-dark(
+    var(--mantine-color-green-9),
+    var(--mantine-color-green-4)
+  );
+}
+
+/* Data attributes outrank Mantine's own border */
+.root[data-with-border] {
+  border-color: light-dark(
+    var(--mantine-color-lime-2),
+    var(--mantine-color-teal-9)
+  );
+}
+
+.pill[data-variant] {
+  border-color: light-dark(
+    var(--mantine-color-lime-4),
+    var(--mantine-color-teal-6)
+  );
+}
+
+.pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  /* Not ::before, which Mantine uses for its loading overlay */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('../../../../assets/semble-bg.webp') left top / cover;
+    opacity: 0.5;
+
+    @mixin dark {
+      background-image: url('../../../../assets/semble-bg-dark.webp');
+    }
+  }
+}
+
+/* Above the glow */
+.pillLabel {
+  position: relative;
+}
+
+.year {
+  color: var(--recap-accent);
+  font-weight: 800;
+}

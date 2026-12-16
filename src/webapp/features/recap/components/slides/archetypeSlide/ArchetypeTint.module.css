@@ -1,0 +1,23 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    circle min(32rem, 80vw, 50svh),
+    light-dark(var(--tint-light), var(--tint-dark)),
+    transparent
+  );
+  animation: fade 600ms ease backwards;
+
+  /* Keeps the orange button visible on orange and yellow */
+  @mixin dark {
+    opacity: 0.5;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

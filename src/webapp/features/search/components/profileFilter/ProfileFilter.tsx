@@ -29,6 +29,7 @@ import { filterButtonProps } from '@/components/filterBar/FilterBar';
 export default function ProfileFilter(props: {
   value: string | null;
   onChange: (handle: string | null) => void;
+  position?: 'bottom-start' | 'bottom-end';
 }) {
   const [search, setSearch] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -69,7 +70,7 @@ export default function ProfileFilter(props: {
     <Combobox
       store={combobox}
       width={300}
-      position="bottom-end"
+      position={props.position ?? 'bottom-end'}
       radius="lg"
       shadow="sm"
       onOptionSubmit={(val) => {
