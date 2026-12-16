@@ -358,39 +358,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.cameLater {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 5.5rem;
-  padding-inline: var(--mantine-spacing-sm);
-}
-
-.cameLaterValue {
-  color: light-dark(
-    var(--mantine-color-tangerine-7),
-    var(--mantine-color-tangerine-4)
-  );
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.cameLaterLabel {
-  color: light-dark(
-    var(--mantine-color-tangerine-8),
-    var(--mantine-color-tangerine-3)
-  );
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 /* Rows of links and people */
 
 .rows {

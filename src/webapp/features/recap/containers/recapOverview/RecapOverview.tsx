@@ -19,7 +19,7 @@ import RecapShell from '../../components/recapShell/RecapShell';
 import shellClasses from '../../components/recapShell/RecapShell.module.css';
 import { getLedger } from '../../lib/ledger';
 import { getRecapStoryHref, NETWORK_RECAP_PATH } from '../../lib/recapLinks';
-import { getSubject } from '../../lib/recapText';
+import { formatCount, getSubject } from '../../lib/recapText';
 import type { RecapView } from '../../lib/recapView';
 import useHomeHref from '../../lib/useHomeHref';
 import useIsRecapOwner from '../../lib/useIsRecapOwner';
@@ -61,7 +61,9 @@ export default function RecapOverview(props: Props) {
     {
       badge: 'Found first',
       title: `Links ${subject.object} saved before anyone else`,
-      description: 'And how many people came to them later.',
+      description: props.recap.totals.linksFoundFirst
+        ? `${formatCount(props.recap.totals.linksFoundFirst)} in all. These drew the biggest crowds after ${subject.object}.`
+        : undefined,
       show: props.recap.firstLinks.length > 0,
       content: <FirstLinks {...part} />,
     },
