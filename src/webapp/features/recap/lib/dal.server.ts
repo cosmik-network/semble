@@ -1,7 +1,9 @@
 import { cache } from 'react';
 import { getApiBaseUrl } from '@/lib/apiBase';
 import { createSembleClient } from '@/services/client.apiClient';
+import type { GetCollectionPageResponse } from '@semble/types';
 import type { RecapResponse } from '../types';
+import { UnavailableError } from './hydrateTop';
 
 /**
  * Server-only fetch of the 2026 recap. The endpoint is public and
@@ -44,3 +46,10 @@ export const getRecapCollectionByAtUri = cache(
     });
   },
 );
+
+/** For hydrateTop: without a uri there's no page to link its card to. */
+export function requirePublished(collection: GetCollectionPageResponse) {
+  if (!collection.uri)
+    throw new UnavailableError('Collection is not published');
+  return collection;
+}

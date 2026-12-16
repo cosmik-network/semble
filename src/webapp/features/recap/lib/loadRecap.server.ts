@@ -3,8 +3,8 @@ import { cache } from 'react';
 import { ApiError } from '@/api-client/errors';
 import { getProfile } from '@/features/profile/lib/dal';
 import { buildRecap, type RecapRef } from './buildRecap';
-import { getRecap, getRecapCollection } from './dal.server';
-import { hydrateTop, UnavailableError } from './hydrateTop';
+import { getRecap, getRecapCollection, requirePublished } from './dal.server';
+import { hydrateTop } from './hydrateTop';
 import { getProfileOrSkip } from './profile';
 import { networkTotals } from './networkRecapData';
 import type { RecapCollection, RecapPerson, RecapView } from './recapView';
@@ -17,14 +17,11 @@ async function people(refs: RecapRef[]): Promise<RecapPerson[]> {
 }
 
 async function collections(refs: RecapRef[]): Promise<RecapCollection[]> {
-  const resolve = async (ref: RecapRef) => {
-    const collection = await getRecapCollection(ref.id);
-    // Without one there's no page to link its card to
-    if (!collection.uri)
-      throw new UnavailableError('Collection is not published');
-    return collection;
-  };
-  const rows = await hydrateTop(refs, resolve, TOP);
+  const rows = await hydrateTop(
+    refs,
+    async (ref) => requirePublished(await getRecapCollection(ref.id)),
+    TOP,
+  );
   return rows.map(({ row, item }) => ({ collection: item, count: row.count }));
 }
 

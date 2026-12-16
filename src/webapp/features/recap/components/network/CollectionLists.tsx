@@ -4,6 +4,7 @@ import type { GetCollectionPageResponse } from '@semble/types';
 import {
   getRecapCollection,
   getRecapCollectionByAtUri,
+  requirePublished,
 } from '../../lib/dal.server';
 import { hydrateTop } from '../../lib/hydrateTop';
 import { CollectionGrid } from '../overview/Collections';
@@ -38,10 +39,12 @@ export async function loadCollectionLists(
       items: (
         await hydrateTop(
           rows,
-          (row) =>
-            row.collectionId
-              ? getRecapCollection(row.collectionId)
-              : getRecapCollectionByAtUri(row.handle!, row.recordKey!),
+          async (row) =>
+            requirePublished(
+              await (row.collectionId
+                ? getRecapCollection(row.collectionId)
+                : getRecapCollectionByAtUri(row.handle!, row.recordKey!)),
+            ),
           ITEMS,
         )
       ).map(({ row, item }) => ({ collection: item, count: row.count })),
