@@ -4,6 +4,7 @@ import CollectionCollage from './CollectionCollage';
 import { CollageTile } from '../../lib/utils/collage';
 import { abbreviateNumber, truncateText } from '@/lib/utils/text';
 import { CollectionAccessType } from '@semble/types';
+import { isPicksOf2026Collection } from '@/features/collections/lib/picksOf2026';
 
 interface Props {
   collection: Collection;
@@ -12,6 +13,7 @@ interface Props {
 
 export default async function CollectionOpenGraph(props: Props) {
   const { collection, tiles } = props;
+  const isPicksOf2026 = isPicksOf2026Collection(collection.description);
 
   const metadata = (
     <div
@@ -46,14 +48,15 @@ export default async function CollectionOpenGraph(props: Props) {
           style={{
             fontSize: 28,
             lineHeight: 1.2,
-            color:
-              collection.accessType === CollectionAccessType.OPEN
+            color: isPicksOf2026
+              ? '#7950f2' // violet-6
+              : collection.accessType === CollectionAccessType.OPEN
                 ? '#40c057'
                 : '#e803ff',
             margin: 0,
           }}
         >
-          Collection
+          {isPicksOf2026 ? 'Collection · Picks of 2026' : 'Collection'}
         </p>
       </div>
 
@@ -206,6 +209,7 @@ export default async function CollectionOpenGraph(props: Props) {
   );
 
   return await OpenGraphCard({
+    tone: isPicksOf2026 ? 'violet' : undefined,
     children:
       tiles.length > 0 ? (
         <div
