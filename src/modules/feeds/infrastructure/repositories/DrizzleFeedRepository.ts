@@ -5,10 +5,12 @@ import {
   count,
   sql,
   and,
+  or,
   gte,
   inArray,
   notInArray,
 } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import {
   IFeedRepository,
@@ -29,11 +31,74 @@ import { CuratorId } from '../../../cards/domain/value-objects/CuratorId';
 import { CardId } from '../../../cards/domain/value-objects/CardId';
 import { ActivityTypeEnum } from '../../domain/value-objects/ActivityType';
 import { UrlType } from '../../../cards/domain/value-objects/UrlType';
-import { ActivitySource } from '@semble/types';
+import {
+  ActivitySource,
+  TagMatch,
+  normalizeTag,
+  sqlTagBoundaryPattern,
+} from '@semble/types';
 import { KNOWN_BOT_DIDS } from '../../../../shared/constants/knownBots';
 
 export class DrizzleFeedRepository implements IFeedRepository {
   constructor(private db: PostgresJsDatabase) {}
+
+  /**
+   * Tag filter: match #tag occurrences in the text most relevant to each
+   * activity type — the collected annotation card's note or the actor's NOTE
+   * on the URL card, the descriptions of the collections in this activity,
+   * the connection note, or any batched annotation note. Correlated EXISTS
+   * over keyed lookups (cards PK, idx_cards_parent_type, collections PK,
+   * connections PK); the regex itself can't be indexed, by design — notes and
+   * descriptions are editable post-activity, so matching live text beats a
+   * denormalized (and staleable) tags column.
+   */
+  private buildTagFilter(
+    tags: string[] | undefined,
+    tagMatch: TagMatch | undefined,
+  ): SQL | undefined {
+    const patterns = (tags ?? [])
+      .map((tag) => normalizeTag(tag))
+      .filter((tag) => tag.length > 0)
+      .map((tag) => sqlTagBoundaryPattern(tag));
+    if (patterns.length === 0) return undefined;
+
+    const perTag = (pattern: string): SQL => sql`(
+      (${feedActivities.type} = 'CARD_COLLECTED' AND EXISTS (
+        SELECT 1 FROM cards c
+        WHERE (
+          c.id = ${feedActivities.cardId}::uuid
+          AND c.type = 'ANNOTATION'
+          AND (c.content_data ->> 'note') ~* ${pattern}
+        ) OR (
+          c.parent_card_id = ${feedActivities.cardId}::uuid
+          AND c.type = 'NOTE'
+          AND c.author_id = ${feedActivities.actorId}
+          AND (c.content_data ->> 'text') ~* ${pattern}
+        )
+      ))
+      OR (${feedActivities.type} = 'CARD_COLLECTED' AND EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements_text(${feedActivities.metadata} -> 'collectionIds') AS m
+        JOIN collections col ON col.id = m.value::uuid
+        WHERE col.description ~* ${pattern}
+      ))
+      OR (${feedActivities.type} = 'CONNECTION_CREATED' AND EXISTS (
+        SELECT 1 FROM connections cn
+        WHERE cn.id = ${feedActivities.connectionId}::uuid
+          AND cn.note ~* ${pattern}
+      ))
+      OR (${feedActivities.type} = 'USER_ANNOTATED_URL' AND EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements_text(${feedActivities.metadata} -> 'annotationIds') AS m
+        JOIN cards c ON c.id = m.value::uuid
+        WHERE (c.content_data ->> 'note') ~* ${pattern}
+      ))
+    )`;
+
+    return tagMatch === 'ALL'
+      ? and(...patterns.map(perTag))
+      : or(...patterns.map(perTag));
+  }
 
   async addActivity(activity: FeedActivity): Promise<Result<void>> {
     try {
@@ -111,6 +176,10 @@ export class DrizzleFeedRepository implements IFeedRepository {
       // Filter by actor DIDs if provided (empty array = no filter)
       if (options.actorIds && options.actorIds.length > 0) {
         whereConditions.push(inArray(feedActivities.actorId, options.actorIds));
+      }
+      const tagFilter = this.buildTagFilter(options.tags, options.tagMatch);
+      if (tagFilter) {
+        whereConditions.push(tagFilter);
       }
 
       // Fetch limit + 1 rows to determine hasMore without an expensive COUNT(*)
@@ -265,6 +334,12 @@ export class DrizzleFeedRepository implements IFeedRepository {
         whereConditions.push(
           notInArray(feedActivities.actorId, KNOWN_BOT_DIDS),
         );
+      }
+
+      // Filter by #tags in activity text if provided
+      const tagFilter = this.buildTagFilter(options.tags, options.tagMatch);
+      if (tagFilter) {
+        whereConditions.push(tagFilter);
       }
 
       // Create the JSON array condition using jsonb_array_elements_text
@@ -605,6 +680,12 @@ export class DrizzleFeedRepository implements IFeedRepository {
         whereConditions.push(
           notInArray(feedActivities.actorId, KNOWN_BOT_DIDS),
         );
+      }
+
+      // Filter by #tags in activity text if provided
+      const tagFilter = this.buildTagFilter(options.tags, options.tagMatch);
+      if (tagFilter) {
+        whereConditions.push(tagFilter);
       }
 
       // Cursor-based pagination

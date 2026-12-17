@@ -55,11 +55,35 @@
   }
 }
 
-/* Last, so these beat the dark values above */
+/* After the defaults, so it beats their dark values in light mode too */
+.glow[data-tone='violet'] {
+  --line: var(--mantine-color-violet-4);
+  --wash: var(--mantine-color-violet-3);
+
+  @mixin dark {
+    --line: var(--mantine-color-violet-5);
+    --wash: var(--mantine-color-violet-9);
+  }
+}
+
+/* Last, so these beat the dark values above. On dark the line reads harder
+   than in light mode, so it is softened there. */
+.glow[data-variant='card'] {
+  @mixin dark {
+    --line-opacity: 0.45;
+    --line-blur: 1px;
+  }
+}
+
 .glow[data-variant='pill'] {
   --line-inset: 8px;
   --line-fade: 20%;
   --line-opacity: 1;
+
+  @mixin dark {
+    --line-opacity: 0.6;
+    --line-blur: 1px;
+  }
 }
 
 .glow[data-variant='page'] {

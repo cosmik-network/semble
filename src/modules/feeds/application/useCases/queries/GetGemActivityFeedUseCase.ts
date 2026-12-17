@@ -22,6 +22,7 @@ import {
   GetGlobalFeedResponse,
   FeedItem,
   ActivitySource,
+  TagMatch,
   CardCollectedFeedItem,
 } from '@semble/types';
 import { CollectionAccessType } from '../../../../cards/domain/Collection';
@@ -38,6 +39,8 @@ export interface GetGemActivityFeedQuery {
   source?: ActivitySource; // Filter by activity source
   activityTypes?: string[]; // Filter by activity types
   includeKnownBots?: boolean; // Include known bots in feed (default: false)
+  tags?: string[]; // Filter by #tags in activity text (notes, collection descriptions)
+  tagMatch?: TagMatch; // How multiple tags combine (default: ANY)
 }
 
 // Use the shared API type directly
@@ -157,6 +160,8 @@ export class GetGemActivityFeedUseCase implements UseCase<
         source: query.source,
         activityTypes,
         includeKnownBots: query.includeKnownBots,
+        tags: query.tags,
+        tagMatch: query.tagMatch,
       });
 
       if (feedResult.isErr()) {

@@ -10,6 +10,7 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   initialName?: string;
+  initialDescription?: string;
   initialAccessType?: CollectionAccessType;
   onCreate?: (collection: Collection) => void;
   // Fires with the server's id, without waiting for the collection lists
@@ -39,6 +40,7 @@ export default function CreateCollectionDrawer(props: Props) {
         <CreateCollectionForm
           onClose={props.onClose}
           initialName={props.initialName}
+          initialDescription={props.initialDescription}
           initialAccessType={props.initialAccessType}
           onCreate={props.onCreate}
           onCreatedId={props.onCreatedId}

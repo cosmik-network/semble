@@ -37,6 +37,7 @@ export default function FeedSettingsContainer() {
     settings.feedView === 'global' &&
     settings.feedActivityType === null &&
     settings.feedUrlType === null &&
+    settings.feedTag === null &&
     settings.includeKnownBots === false;
 
   const handleReset = () => {
@@ -45,6 +46,7 @@ export default function FeedSettingsContainer() {
       feedView: 'global',
       feedActivityType: null,
       feedUrlType: null,
+      feedTag: null,
       includeKnownBots: false,
     });
   };

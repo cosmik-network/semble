@@ -23,12 +23,18 @@ import MarginLogo from '@/components/MarginLogo';
 import CollectionActionsSkeleton from '../collectionActions/Skeleton.CollectionActions';
 import CollectionStatsSkeleton from '../collectionStats/Skeleton.CollectionStats';
 import { getRelativeTime } from '@/lib/utils/time';
-import { LinkAvatar } from '@/components/link/MantineLink';
+import { LinkAnchor, LinkAvatar } from '@/components/link/MantineLink';
 import { isBotAccount } from '@/features/platforms/bluesky/lib/utils/account';
 import BotLabel from '@/features/profile/components/botLabel/BotLabel';
 import classes from './CollectionHeader.module.css';
 import CollectionVisitTracker from './CollectionVisitTracker';
 import { trackCollectionAction } from '../../lib/analytics';
+import {
+  isPicksOf2026Collection,
+  PICKS_OF_2026_PATH,
+} from '../../lib/picksOf2026';
+import PicksOf2026CreateButton from '../picksOf2026CreateButton/PicksOf2026CreateButton';
+import { useAuth } from '@/hooks/useAuth';
 
 interface Props {
   rkey: string;
@@ -41,8 +47,17 @@ export default function CollectionHeader(props: Props) {
     handle: props.handle,
   });
 
+  const { user } = useAuth();
+
   const collection = data.pages[0];
   const accessType = collection.accessType;
+  const isPicksOf2026 = isPicksOf2026Collection(collection.description);
+  const isAuthor = user?.id === collection.author.id;
+  const tone = isPicksOf2026
+    ? 'violet'
+    : accessType === CollectionAccessType.OPEN
+      ? 'green'
+      : 'grape';
   const marginUrl = getMarginUrl(collection?.uri, collection?.author.handle);
   const trackViewAuthor = () =>
     trackCollectionAction(props.rkey, 'view_author');
@@ -56,10 +71,7 @@ export default function CollectionHeader(props: Props) {
         style={{
           width: '100%',
           height: '40px',
-          background:
-            accessType === CollectionAccessType.OPEN
-              ? 'linear-gradient(to top, var(--mantine-color-body), color-mix(in srgb, var(--mantine-color-green-9) 30%, transparent))'
-              : 'linear-gradient(to top, var(--mantine-color-body), color-mix(in srgb, var(--mantine-color-grape-9) 30%, transparent))',
+          background: `linear-gradient(to top, var(--mantine-color-body), color-mix(in srgb, var(--mantine-color-${tone}-9) 30%, transparent))`,
           pointerEvents: 'none',
         }}
       />
@@ -69,10 +81,7 @@ export default function CollectionHeader(props: Props) {
         style={{
           width: '100%',
           height: '40px',
-          background:
-            accessType === CollectionAccessType.OPEN
-              ? 'linear-gradient(to top, var(--mantine-color-body), color-mix(in srgb, var(--mantine-color-green-1) 40%, transparent))'
-              : 'linear-gradient(to top, var(--mantine-color-body), color-mix(in srgb, var(--mantine-color-grape-1) 40%, transparent))',
+          background: `linear-gradient(to top, var(--mantine-color-body), color-mix(in srgb, var(--mantine-color-${tone}-1) 40%, transparent))`,
           pointerEvents: 'none',
         }}
       />
@@ -81,15 +90,16 @@ export default function CollectionHeader(props: Props) {
           <Group justify="space-between" align="flex-start" gap={'xs'}>
             <Stack gap={0}>
               <Group gap={'xs'}>
-                <Text
-                  fw={700}
-                  c={
-                    collection.accessType === CollectionAccessType.OPEN
-                      ? 'green'
-                      : 'grape'
-                  }
-                >
+                <Text fw={700} c={tone}>
                   Collection
+                  {isPicksOf2026 && (
+                    <>
+                      {' · '}
+                      <LinkAnchor href={PICKS_OF_2026_PATH} inherit c="inherit">
+                        Picks of 2026
+                      </LinkAnchor>
+                    </>
+                  )}
                 </Text>
 
                 {accessType === CollectionAccessType.OPEN && (
@@ -169,7 +179,14 @@ export default function CollectionHeader(props: Props) {
                 />
               </Suspense>
 
-              <Box className={classes.actions}>
+              <Group gap="xs" justify="flex-end" className={classes.actions}>
+                {isPicksOf2026 && !isAuthor && (
+                  <PicksOf2026CreateButton
+                    label="Make yours"
+                    variant="light"
+                    radius="xl"
+                  />
+                )}
                 <Suspense fallback={<CollectionActionsSkeleton />}>
                   <CollectionActions
                     collection={{
@@ -178,7 +195,7 @@ export default function CollectionHeader(props: Props) {
                     }}
                   />
                 </Suspense>
-              </Box>
+              </Group>
             </Group>
           </Stack>
         </Stack>

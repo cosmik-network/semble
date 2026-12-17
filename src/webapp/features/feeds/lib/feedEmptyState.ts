@@ -74,12 +74,13 @@ export function feedEmptyState(params: {
 export function hasFeedFilters(
   settings: Pick<
     UserSettings,
-    'feedUrlType' | 'feedSource' | 'feedActivityType'
+    'feedUrlType' | 'feedSource' | 'feedActivityType' | 'feedTag'
   >,
 ): boolean {
   return (
     settings.feedUrlType !== null ||
     settings.feedSource !== null ||
-    settings.feedActivityType !== null
+    settings.feedActivityType !== null ||
+    settings.feedTag !== null
   );
 }

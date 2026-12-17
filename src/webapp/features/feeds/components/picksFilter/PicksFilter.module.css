@@ -1,0 +1,46 @@
+.pill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  flex-shrink: 0;
+
+  /* Not ::before, which Mantine uses for its loading overlay */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('../../../../assets/semble-bg.webp') left top / cover;
+    opacity: 0.5;
+    /* Keeps the image's light and shade, takes violet's hue */
+    background-color: light-dark(
+      var(--mantine-color-violet-4),
+      var(--mantine-color-violet-7)
+    );
+    background-blend-mode: luminosity;
+
+    @mixin dark {
+      background-image: url('../../../../assets/semble-bg-dark.webp');
+    }
+  }
+}
+
+/* Data attributes outrank Mantine's own border */
+.pill[data-variant] {
+  border-color: light-dark(
+    var(--mantine-color-violet-3),
+    var(--mantine-color-violet-8)
+  );
+}
+
+.pill[data-variant][aria-pressed='true'] {
+  border-color: light-dark(
+    var(--mantine-color-violet-6),
+    var(--mantine-color-violet-4)
+  );
+}
+
+/* Above the glow */
+.pill [data-position='right'] {
+  position: relative;
+}
