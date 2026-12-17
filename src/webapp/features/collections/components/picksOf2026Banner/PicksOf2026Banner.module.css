@@ -18,6 +18,12 @@
 
     @mixin dark {
       background-image: url('../../../../assets/semble-bg-dark.webp');
+      /* Its lightness spans only 2-37 of 255, too little for the tint to
+         show: lifted, blurred to hide the banding, desaturated to calm the
+         tint, and spilled past the edges so the blur does not fade them */
+      inset: -12px;
+      opacity: 0.55;
+      filter: brightness(3.5) blur(4px) saturate(0.65);
     }
   }
 }

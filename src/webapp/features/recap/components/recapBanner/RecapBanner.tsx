@@ -6,7 +6,6 @@ import { notifications } from '@mantine/notifications';
 import { IoMdClose } from 'react-icons/io';
 import { LinkAnchor } from '@/components/link/MantineLink';
 import { SUBTITLE_COLOR } from '@/features/onboarding/components/homeOnboardingBanner/HomeOnboardingBannerCard';
-import OnboardingBackground from '@/features/onboarding/components/onboardingBackground/OnboardingBackground';
 import {
   getRecapDismissedCookie,
   type RecapPromoPlacement,
@@ -74,7 +73,6 @@ export default function RecapBanner(props: Props) {
       pos="relative"
       className={classes.root}
     >
-      <OnboardingBackground variant="recapBanner" />
       <RecapGlow />
 
       <Group

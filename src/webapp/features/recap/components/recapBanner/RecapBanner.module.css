@@ -24,6 +24,10 @@
 
 .pill {
   position: relative;
+}
+
+.root,
+.pill {
   overflow: hidden;
   isolation: isolate;
 
@@ -34,10 +38,22 @@
     inset: 0;
     z-index: -1;
     background: url('../../../../assets/semble-bg.webp') left top / cover;
-    opacity: 0.5;
+    opacity: 0.35;
+    /* Keeps the image's light and shade, takes the glow's hue */
+    background-color: light-dark(
+      var(--mantine-color-lime-4),
+      var(--mantine-color-teal-7)
+    );
+    background-blend-mode: luminosity;
 
     @mixin dark {
       background-image: url('../../../../assets/semble-bg-dark.webp');
+      /* Its lightness spans only 2-37 of 255, too little for the tint to
+         show: lifted, blurred to hide the banding, desaturated to calm the
+         tint, and spilled past the edges so the blur does not fade them */
+      inset: -12px;
+      opacity: 0.55;
+      filter: brightness(3.5) blur(4px) saturate(0.65);
     }
   }
 }

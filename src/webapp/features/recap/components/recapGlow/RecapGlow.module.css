@@ -72,6 +72,7 @@
   @mixin dark {
     --line-opacity: 0.45;
     --line-blur: 1px;
+    --wash-opacity: 0.25;
   }
 }
 
