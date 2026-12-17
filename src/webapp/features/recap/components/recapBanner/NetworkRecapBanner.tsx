@@ -8,10 +8,12 @@ interface Props {
 }
 
 export default async function NetworkRecapBanner(props: Props) {
-  if (!isRecapPromoLive() || (await isRecapPromoDismissed(props.placement)))
+  const dismissible = props.placement !== 'explore';
+  if (
+    !isRecapPromoLive() ||
+    (dismissible && (await isRecapPromoDismissed(props.placement)))
+  )
     return null;
-
-  const isFeature = props.placement === 'explore';
 
   return (
     <RecapBanner
@@ -20,15 +22,11 @@ export default async function NetworkRecapBanner(props: Props) {
           Semble in <RecapYear />
         </>
       }
-      description={
-        isFeature
-          ? 'A year of curating together: the people, collections and links that shaped Semble.'
-          : 'The people, collections and links of the year'
-      }
+      description="The people, collections and links of the year"
       href={NETWORK_RECAP_PATH}
       cta="See the network recap"
       placement={props.placement}
-      layout={isFeature ? 'feature' : 'compact'}
+      dismissible={dismissible}
     />
   );
 }
