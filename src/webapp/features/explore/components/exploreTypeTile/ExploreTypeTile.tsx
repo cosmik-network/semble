@@ -20,7 +20,7 @@ export default function ExploreTypeTile(props: Props) {
   );
 
   // Same lime `variant="light"` treatment the url-type filters use
-  // (CardFilters / FeedFilters / FeedControls), applied to the whole tile.
+  // (CardFilters / FeedControls), applied to the whole tile.
   return (
     <Card
       component="button"

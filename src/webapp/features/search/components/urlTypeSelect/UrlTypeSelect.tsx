@@ -51,7 +51,7 @@ export default function UrlTypeSelect(props: Props) {
           {...props.buttonProps}
           onClick={() => setOpened((o) => !o)}
         >
-          {props.value ? upperFirst(props.value) : 'All Cards'}
+          {props.value ? upperFirst(props.value) : 'All types'}
         </Button>
       </Popover.Target>
 
@@ -64,7 +64,7 @@ export default function UrlTypeSelect(props: Props) {
             leftSection={<FaAsterisk />}
             onClick={() => select(null)}
           >
-            All Cards
+            All types
           </Button>
 
           {Object.values(UrlType).map((type) => {

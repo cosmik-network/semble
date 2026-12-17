@@ -45,8 +45,7 @@ export function feedEmptyState(params: {
   switch (params.view) {
     case 'following':
       return {
-        message:
-          "The people and collections you follow haven't saved anything yet",
+        message: 'Nothing yet from the people and collections you follow',
         icon: 'following',
         action: FIND_PEOPLE,
       };

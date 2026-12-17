@@ -21,6 +21,7 @@ import {
   activityTypeOptions,
   feedOptions,
   FeedView,
+  MARGIN_UNAVAILABLE_REASON,
   sourceOptions,
 } from '@/features/feeds/lib/feedOptions';
 import {
@@ -129,6 +130,7 @@ export default function FeedControls() {
           label="Activity"
           active={settings.feedActivityType !== null}
           disabled={isMarginSource}
+          disabledReason={MARGIN_UNAVAILABLE_REASON}
           value={settings.feedActivityType}
           options={ACTIVITY_OPTIONS}
           onChange={handleActivityTypeClick}

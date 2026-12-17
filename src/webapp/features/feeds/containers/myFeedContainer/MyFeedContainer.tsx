@@ -135,7 +135,7 @@ function GuestBskyHandleBar(props: { handle: string; onChange: () => void }) {
               variant="inverse"
               rightSection={<BiRightArrowAlt size={22} />}
             >
-              Log in to keep these
+              Log in to use your account
             </LinkButton>
             <Button
               variant="default"
@@ -143,7 +143,7 @@ function GuestBskyHandleBar(props: { handle: string; onChange: () => void }) {
               radius="xl"
               onClick={props.onChange}
             >
-              Change
+              Change handle
             </Button>
           </Group>
         </Stack>
