@@ -1,3 +1,7 @@
+---
+icon: linktree
+---
+
 # Semble page
 
 Clicking on a card will take you to the Semble page: a page aggregating all of the activity around the link in that card, such as collections it's featured in, and comments about the link. So each link shared on the network will have a corresponding Semble page, which you can also find at `https://semble.so/url?id=/<link-url>`\[1]. So for example, [`https://semble.so/url?id=https://cosmik.network`](https://semble.so/url?id=https://cosmik.network) will aggregate the activity around [`https://cosmik.network/`](https://cosmik.network/).&#x20;

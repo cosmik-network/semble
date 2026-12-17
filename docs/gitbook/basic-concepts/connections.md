@@ -1,3 +1,7 @@
+---
+icon: circle-nodes
+---
+
 # Connections
 
 Connections in Semble link two pieces of content with a typed semantic relationship. Each connection has a **source** (A), a **target** (B), an optional **relation type** that describes how they relate, and an optional **note** for additional context.

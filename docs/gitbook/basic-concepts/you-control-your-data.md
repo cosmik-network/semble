@@ -1,3 +1,7 @@
+---
+icon: database
+---
+
 # You control your data
 
 Semble runs on the [**AT Protocol**](https://atproto.com/) (ATProto), the same decentralized infrastructure powering Bluesky. ATProto separates apps from data: you use Semble's interface while your data remains independently yours. Think of it like email — switch clients anytime without losing your messages.

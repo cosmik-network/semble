@@ -1,3 +1,7 @@
+---
+icon: highlighter-line
+---
+
 # Annotations
 
 An annotation is a passage of text you highlight on a web page, with an optional note. It lets you save, discuss and connect a specific part of a page as well as the whole link.

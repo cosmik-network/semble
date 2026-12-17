@@ -1,3 +1,7 @@
+---
+icon: draw-square
+---
+
 # Canvas mode
 
 Canvas mode lets you lay out links and [annotations](annotations.md) on a board and see how the things you save fit together.
