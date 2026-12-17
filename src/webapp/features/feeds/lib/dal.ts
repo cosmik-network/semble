@@ -63,6 +63,8 @@ export const getFollowingFeed = cache(async (params?: PageParams) => {
     source: params?.source,
     activityTypes: params?.activityTypes,
     includeKnownBots: params?.includeKnownBots,
+    tags: params?.tags,
+    tagMatch: params?.tagMatch,
   });
 
   return response;
@@ -85,6 +87,8 @@ export const getBskyFollowingFeed = cache(
       source: params?.source,
       activityTypes: params?.activityTypes,
       includeKnownBots: params?.includeKnownBots,
+      tags: params?.tags,
+      tagMatch: params?.tagMatch,
     });
 
     return response;

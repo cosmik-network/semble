@@ -10,6 +10,11 @@ import {
   FilterSelect,
   filterButtonProps,
 } from '@/components/filterBar/FilterBar';
+import PicksFilter from '@/features/feeds/components/picksFilter/PicksFilter';
+import {
+  isPicksOf2026Tag,
+  PICKS_OF_2026_TAG,
+} from '@/features/collections/lib/picksOf2026';
 import UrlTypeSelect from '@/features/search/components/urlTypeSelect/UrlTypeSelect';
 import { useSettings } from '@/providers/settings';
 import {
@@ -69,11 +74,18 @@ export default function FeedControls() {
     updateSetting('feedActivityType', activityType);
   };
 
+  const handlePicksChange = (active: boolean) => {
+    const tag = active ? PICKS_OF_2026_TAG : null;
+    trackFilter('tag', settings.feedTag, tag);
+    updateSetting('feedTag', tag);
+  };
+
   const hasActiveFilters =
     settings.feedSource !== null ||
     settings.feedView !== 'global' ||
     settings.feedUrlType !== null ||
-    settings.feedActivityType !== null;
+    settings.feedActivityType !== null ||
+    settings.feedTag !== null;
 
   const handleClear = () => {
     trackHomeFeedFiltersCleared(feedState, 'menu');
@@ -82,6 +94,7 @@ export default function FeedControls() {
       feedView: 'global',
       feedUrlType: null,
       feedActivityType: null,
+      feedTag: null,
     });
   };
 
@@ -90,6 +103,12 @@ export default function FeedControls() {
   return (
     <Group gap={'xs'} justify="space-between" wrap="nowrap">
       <FilterBar hasFilters={hasActiveFilters} onClearFilters={handleClear}>
+        <PicksFilter
+          active={
+            settings.feedTag !== null && isPicksOf2026Tag(settings.feedTag)
+          }
+          onChange={handlePicksChange}
+        />
         <FilterSelect
           label="Feed"
           active={settings.feedView !== 'global'}

@@ -73,6 +73,7 @@ describe('feedSettingsFor', () => {
       feedUrlType: null,
       feedSource: null,
       feedActivityType: null,
+      feedTag: null,
     });
   });
 
@@ -89,6 +90,7 @@ describe('feedSettingsFor', () => {
       feedUrlType: UrlType.VIDEO,
       feedSource: null,
       feedActivityType: null,
+      feedTag: null,
     });
   });
 });

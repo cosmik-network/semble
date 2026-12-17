@@ -28,6 +28,7 @@ interface FeedFilters {
   urlType?: UrlType;
   source?: ActivitySource;
   activityTypes?: ActivityType[];
+  tags?: string[];
   includeKnownBots: boolean;
 }
 
@@ -168,6 +169,7 @@ export default function MyFeedContainer() {
     activityTypes: settings.feedActivityType
       ? [settings.feedActivityType]
       : undefined,
+    tags: settings.feedTag ? [settings.feedTag] : undefined,
     includeKnownBots: settings.includeKnownBots,
   };
 
@@ -182,6 +184,7 @@ export default function MyFeedContainer() {
         feedUrlType: null,
         feedSource: null,
         feedActivityType: null,
+        feedTag: null,
       });
     },
   };

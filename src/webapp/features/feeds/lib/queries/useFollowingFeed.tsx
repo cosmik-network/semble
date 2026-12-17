@@ -10,6 +10,7 @@ interface Props {
   source?: ActivitySource;
   activityTypes?: ActivityType[];
   includeKnownBots?: boolean;
+  tags?: string[];
   enabled?: boolean;
 }
 
@@ -24,6 +25,7 @@ export default function useFollowingFeed(props?: Props) {
       props?.source,
       props?.activityTypes,
       props?.includeKnownBots,
+      props?.tags,
     ),
     staleTime: 10000,
     initialPageParam: 1,
@@ -37,6 +39,7 @@ export default function useFollowingFeed(props?: Props) {
           source: props?.source,
           activityTypes: props?.activityTypes,
           includeKnownBots: props?.includeKnownBots,
+          tags: props?.tags,
         }),
       );
     },

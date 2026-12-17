@@ -90,6 +90,7 @@ describe('hasFeedFilters', () => {
     feedUrlType: null,
     feedSource: null,
     feedActivityType: null,
+    feedTag: null,
   };
 
   it('should report no filters when all three are unset', () => {
@@ -109,5 +110,6 @@ describe('hasFeedFilters', () => {
         feedActivityType: ActivityType.CARD_COLLECTED,
       }),
     ).toBe(true);
+    expect(hasFeedFilters({ ...none, feedTag: 'PicksOf2026' })).toBe(true);
   });
 });
