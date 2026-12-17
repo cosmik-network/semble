@@ -1,0 +1,123 @@
+/*
+ * Mobile-first: the reader page with the annotation card tucked under its
+ * bottom edge. From 46em, like the knowledge trail, the card sits beside the
+ * page and overlaps its right edge, as if pulled out of it.
+ */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.page {
+  width: 100%;
+  background: var(--mantine-color-body);
+}
+
+.cardSlot {
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 1.5rem);
+  max-width: 340px;
+  margin-top: -2rem;
+  transform: rotate(1.5deg);
+}
+
+.card {
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Stand-ins for the rest of the page's text, one per 1.6 line-height line */
+.placeholder {
+  height: 8px;
+  margin: 9px 0;
+  border-radius: 999px;
+  background: light-dark(
+    var(--mantine-color-gray-2),
+    var(--mantine-color-dark-4)
+  );
+}
+
+/* The reader's low yellow marker stroke over the bottom of each line. Sliced,
+   not cloned, so a growing background-size sweeps one line after the next. */
+.stroke {
+  --stroke: light-dark(#ffe066, rgb(255 224 102 / 0.35));
+  background-image: linear-gradient(var(--stroke), var(--stroke));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 16%;
+}
+
+/* AnnotationPassage's pale wash behind each wrapped line */
+.wash {
+  background: light-dark(
+    var(--mantine-color-yellow-0),
+    rgb(255 224 102 / 0.12)
+  );
+  padding: 1px 3px;
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+@media (min-width: 46em) {
+  .stage {
+    flex-direction: row;
+    align-items: center;
+    max-width: 820px;
+  }
+
+  .page {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Keeps the text clear of the card overlapping the page's right edge */
+  .pageBody {
+    padding-right: 4rem;
+  }
+
+  .cardSlot {
+    flex-shrink: 0;
+    width: 320px;
+    margin-top: 0;
+    margin-left: -4rem;
+    transform: rotate(2deg);
+  }
+}
+
+/* ---- Reveal ----
+   Your stroke sweeps in like the reader's freshly saved one, then the card it
+   becomes settles into place. */
+.stage[data-animate='true'] .stroke {
+  background-size: 0% 16%;
+  transition: background-size 700ms cubic-bezier(0.23, 1, 0.32, 1) 150ms;
+}
+
+.stage[data-animate='true'] .cardSlot {
+  opacity: 0;
+  translate: 0 20px;
+  transition:
+    opacity 550ms ease 650ms,
+    translate 550ms cubic-bezier(0.22, 1, 0.36, 1) 650ms;
+}
+
+.stage[data-revealed='true'] .stroke {
+  background-size: 100% 16%;
+}
+
+.stage[data-revealed='true'] .cardSlot {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-animate='true'] .stroke,
+  .stage[data-animate='true'] .cardSlot {
+    transition: none;
+  }
+}

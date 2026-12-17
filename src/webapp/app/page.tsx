@@ -30,6 +30,8 @@ import HeaderSearchBar from '@/components/landing/headerSearchBar/HeaderSearchBa
 import GetExtensionMenu from '@/components/landing/getExtensionMenu/GetExtensionMenu';
 import TreeShadows from '@/components/landing/treeShadows/TreeShadows';
 import ExtendBento from '@/components/landing/extendBento/ExtendBento';
+import AnnotateSpread from '@/components/landing/annotateSpread/AnnotateSpread';
+import SectionLink from '@/components/landing/sectionLink/SectionLink';
 import { Fragment, Suspense } from 'react';
 import AuthButtons from '@/components/landing/authButtons/AuthButtons';
 import { IoPlayCircle } from 'react-icons/io5';
@@ -273,6 +275,53 @@ function Content(props: { session: ReturnType<typeof verifySessionOnServer> }) {
                 <Box w="100%">
                   <KnowledgeTrail />
                 </Box>
+              </Stack>
+
+              <Stack
+                align="center"
+                gap={'xl'}
+                data-analytics-section="annotate"
+              >
+                <Stack align="center" gap={'xs'}>
+                  <Badge variant="default" color="yellow">
+                    Annotate
+                  </Badge>
+                  <Title order={2} ta={'center'} maw={400}>
+                    Save the passage, not just the page
+                  </Title>
+                  <Text fw={500} fz="lg" c="dimmed" ta={'center'} maw={300}>
+                    Highlight what stands out on any web page with the{' '}
+                    <SectionLink targetId="extension">
+                      browser extension
+                    </SectionLink>{' '}
+                    or in Semble&apos;s reader, and add a note on why it
+                    matters.
+                  </Text>
+                  <Text fw={500} fz="lg" c="dimmed" ta={'center'} maw={300}>
+                    Collect and connect annotations like links, and see what
+                    others highlighted on the same page.
+                  </Text>
+                </Stack>
+
+                <Stack gap={'xl'} align="center" w="100%">
+                  <Box w="100%" mt={{ base: '1rem', md: '2rem' }}>
+                    <AnnotateSpread />
+                  </Box>
+
+                  <Text fw={500} fz="sm" c="gray" ta="center" maw={400}>
+                    Works with{' '}
+                    <Anchor
+                      href="https://margin.at"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      c="blue"
+                      inherit
+                    >
+                      Margin
+                    </Anchor>
+                    , so annotations you make in either app show up in both
+                  </Text>
+                </Stack>
               </Stack>
 
               <Stack

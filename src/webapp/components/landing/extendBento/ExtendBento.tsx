@@ -25,6 +25,7 @@ import classes from './ExtendBento.module.css';
 
 function BentoCard(props: {
   area: string;
+  id?: string;
   group: IntegrationGroup;
   // Replaces the group's plain-text description when it needs a link
   description?: React.ReactNode;
@@ -35,7 +36,8 @@ function BentoCard(props: {
       bg="light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-4))"
       radius="lg"
       padding="sm"
-      style={{ gridArea: props.area }}
+      id={props.id}
+      style={{ gridArea: props.area, scrollMarginTop: '1rem' }}
     >
       <Stack gap="lg" h="100%">
         <Stack gap="xs">
@@ -140,6 +142,7 @@ export default function ExtendBento() {
     <Box className={classes.bento} maw={900} w="100%" mt="1rem">
       <BentoCard
         area="extension"
+        id="extension"
         group={extension}
         description={
           <>
