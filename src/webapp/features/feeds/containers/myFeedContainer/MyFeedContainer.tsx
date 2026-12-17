@@ -18,6 +18,7 @@ import useGlobalFeed from '@/features/feeds/lib/queries/useGlobalFeed';
 import useFollowingFeed from '@/features/feeds/lib/queries/useFollowingFeed';
 import useBskyFollowingFeed from '@/features/feeds/lib/queries/useBskyFollowingFeed';
 import { useSettings } from '@/providers/settings';
+import { useFeatureFlags } from '@/lib/clientFeatureFlags';
 import { useAuth } from '@/hooks/useAuth';
 import { feedViewRequiresAuth } from '@/features/feeds/lib/feedOptions';
 import { hasFeedFilters } from '@/features/feeds/lib/feedEmptyState';
@@ -164,6 +165,7 @@ function GuestBskyHandleBar(props: { handle: string; onChange: () => void }) {
 
 export default function MyFeedContainer() {
   const { settings, updateSetting, updateSettings, isHydrated } = useSettings();
+  const { data: featureFlags } = useFeatureFlags();
   const { isAuthenticated } = useAuth();
 
   // Until localStorage has been read, `settings` still holds the defaults, and
@@ -230,7 +232,9 @@ export default function MyFeedContainer() {
   }
 
   const isPicksFilter =
-    settings.feedTag !== null && isPicksOf2026Tag(settings.feedTag);
+    !!featureFlags?.picksOf2026 &&
+    settings.feedTag !== null &&
+    isPicksOf2026Tag(settings.feedTag);
 
   // The suspense `useGlobalFeed` throws would otherwise bubble past this
   // container to the nearest ancestor boundary, blanking the page during a

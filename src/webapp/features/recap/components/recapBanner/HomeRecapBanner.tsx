@@ -3,16 +3,16 @@ import {
   isOnboardingPending,
 } from '@/features/onboarding/lib/dal.server';
 import { getSession } from '@/lib/auth/dal.server';
-import { isRecapPromoLive } from '../../lib/recapPromo';
 import {
   getPromotableRecap,
   isRecapPromoDismissed,
+  isRecapPromoShown,
 } from '../../lib/recapPromo.server';
 import { getRecapStoryHref } from '../../lib/recapLinks';
 import RecapBanner, { RecapYear } from './RecapBanner';
 
 export default async function HomeRecapBanner() {
-  if (!isRecapPromoLive()) return null;
+  if (!(await isRecapPromoShown())) return null;
 
   const user = await getSession();
   if (!user) return null;

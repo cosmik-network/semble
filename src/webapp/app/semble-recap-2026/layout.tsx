@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { isRecapEnabled } from '@/features/recap/lib/recapPromo.server';
 
 export const metadata: Metadata = {
   title: {
@@ -12,6 +14,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export default function Layout(props: Props) {
+export default async function Layout(props: Props) {
+  if (!(await isRecapEnabled())) notFound();
   return props.children;
 }

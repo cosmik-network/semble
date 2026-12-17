@@ -15,6 +15,8 @@ interface FeatureFlags {
   onboarding: boolean;
   bskyFollows: boolean;
   canvas: boolean;
+  recap2026: boolean;
+  picksOf2026: boolean;
 }
 
 async function fetchFeatureFlags(): Promise<FeatureFlags> {

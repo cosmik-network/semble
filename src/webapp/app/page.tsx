@@ -44,7 +44,7 @@ import { verifySessionOnServer } from '@/lib/auth/dal.server';
 import Script from 'next/script';
 import LandingVisitTracker from '@/features/landing/components/landingVisitTracker/LandingVisitTracker';
 import LandingRecapButton from '@/features/recap/components/landingRecapButton/LandingRecapButton';
-import { isRecapPromoLive } from '@/features/recap/lib/recapPromo';
+import { isRecapPromoShown } from '@/features/recap/lib/recapPromo.server';
 
 // CTA artwork. Drawn as a CSS background rather than an <img> so the browser
 // skips the layer for the inactive colour scheme — a hidden <img> still fetches
@@ -128,6 +128,36 @@ export default function Page() {
   );
 }
 
+// The video returns when the recap promo ends
+async function HeroPill() {
+  return (await isRecapPromoShown()) ? (
+    <LandingRecapButton />
+  ) : (
+    <WatchVideoButton />
+  );
+}
+
+function WatchVideoButton() {
+  return (
+    <LinkButton
+      href={'https://www.youtube.com/watch?v=ptOMKK1lC4Q'}
+      size="compact-sm"
+      variant="default"
+      rightSection={<IoPlayCircle />}
+      style={{
+        color:
+          'light-dark(var(--mantine-color-blue-6), var(--mantine-color-blue-3))',
+        backgroundColor:
+          'light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6))',
+        borderColor:
+          'light-dark(var(--mantine-color-blue-2), rgba(35, 175, 237, 0.25))',
+      }}
+    >
+      Watch: why we&apos;re building Semble
+    </LinkButton>
+  );
+}
+
 async function TestimonialAvatar(props: { handle: string; name: string }) {
   const profile = await getBlueskyProfile(props.handle);
 
@@ -198,27 +228,9 @@ function Content(props: { session: ReturnType<typeof verifySessionOnServer> }) {
               maw={700}
               data-analytics-section="hero"
             >
-              {/* The video returns when the recap promo ends */}
-              {isRecapPromoLive() ? (
-                <LandingRecapButton />
-              ) : (
-                <LinkButton
-                  href={'https://www.youtube.com/watch?v=ptOMKK1lC4Q'}
-                  size="compact-sm"
-                  variant="default"
-                  rightSection={<IoPlayCircle />}
-                  style={{
-                    color:
-                      'light-dark(var(--mantine-color-blue-6), var(--mantine-color-blue-3))',
-                    backgroundColor:
-                      'light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6))',
-                    borderColor:
-                      'light-dark(var(--mantine-color-blue-2), rgba(35, 175, 237, 0.25))',
-                  }}
-                >
-                  Watch: why we&apos;re building Semble
-                </LinkButton>
-              )}
+              <Suspense fallback={<WatchVideoButton />}>
+                <HeroPill />
+              </Suspense>
               <Title order={1} fw={700} fz="2.4rem" ta={'center'}>
                 Save what matters <br /> Make sense of it together
               </Title>

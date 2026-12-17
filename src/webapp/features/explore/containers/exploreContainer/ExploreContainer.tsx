@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Container, Stack } from '@mantine/core';
 import { ErrorBoundary } from 'react-error-boundary';
 import { useAuth } from '@/hooks/useAuth';
+import { useFeatureFlags } from '@/lib/clientFeatureFlags';
 import { useNavHistory } from '@/providers/navHistory';
 import { resolveEntrySource } from '@/features/analytics/pageVisit';
 import { startExploreVisit } from '../../lib/analytics';
@@ -18,6 +19,7 @@ import ExploreProfilesSkeleton from '../../components/exploreProfiles/Skeleton.E
 export default function ExploreContainer() {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { canGoBack } = useNavHistory();
+  const { data: featureFlags } = useFeatureFlags();
   const startedRef = useRef(false);
 
   // Waits for auth so is_logged_in is accurate
@@ -40,9 +42,11 @@ export default function ExploreContainer() {
           <ExploreCards />
         </ErrorBoundary>
 
-        <ErrorBoundary fallback={null}>
-          <ExplorePicksOf2026 />
-        </ErrorBoundary>
+        {featureFlags?.picksOf2026 && (
+          <ErrorBoundary fallback={null}>
+            <ExplorePicksOf2026 />
+          </ErrorBoundary>
+        )}
 
         <ErrorBoundary
           fallback={<ErrorState message="Could not load collections" />}

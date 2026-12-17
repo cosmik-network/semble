@@ -1,5 +1,7 @@
-import { isRecapPromoLive } from '../../lib/recapPromo';
-import { isRecapPromoDismissed } from '../../lib/recapPromo.server';
+import {
+  isRecapPromoDismissed,
+  isRecapPromoShown,
+} from '../../lib/recapPromo.server';
 import { NETWORK_RECAP_PATH } from '../../lib/recapLinks';
 import RecapBanner, { RecapYear } from './RecapBanner';
 
@@ -10,7 +12,7 @@ interface Props {
 export default async function NetworkRecapBanner(props: Props) {
   const dismissible = props.placement !== 'explore';
   if (
-    !isRecapPromoLive() ||
+    !(await isRecapPromoShown()) ||
     (dismissible && (await isRecapPromoDismissed(props.placement)))
   )
     return null;

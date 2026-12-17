@@ -1,5 +1,7 @@
-import { isRecapPromoLive } from '../../lib/recapPromo';
-import { getPromotableRecap } from '../../lib/recapPromo.server';
+import {
+  getPromotableRecap,
+  isRecapPromoShown,
+} from '../../lib/recapPromo.server';
 import { getRecapHref, getRecapStoryHref } from '../../lib/recapLinks';
 import { RecapYear } from '../recapBanner/RecapBanner';
 import RecapGlow from '../recapGlow/RecapGlow';
@@ -13,7 +15,7 @@ interface Props {
 }
 
 export default async function ProfileRecapButton(props: Props) {
-  if (!isRecapPromoLive() || !(await getPromotableRecap(props.did)))
+  if (!(await isRecapPromoShown()) || !(await getPromotableRecap(props.did)))
     return null;
 
   return (

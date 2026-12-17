@@ -17,6 +17,7 @@ import {
 } from '@/features/collections/lib/picksOf2026';
 import UrlTypeSelect from '@/features/search/components/urlTypeSelect/UrlTypeSelect';
 import { useSettings } from '@/providers/settings';
+import { useFeatureFlags } from '@/lib/clientFeatureFlags';
 import {
   activityTypeOptions,
   feedOptions,
@@ -34,6 +35,7 @@ import {
 
 export default function FeedControls() {
   const { settings, updateSetting, updateSettings } = useSettings();
+  const { data: featureFlags } = useFeatureFlags();
 
   // Every view is offered, guest or not: the two answered off the session
   // render a login CTA in `MyFeedContainer` rather than an error, so picking
@@ -104,12 +106,14 @@ export default function FeedControls() {
   return (
     <Group gap={'xs'} justify="space-between" wrap="nowrap">
       <FilterBar hasFilters={hasActiveFilters} onClearFilters={handleClear}>
-        <PicksFilter
-          active={
-            settings.feedTag !== null && isPicksOf2026Tag(settings.feedTag)
-          }
-          onChange={handlePicksChange}
-        />
+        {featureFlags?.picksOf2026 && (
+          <PicksFilter
+            active={
+              settings.feedTag !== null && isPicksOf2026Tag(settings.feedTag)
+            }
+            onChange={handlePicksChange}
+          />
+        )}
         <FilterSelect
           label="Feed"
           active={settings.feedView !== 'global'}
