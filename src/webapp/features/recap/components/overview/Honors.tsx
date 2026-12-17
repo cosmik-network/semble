@@ -1,4 +1,4 @@
-import { Text } from '@mantine/core';
+import { Stack, Text } from '@mantine/core';
 import { formatCount } from '../../lib/recapText';
 import type { RecapPartProps } from '../../lib/recapView';
 import classes from './Overview.module.css';
@@ -11,14 +11,15 @@ export default function Honors(props: RecapPartProps) {
     <ol className={`${classes.tray} ${classes.narrow}`}>
       {props.recap.ranks.map((rank) => (
         <li key={rank.label} className={`${classes.tile} ${classes.honor}`}>
-          <span className={classes.rowText}>
+          {/* Sized to its text, so the places wrap below instead of squeezing the label */}
+          <Stack component="span" gap={0} flex="1 1 auto" miw={0}>
             <Text fw={600} c="bright" className={classes.activity}>
               {rank.activity}
             </Text>
             <Text fw={500} fz="sm" c="dimmed" className={classes.tabular}>
               {formatCount(rank.count)} {rank.unit[rank.count === 1 ? 0 : 1]}
             </Text>
-          </span>
+          </Stack>
           <span className={classes.places} aria-label={`#${rank.rank} of 20`}>
             {SLOTS.map((place) =>
               place === rank.rank ? (
