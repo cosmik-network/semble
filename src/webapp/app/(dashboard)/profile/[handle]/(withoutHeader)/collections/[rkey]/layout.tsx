@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { Fragment, Suspense } from 'react';
 import CollectionHeader from '@/features/collections/components/collectionHeader/CollectionHeader';
 import CollectionHeaderSkeleton from '@/features/collections/components/collectionHeader/Skeleton.CollectionHeader';
+import PicksOf2026ShareButton from '@/features/collections/components/picksOf2026ShareButton/PicksOf2026ShareButton';
 import CollectionShareHeaderButton from '@/features/collections/components/CollectionShareHeaderButton/CollectionShareHeaderButton';
 import OpenCollectionInCanvasButton from '@/features/canvas/components/openCollectionInCanvasButton/OpenCollectionInCanvasButton';
 import CollectionTabs from '@/features/collections/components/collectionTabs/CollectionTabs';
@@ -62,6 +63,7 @@ export default async function Layout(props: Props) {
         <BackButton />
         <OpenCollectionInCanvasButton handle={handle} rkey={rkey} />
         <CollectionShareHeaderButton handle={handle} rkey={rkey} />
+        <PicksOf2026ShareButton handle={handle} rkey={rkey} />
       </Header>
       <Suspense fallback={<CollectionHeaderSkeleton />}>
         <CollectionHeader handle={handle} rkey={rkey} />

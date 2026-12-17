@@ -15,6 +15,7 @@ import NoteTextarea from '@/components/input/noteTextarea/NoteTextarea';
 interface Props {
   onClose: () => void;
   initialName?: string;
+  initialDescription?: string;
   initialAccessType?: CollectionAccessType;
   onCreate?: (collection: Collection) => void;
   // Fires with the server's id, without waiting for the collection lists
@@ -28,7 +29,7 @@ export default function CreateCollectionForm(props: Props) {
   const form = useForm({
     initialValues: {
       name: props.initialName ?? '',
-      description: '',
+      description: props.initialDescription ?? '',
       accessType: props.initialAccessType ?? CollectionAccessType.CLOSED,
     },
   });
