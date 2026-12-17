@@ -1,0 +1,102 @@
+/* A thin line along the top with a wash falling from it */
+.glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  pointer-events: none;
+
+  --line: var(--mantine-color-lime-4);
+  --line-opacity: 0.75;
+  --wash: var(--mantine-color-lime-3);
+  --wash-opacity: 0.5;
+
+  @mixin dark {
+    --line: var(--mantine-color-teal-5);
+    --line-opacity: 0.7;
+    --wash: var(--mantine-color-teal-8);
+    --wash-opacity: 0.4;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0 var(--line-inset, 12px) auto;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--line-fade, 30%),
+      #000 calc(100% - var(--line-fade, 30%)),
+      transparent
+    );
+    opacity: var(--line-opacity);
+    /* Not a box-shadow, which the mask would cut off */
+    height: var(--line-glow, 6px);
+    background: linear-gradient(to bottom, var(--line) 1px, transparent);
+    filter: blur(var(--line-blur, 0.6px));
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--wash);
+    mask-image: linear-gradient(
+      to bottom,
+      #000,
+      rgb(0 0 0 / 0.8) 30%,
+      rgb(0 0 0 / 0.45) 60%,
+      rgb(0 0 0 / 0.15) 85%,
+      transparent
+    );
+    opacity: var(--wash-opacity);
+  }
+}
+
+/* After the defaults, so it beats their dark values in light mode too */
+.glow[data-tone='violet'] {
+  --line: var(--mantine-color-violet-4);
+  --wash: var(--mantine-color-violet-3);
+
+  @mixin dark {
+    --line: var(--mantine-color-violet-5);
+    --wash: var(--mantine-color-violet-9);
+  }
+}
+
+/* Last, so these beat the dark values above. On dark the line reads harder
+   than in light mode, so it is softened there. */
+.glow[data-variant='card'] {
+  @mixin dark {
+    --line-opacity: 0.45;
+    --line-blur: 1px;
+    --wash-opacity: 0.25;
+  }
+}
+
+.glow[data-variant='pill'] {
+  --line-inset: 8px;
+  --line-fade: 20%;
+  --line-opacity: 1;
+
+  @mixin dark {
+    --line-opacity: 0.6;
+    --line-blur: 1px;
+  }
+}
+
+.glow[data-variant='page'] {
+  height: 24svh;
+  --line-inset: 0px;
+  --line-glow: 16px;
+  --line-blur: 1.5px;
+
+  /* Mirrored, rising from the page's end */
+  &[data-below] {
+    top: auto;
+    bottom: 0;
+    transform: scaleY(-1);
+  }
+}

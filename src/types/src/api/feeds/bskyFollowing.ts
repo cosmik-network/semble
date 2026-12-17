@@ -3,6 +3,7 @@ import {
   PaginationParamsSchema,
   UrlTypeSchema,
   ActivitySourceSchema,
+  TagMatchSchema,
 } from '../../entities/common';
 
 export const GetBskyFollowingFeedParamsSchema = PaginationParamsSchema.extend({
@@ -14,6 +15,8 @@ export const GetBskyFollowingFeedParamsSchema = PaginationParamsSchema.extend({
   source: ActivitySourceSchema.optional(),
   activityTypes: z.array(z.string()).optional(),
   includeKnownBots: z.boolean().optional(),
+  tags: z.array(z.string()).optional(),
+  tagMatch: TagMatchSchema.optional(),
 });
 export type GetBskyFollowingFeedParams = z.infer<
   typeof GetBskyFollowingFeedParamsSchema

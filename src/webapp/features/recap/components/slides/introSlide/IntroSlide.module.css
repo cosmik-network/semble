@@ -1,0 +1,18 @@
+.root {
+  display: contents;
+  --story-accent: light-dark(
+    var(--mantine-color-green-8),
+    var(--mantine-color-green-4)
+  );
+}
+
+.headline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+}
+
+.year {
+  font-size: min(10rem, 26svh, 27vw);
+}

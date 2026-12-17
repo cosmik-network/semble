@@ -1,6 +1,7 @@
 import { ServerCookieAuthService } from '@/services/auth/CookieAuthService.server';
 import { routes, type GetProfileResponse } from '@/api-client/ApiClient';
 import { getApiBaseUrl } from '@/lib/apiBase';
+import { unstable_rethrow } from 'next/navigation';
 
 const ENABLE_AUTH_LOGGING = true;
 
@@ -69,6 +70,8 @@ export async function getServerAuthStatus(): Promise<{
       error: null,
     };
   } catch (error: any) {
+    // Let Next's dynamic-rendering bailout through instead of logging it
+    unstable_rethrow(error);
     if (ENABLE_AUTH_LOGGING) {
       console.log(
         `[serverAuth] Authentication error: ${error.message || 'Unknown error'}`,

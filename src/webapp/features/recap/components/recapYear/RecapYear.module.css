@@ -1,0 +1,36 @@
+/* Sized by its caller */
+.year {
+  display: inline-flex;
+  align-items: center;
+  color: var(--story-accent, var(--recap-accent));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.zero {
+  margin-inline: 0.04em 0.06em;
+  box-shadow: 0 0 0 0.05em currentColor;
+  rotate: -6deg;
+
+  [data-settle] > & {
+    --from-scale: 0.6;
+    --from-rotate: -24deg;
+
+    animation: settle 500ms cubic-bezier(0.34, 1.4, 0.64, 1) 260ms backwards;
+
+    @media (prefers-reduced-motion: reduce) {
+      --from-scale: 1;
+      --from-rotate: -6deg;
+    }
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    scale: var(--from-scale);
+    rotate: var(--from-rotate);
+  }
+}

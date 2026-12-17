@@ -1,0 +1,20 @@
+[
+  {
+    "did": "did:plc:rlknsba2qldjkicxsmni3vyn",
+    "supports": 1,
+    "opposes": 2,
+    "total": 3
+  },
+  {
+    "did": "did:plc:rtf3bjc3w2yn4syxtm4r7jt2",
+    "supports": 2,
+    "opposes": 0,
+    "total": 2
+  },
+  {
+    "did": "did:plc:3sapfnszmvjc6wa4ml3ybkwb",
+    "supports": 1,
+    "opposes": 0,
+    "total": 1
+  }
+]

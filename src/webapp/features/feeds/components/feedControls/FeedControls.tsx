@@ -10,12 +10,19 @@ import {
   FilterSelect,
   filterButtonProps,
 } from '@/components/filterBar/FilterBar';
+import PicksFilter from '@/features/feeds/components/picksFilter/PicksFilter';
+import {
+  isPicksOf2026Tag,
+  PICKS_OF_2026_TAG,
+} from '@/features/collections/lib/picksOf2026';
 import UrlTypeSelect from '@/features/search/components/urlTypeSelect/UrlTypeSelect';
 import { useSettings } from '@/providers/settings';
+import { useFeatureFlags } from '@/lib/clientFeatureFlags';
 import {
   activityTypeOptions,
   feedOptions,
   FeedView,
+  MARGIN_UNAVAILABLE_REASON,
   sourceOptions,
 } from '@/features/feeds/lib/feedOptions';
 import {
@@ -28,6 +35,7 @@ import {
 
 export default function FeedControls() {
   const { settings, updateSetting, updateSettings } = useSettings();
+  const { data: featureFlags } = useFeatureFlags();
 
   // Every view is offered, guest or not: the two answered off the session
   // render a login CTA in `MyFeedContainer` rather than an error, so picking
@@ -69,11 +77,18 @@ export default function FeedControls() {
     updateSetting('feedActivityType', activityType);
   };
 
+  const handlePicksChange = (active: boolean) => {
+    const tag = active ? PICKS_OF_2026_TAG : null;
+    trackFilter('tag', settings.feedTag, tag);
+    updateSetting('feedTag', tag);
+  };
+
   const hasActiveFilters =
     settings.feedSource !== null ||
     settings.feedView !== 'global' ||
     settings.feedUrlType !== null ||
-    settings.feedActivityType !== null;
+    settings.feedActivityType !== null ||
+    settings.feedTag !== null;
 
   const handleClear = () => {
     trackHomeFeedFiltersCleared(feedState, 'menu');
@@ -82,6 +97,7 @@ export default function FeedControls() {
       feedView: 'global',
       feedUrlType: null,
       feedActivityType: null,
+      feedTag: null,
     });
   };
 
@@ -90,6 +106,14 @@ export default function FeedControls() {
   return (
     <Group gap={'xs'} justify="space-between" wrap="nowrap">
       <FilterBar hasFilters={hasActiveFilters} onClearFilters={handleClear}>
+        {featureFlags?.picksOf2026 && (
+          <PicksFilter
+            active={
+              settings.feedTag !== null && isPicksOf2026Tag(settings.feedTag)
+            }
+            onChange={handlePicksChange}
+          />
+        )}
         <FilterSelect
           label="Feed"
           active={settings.feedView !== 'global'}
@@ -110,6 +134,7 @@ export default function FeedControls() {
           label="Activity"
           active={settings.feedActivityType !== null}
           disabled={isMarginSource}
+          disabledReason={MARGIN_UNAVAILABLE_REASON}
           value={settings.feedActivityType}
           options={ACTIVITY_OPTIONS}
           onChange={handleActivityTypeClick}

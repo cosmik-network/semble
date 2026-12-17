@@ -1,0 +1,19 @@
+.background {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(80svh, 44rem);
+  pointer-events: none;
+  background: url('../../../../assets/semble-bg.webp') left top / cover
+    no-repeat;
+  /* Keeps the image's light and shade, takes violet's hue */
+  background-color: var(--mantine-color-violet-3);
+  background-blend-mode: luminosity;
+  opacity: 0.55;
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
+
+  @mixin dark {
+    background-image: url('../../../../assets/semble-bg-dark.webp');
+    background-color: var(--mantine-color-violet-8);
+    opacity: 0.6;
+  }
+}

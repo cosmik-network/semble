@@ -7,7 +7,12 @@ import {
 } from '@/features/analytics/pageVisit';
 import { UserSettings } from '@/features/settings/lib/queries/useUserSettings';
 
-export type HomeFeedFilter = 'view' | 'source' | 'activity_type' | 'url_type';
+export type HomeFeedFilter =
+  | 'view'
+  | 'source'
+  | 'activity_type'
+  | 'url_type'
+  | 'tag';
 
 export type HomeFeedAction =
   | 'refresh'
@@ -21,6 +26,7 @@ export interface HomeFeedState {
   feed_source: string | null;
   feed_activity_type: string | null;
   feed_url_type: string | null;
+  feed_tag: string | null;
   include_known_bots: boolean;
 }
 
@@ -44,6 +50,7 @@ export function homeFeedStateFromSettings(
     feed_source: settings.feedSource,
     feed_activity_type: settings.feedActivityType,
     feed_url_type: settings.feedUrlType,
+    feed_tag: settings.feedTag,
     include_known_bots: settings.includeKnownBots,
   };
 }

@@ -30,6 +30,8 @@ import HeaderSearchBar from '@/components/landing/headerSearchBar/HeaderSearchBa
 import GetExtensionMenu from '@/components/landing/getExtensionMenu/GetExtensionMenu';
 import TreeShadows from '@/components/landing/treeShadows/TreeShadows';
 import ExtendBento from '@/components/landing/extendBento/ExtendBento';
+import AnnotateSpread from '@/components/landing/annotateSpread/AnnotateSpread';
+import SectionLink from '@/components/landing/sectionLink/SectionLink';
 import { Fragment, Suspense } from 'react';
 import AuthButtons from '@/components/landing/authButtons/AuthButtons';
 import { IoPlayCircle } from 'react-icons/io5';
@@ -41,6 +43,8 @@ import { getBlueskyProfile } from '@/features/platforms/bluesky/lib/dal';
 import { verifySessionOnServer } from '@/lib/auth/dal.server';
 import Script from 'next/script';
 import LandingVisitTracker from '@/features/landing/components/landingVisitTracker/LandingVisitTracker';
+import LandingRecapButton from '@/features/recap/components/landingRecapButton/LandingRecapButton';
+import { isRecapPromoShown } from '@/features/recap/lib/recapPromo.server';
 
 // CTA artwork. Drawn as a CSS background rather than an <img> so the browser
 // skips the layer for the inactive colour scheme — a hidden <img> still fetches
@@ -124,6 +128,36 @@ export default function Page() {
   );
 }
 
+// The video returns when the recap promo ends
+async function HeroPill() {
+  return (await isRecapPromoShown()) ? (
+    <LandingRecapButton />
+  ) : (
+    <WatchVideoButton />
+  );
+}
+
+function WatchVideoButton() {
+  return (
+    <LinkButton
+      href={'https://www.youtube.com/watch?v=ptOMKK1lC4Q'}
+      size="compact-sm"
+      variant="default"
+      rightSection={<IoPlayCircle />}
+      style={{
+        color:
+          'light-dark(var(--mantine-color-blue-6), var(--mantine-color-blue-3))',
+        backgroundColor:
+          'light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6))',
+        borderColor:
+          'light-dark(var(--mantine-color-blue-2), rgba(35, 175, 237, 0.25))',
+      }}
+    >
+      Watch: why we&apos;re building Semble
+    </LinkButton>
+  );
+}
+
 async function TestimonialAvatar(props: { handle: string; name: string }) {
   const profile = await getBlueskyProfile(props.handle);
 
@@ -194,22 +228,9 @@ function Content(props: { session: ReturnType<typeof verifySessionOnServer> }) {
               maw={700}
               data-analytics-section="hero"
             >
-              <LinkButton
-                href={'https://www.youtube.com/watch?v=ptOMKK1lC4Q'}
-                size="compact-sm"
-                variant="default"
-                rightSection={<IoPlayCircle />}
-                style={{
-                  color:
-                    'light-dark(var(--mantine-color-blue-6), var(--mantine-color-blue-3))',
-                  backgroundColor:
-                    'light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6))',
-                  borderColor:
-                    'light-dark(var(--mantine-color-blue-2), rgba(35, 175, 237, 0.25))',
-                }}
-              >
-                Watch: why we&apos;re building Semble
-              </LinkButton>
+              <Suspense fallback={<WatchVideoButton />}>
+                <HeroPill />
+              </Suspense>
               <Title order={1} fw={700} fz="2.4rem" ta={'center'}>
                 Save what matters <br /> Make sense of it together
               </Title>
@@ -266,6 +287,53 @@ function Content(props: { session: ReturnType<typeof verifySessionOnServer> }) {
                 <Box w="100%">
                   <KnowledgeTrail />
                 </Box>
+              </Stack>
+
+              <Stack
+                align="center"
+                gap={'xl'}
+                data-analytics-section="annotate"
+              >
+                <Stack align="center" gap={'xs'}>
+                  <Badge variant="default" color="yellow">
+                    Annotate
+                  </Badge>
+                  <Title order={2} ta={'center'} maw={400}>
+                    Save the passage, not just the page
+                  </Title>
+                  <Text fw={500} fz="lg" c="dimmed" ta={'center'} maw={300}>
+                    Highlight what stands out on any web page with the{' '}
+                    <SectionLink targetId="extension">
+                      browser extension
+                    </SectionLink>{' '}
+                    or in Semble&apos;s reader, and add a note on why it
+                    matters.
+                  </Text>
+                  <Text fw={500} fz="lg" c="dimmed" ta={'center'} maw={300}>
+                    Collect and connect annotations like links, and see what
+                    others highlighted on the same page.
+                  </Text>
+                </Stack>
+
+                <Stack gap={'xl'} align="center" w="100%">
+                  <Box w="100%" mt={{ base: '1rem', md: '2rem' }}>
+                    <AnnotateSpread />
+                  </Box>
+
+                  <Text fw={500} fz="sm" c="gray" ta="center" maw={400}>
+                    Works with{' '}
+                    <Anchor
+                      href="https://margin.at"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      c="blue"
+                      inherit
+                    >
+                      Margin
+                    </Anchor>
+                    , so annotations you make in either app show up in both
+                  </Text>
+                </Stack>
               </Stack>
 
               <Stack

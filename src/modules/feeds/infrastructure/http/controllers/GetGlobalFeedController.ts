@@ -34,6 +34,14 @@ const querySchema = z.object({
       if (typeof val === 'boolean') return val;
       return val === 'true'; // Convert string to boolean
     }),
+  tags: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((val) => {
+      if (!val) return undefined;
+      return Array.isArray(val) ? val : [val];
+    }),
+  tagMatch: z.enum(['ANY', 'ALL']).optional(),
 });
 
 export class GetGlobalFeedController extends Controller {
@@ -62,6 +70,8 @@ export class GetGlobalFeedController extends Controller {
         activityTypes: params.activityTypes,
         actorIds: params.actorIds,
         includeKnownBots: params.includeKnownBots,
+        tags: params.tags,
+        tagMatch: params.tagMatch,
       });
 
       if (result.isErr()) {

@@ -19,7 +19,7 @@ export default function OnboardingBackground(props: Props) {
 
   const style = { maskImage: mask, WebkitMaskImage: mask };
 
-  // The banner is a card and fills its box; the others fill the viewport.
+  // The banners are cards and fill their box; the others fill the viewport.
   const fill =
     props.variant === 'banner'
       ? ({ inset: 0 } as const)

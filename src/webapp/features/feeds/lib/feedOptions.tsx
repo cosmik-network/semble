@@ -117,3 +117,6 @@ export const botFilterOptions: BotFilterOption[] = [
   { value: false, label: 'Hide bots' },
   { value: true, label: 'Include bots' },
 ];
+
+/** Why the feed and activity-type controls are off while Margin is the source */
+export const MARGIN_UNAVAILABLE_REASON = 'Not available for Margin';

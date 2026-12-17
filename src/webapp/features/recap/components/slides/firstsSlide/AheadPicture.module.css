@@ -1,0 +1,114 @@
+.root {
+  --size: min(clamp(4.5rem, 14svh, 8rem), 27vw);
+  --run: 24px;
+  --lag: 12px;
+  --grow: 0.4;
+
+  display: flex;
+  align-items: center;
+  gap: calc(var(--size) * 0.12);
+  margin-block-end: var(--mantine-spacing-md);
+
+  /* Room for a long name on one line, so the description stays in view */
+  && + div > h1 {
+    max-width: none;
+    --max-height: 19svh;
+  }
+}
+
+/* Leans into the run */
+.avatar {
+  flex: none;
+  rotate: 5deg;
+  animation: run 500ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+
+/* Each line breaks up into a dash and a dot */
+.lines {
+  --dash: 10 5 3 5 0.1 99;
+
+  flex: none;
+  width: calc(var(--size) * 0.31);
+  overflow: visible;
+  fill: none;
+  stroke: light-dark(
+    var(--mantine-color-stone-4),
+    var(--mantine-color-stone-5)
+  );
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+
+  & path {
+    /* The same dashes at every size */
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: var(--dash);
+  }
+
+  &[data-owner] {
+    --dash: 22 8 7 8 0.1 99;
+
+    width: calc(var(--size) * 0.62);
+    stroke: var(--story-accent);
+    stroke-width: 4px;
+    /* Trails behind the avatar */
+    transform-origin: right;
+    animation: grow 400ms cubic-bezier(0.23, 1, 0.32, 1) 60ms backwards;
+  }
+}
+
+.others {
+  display: grid;
+  /* Clear of the owner's longest line */
+  margin-inline-end: calc(var(--size) * 0.18);
+  gap: calc(var(--size) * 0.12);
+}
+
+/* Half as far and a little later, so they fall behind */
+.other {
+  --x: 0px;
+  --run: var(--lag);
+
+  display: flex;
+  align-items: center;
+  gap: calc(var(--size) * 0.06);
+  translate: var(--x) 0;
+  animation: run 500ms cubic-bezier(0.23, 1, 0.32, 1) 120ms backwards;
+
+  &:first-child {
+    --x: calc(var(--size) * 0.18);
+  }
+
+  &:last-child {
+    animation-delay: 180ms;
+  }
+}
+
+.face {
+  flex: none;
+  width: calc(var(--size) * 0.44);
+  border-radius: calc(var(--size) * 0.105);
+  overflow: hidden;
+  rotate: 5deg;
+}
+
+@keyframes run {
+  from {
+    opacity: 0;
+    translate: calc(var(--x, 0px) - var(--run)) 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    scale: var(--grow) 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    --run: 0px;
+    --lag: 0px;
+    --grow: 1;
+  }
+}

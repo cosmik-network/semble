@@ -88,6 +88,7 @@ export interface FeedSettingsPatch {
   feedUrlType: UrlType | null;
   feedSource: null;
   feedActivityType: null;
+  feedTag: null;
 }
 
 /**
@@ -104,5 +105,6 @@ export function feedSettingsFor(
     feedUrlType: destination.urlType,
     feedSource: null,
     feedActivityType: null,
+    feedTag: null,
   };
 }

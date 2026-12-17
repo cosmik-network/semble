@@ -10,6 +10,7 @@ interface Props {
   source?: ActivitySource;
   activityTypes?: ActivityType[];
   includeKnownBots?: boolean;
+  tags?: string[];
   enabled?: boolean;
   /** DID or handle whose follows define the feed; omitted for your own. */
   identifier?: string;
@@ -27,6 +28,7 @@ export default function useBskyFollowingFeed(props?: Props) {
       props?.activityTypes,
       props?.includeKnownBots,
       props?.identifier,
+      props?.tags,
     ),
     staleTime: 10000,
     initialPageParam: 1,
@@ -41,6 +43,7 @@ export default function useBskyFollowingFeed(props?: Props) {
           source: props?.source,
           activityTypes: props?.activityTypes,
           includeKnownBots: props?.includeKnownBots,
+          tags: props?.tags,
         }),
       );
     },

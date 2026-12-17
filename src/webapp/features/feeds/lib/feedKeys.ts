@@ -9,6 +9,7 @@ export const feedKeys = {
     activityTypes?: ActivityType[],
     includeKnownBots?: boolean,
     actorIds?: string[],
+    tags?: string[],
   ) => [
     ...feedKeys.all(),
     'infinite',
@@ -18,6 +19,7 @@ export const feedKeys = {
     activityTypes,
     includeKnownBots,
     actorIds,
+    tags,
   ],
   // Seed cards sampled out of recent global feed activity, used to stand in
   // for a library the reader doesn't have yet.
@@ -46,6 +48,7 @@ export const feedKeys = {
     source?: ActivitySource,
     activityTypes?: ActivityType[],
     includeKnownBots?: boolean,
+    tags?: string[],
   ) =>
     [
       ...feedKeys.following(),
@@ -55,6 +58,7 @@ export const feedKeys = {
       source,
       activityTypes,
       includeKnownBots,
+      tags,
     ] as const,
   bskyFollowing: () => [...feedKeys.all(), 'bskyFollowing'] as const,
   bskyFollowingInfinite: (
@@ -64,6 +68,7 @@ export const feedKeys = {
     activityTypes?: ActivityType[],
     includeKnownBots?: boolean,
     identifier?: string,
+    tags?: string[],
   ) =>
     [
       ...feedKeys.bskyFollowing(),
@@ -74,5 +79,6 @@ export const feedKeys = {
       activityTypes,
       includeKnownBots,
       identifier,
+      tags,
     ] as const,
 };

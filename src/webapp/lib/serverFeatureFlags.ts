@@ -1,11 +1,11 @@
-import { getServerAuthStatus } from './serverAuth';
+import { getSession } from './auth/dal.server';
 import {
   TEAM_HANDLES,
   EARLY_TESTERS_HANDLES,
 } from '../../shared/constants/featureFlags';
 
 export async function getServerFeatureFlags() {
-  const { user } = await getServerAuthStatus();
+  const user = await getSession();
 
   const show =
     process.env.VERCEL_ENV !== 'production' ||
@@ -29,5 +29,7 @@ export async function getServerFeatureFlags() {
     onboarding: show,
     bskyFollows: showForTeam,
     canvas: true,
+    recap2026: Boolean(showForTeam),
+    picksOf2026: Boolean(showForTeam),
   };
 }

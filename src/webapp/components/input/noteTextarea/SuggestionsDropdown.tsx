@@ -8,6 +8,7 @@ import {
   Text,
 } from '@mantine/core';
 import type { ActiveToken, ProfileView, TagSummary } from '@semble/types';
+import { isPicksOf2026Tag } from '@/features/collections/lib/picksOf2026';
 
 interface Props {
   token: ActiveToken | null;
@@ -24,7 +25,7 @@ export default function SuggestionsDropdown(props: Props) {
     props.token?.type === 'tag'
       ? props.tags.map((t) => (
           <Combobox.Option key={t.tag} value={`#${t.tag}`} p={5}>
-            <Text fw={500} c="blue">
+            <Text fw={500} c={isPicksOf2026Tag(t.tag) ? 'violet' : 'blue'}>
               #{t.tag}
             </Text>
           </Combobox.Option>

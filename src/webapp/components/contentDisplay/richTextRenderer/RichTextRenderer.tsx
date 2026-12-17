@@ -5,6 +5,7 @@ import { AppBskyRichtextFacet, RichText } from '@atproto/api';
 import { Anchor, AnchorProps, Text, TextProps } from '@mantine/core';
 import { getDisplayUrl } from '@/lib/utils/link';
 import { normalizeTag, TAG_TOKEN_REGEX_SOURCE } from '@semble/types';
+import { isPicksOf2026Tag } from '@/features/collections/lib/picksOf2026';
 
 const MAX_LINK_PATH_LENGTH = 30;
 
@@ -92,11 +93,11 @@ export default function RichTextRenderer(props: Props) {
           return (
             <Anchor
               key={`tag-${i}`}
-              c={linkProps.c || 'blue'}
               fw={linkProps.fw || 500}
               href={`/tags/${encodeURIComponent(tag)}`}
               onClick={(e) => e.stopPropagation()}
               {...linkProps}
+              c={isPicksOf2026Tag(tag) ? 'violet' : linkProps.c || 'blue'}
             >
               {segment.text}
             </Anchor>

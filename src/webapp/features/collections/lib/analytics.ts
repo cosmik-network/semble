@@ -19,6 +19,7 @@ export type CollectionAction =
   | 'save'
   | 'connect'
   | 'share'
+  | 'share_bluesky'
   | 'view_followers'
   | 'view_author';
 

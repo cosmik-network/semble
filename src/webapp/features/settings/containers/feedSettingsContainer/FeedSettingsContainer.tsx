@@ -11,6 +11,7 @@ import {
   Button,
   Divider,
   ThemeIcon,
+  Tooltip,
 } from '@mantine/core';
 import { RiRobot2Fill } from 'react-icons/ri';
 import { upperFirst } from '@mantine/hooks';
@@ -20,6 +21,7 @@ import {
   activityTypeOptions,
   feedOptions,
   FeedView,
+  MARGIN_UNAVAILABLE_REASON,
   sourceOptions,
 } from '@/features/feeds/lib/feedOptions';
 import { getUrlTypeIcon } from '@/lib/utils/icon';
@@ -37,6 +39,7 @@ export default function FeedSettingsContainer() {
     settings.feedView === 'global' &&
     settings.feedActivityType === null &&
     settings.feedUrlType === null &&
+    settings.feedTag === null &&
     settings.includeKnownBots === false;
 
   const handleReset = () => {
@@ -45,6 +48,7 @@ export default function FeedSettingsContainer() {
       feedView: 'global',
       feedActivityType: null,
       feedUrlType: null,
+      feedTag: null,
       includeKnownBots: false,
     });
   };
@@ -104,57 +108,71 @@ export default function FeedSettingsContainer() {
               following covers people you follow on Bluesky who are on Semble
             </Text>
           </Stack>
-          <SegmentedControl
-            value={settings.feedView}
-            onChange={(value) => updateSetting('feedView', value as FeedView)}
-            disabled={isMarginSource}
-            size="md"
-            data={feedOptions.map((option) => ({
-              value: option.value,
-              label: option.label,
-            }))}
-          />
+          <Tooltip
+            label={MARGIN_UNAVAILABLE_REASON}
+            disabled={!isMarginSource}
+            events={{ hover: true, focus: false, touch: true }}
+            withArrow
+          >
+            <SegmentedControl
+              value={settings.feedView}
+              onChange={(value) => updateSetting('feedView', value as FeedView)}
+              disabled={isMarginSource}
+              size="md"
+              data={feedOptions.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
+            />
+          </Tooltip>
         </Stack>
 
         <Stack gap="xs">
           <Stack gap={4}>
-            <Text fw={500}>Activity Type</Text>
+            <Text fw={500}>Activity type</Text>
             <Text fw={500} c={'gray'} fz={'sm'}>
-              Show all activity, or narrow to just new cards or connections
+              Show all activity, or only card saves, connections or annotations
             </Text>
           </Stack>
-          <SegmentedControl
-            value={settings.feedActivityType ?? ACTIVITY_TYPE_ALL}
-            onChange={(value) =>
-              updateSetting(
-                'feedActivityType',
-                value === ACTIVITY_TYPE_ALL ? null : (value as ActivityType),
-              )
-            }
-            disabled={isMarginSource}
-            size="md"
-            data={[
-              { value: ACTIVITY_TYPE_ALL, label: 'All' },
-              ...activityTypeOptions.map((option) => ({
-                value: option.value,
-                label: (
-                  <Center style={{ gap: 10 }}>
-                    {option.icon}
-                    <span>{option.label}</span>
-                  </Center>
-                ),
-              })),
-            ]}
-          />
+          <Tooltip
+            label={MARGIN_UNAVAILABLE_REASON}
+            disabled={!isMarginSource}
+            events={{ hover: true, focus: false, touch: true }}
+            withArrow
+          >
+            <SegmentedControl
+              value={settings.feedActivityType ?? ACTIVITY_TYPE_ALL}
+              onChange={(value) =>
+                updateSetting(
+                  'feedActivityType',
+                  value === ACTIVITY_TYPE_ALL ? null : (value as ActivityType),
+                )
+              }
+              disabled={isMarginSource}
+              size="md"
+              data={[
+                { value: ACTIVITY_TYPE_ALL, label: 'All' },
+                ...activityTypeOptions.map((option) => ({
+                  value: option.value,
+                  label: (
+                    <Center style={{ gap: 10 }}>
+                      {option.icon}
+                      <span>{option.label}</span>
+                    </Center>
+                  ),
+                })),
+              ]}
+            />
+          </Tooltip>
         </Stack>
 
         <Divider />
 
         <Stack gap="xs">
           <Stack gap={4}>
-            <Text fw={500}>Card Type</Text>
+            <Text fw={500}>Content type</Text>
             <Text fw={500} c={'gray'} fz={'sm'}>
-              Filter cards by content type
+              Show only cards of one kind, such as articles or videos
             </Text>
           </Stack>
 

@@ -17,6 +17,7 @@ export interface UserSettings {
   feedView: FeedView;
   feedUrlType: UrlType | null;
   feedActivityType: ActivityType | null;
+  feedTag: string | null;
   includeKnownBots: boolean;
   /**
    * The Bluesky account a signed-out reader is reading the following feed of.
@@ -41,6 +42,7 @@ export const defaultSettings: UserSettings = {
   feedView: 'global',
   feedUrlType: null,
   feedActivityType: null,
+  feedTag: null,
   includeKnownBots: false,
   bskyHandle: null,
   externalEmbeds: {},

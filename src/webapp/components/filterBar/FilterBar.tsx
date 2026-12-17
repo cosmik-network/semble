@@ -82,19 +82,48 @@ interface FilterSelectProps<T> {
   /** Shown when the selected option has no icon of its own */
   icon?: ReactNode;
   disabled?: boolean;
+  /** Why the pill is disabled, shown in a tooltip */
+  disabledReason?: string;
 }
 
 /** A pill showing the current choice, opening a menu of the rest */
 export function FilterSelect<T>(props: FilterSelectProps<T>) {
   const selected = props.options.find((o) => o.value === props.value);
+  const name = `${props.label}: ${selected?.label ?? ''}`;
+  const leftSection = selected?.icon ?? props.icon;
+
+  // A natively disabled button gets no hover or focus, so it could never show
+  // its reason. With one, the pill stays focusable, only looks disabled, and
+  // drops the menu: Tooltip hands unknown props to its floating box, so inside
+  // Menu.Target it would swallow the button's aria-haspopup/expanded.
+  if (props.disabled && props.disabledReason) {
+    return (
+      <Tooltip
+        label={props.disabledReason}
+        events={{ hover: true, focus: true, touch: true }}
+        withArrow
+      >
+        <Button
+          {...filterButtonProps(!!props.active)}
+          aria-label={`${name}, ${props.disabledReason}`}
+          aria-disabled
+          data-disabled
+          leftSection={leftSection}
+          style={{ flexShrink: 0 }}
+        >
+          {selected?.label}
+        </Button>
+      </Tooltip>
+    );
+  }
 
   return (
     <Menu shadow="sm" position="bottom-start" radius="lg">
       <Menu.Target>
         <Button
           {...filterButtonProps(!!props.active)}
-          aria-label={`${props.label}: ${selected?.label ?? ''}`}
-          leftSection={selected?.icon ?? props.icon}
+          aria-label={name}
+          leftSection={leftSection}
           disabled={props.disabled}
           style={{ flexShrink: 0 }}
         >
