@@ -26,6 +26,7 @@ import {
 import { isBotAccount } from '@/features/platforms/bluesky/lib/utils/account';
 import BotLabel from '@/features/profile/components/botLabel/BotLabel';
 import { getCollectionHref } from '@/lib/utils/link';
+import { isPicksOf2026Collection } from '@/features/collections/lib/picksOf2026';
 import ActivitySource from './ActivitySource';
 
 interface Props {
@@ -38,6 +39,13 @@ interface Props {
   /** The page a bundle of annotations comes from, named here once */
   annotatedSource?: { url: string; href: string; count: number };
 }
+
+const getCollectionColor = (collection: Collection) =>
+  isPicksOf2026Collection(collection.description)
+    ? 'violet'
+    : collection.accessType === CollectionAccessType.OPEN
+      ? 'green'
+      : 'grape';
 
 export default function FeedActivityStatus(props: Props) {
   const MAX_DISPLAYED = 2;
@@ -160,11 +168,7 @@ export default function FeedActivityStatus(props: Props) {
                       getRecordKey(collection.uri!),
                       { ref: 'feed' },
                     )}
-                    c={
-                      collection.accessType === CollectionAccessType.OPEN
-                        ? 'green'
-                        : 'grape'
-                    }
+                    c={getCollectionColor(collection)}
                     fw={500}
                   >
                     {collection.name}
@@ -198,11 +202,7 @@ export default function FeedActivityStatus(props: Props) {
                           { ref: 'feed' },
                         )}
                         target="_blank"
-                        c={
-                          c.accessType === CollectionAccessType.OPEN
-                            ? 'green'
-                            : 'grape'
-                        }
+                        c={getCollectionColor(c)}
                         fw={600}
                       >
                         {c.name}
