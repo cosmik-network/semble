@@ -5,7 +5,6 @@ import { ActionIcon, Card, Group, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IoMdClose } from 'react-icons/io';
 import { LinkAnchor } from '@/components/link/MantineLink';
-import { SUBTITLE_COLOR } from '@/features/onboarding/components/homeOnboardingBanner/HomeOnboardingBannerCard';
 import {
   getRecapDismissedCookie,
   type RecapPromoPlacement,
@@ -15,6 +14,8 @@ import RecapCtaButton from './RecapCtaButton';
 import classes from './RecapBanner.module.css';
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
+const DESCRIPTION_COLOR =
+  'light-dark(var(--mantine-color-teal-9), var(--mantine-color-teal-1))';
 const EXPLORE_NOTE_ID = 'recap-on-explore';
 
 function showExploreNote() {
@@ -87,7 +88,7 @@ export default function RecapBanner(props: Props) {
             {props.title}
           </Text>
 
-          <Text fz="sm" fw={600} c={SUBTITLE_COLOR}>
+          <Text fz="sm" fw={600} c={DESCRIPTION_COLOR}>
             {props.description}
           </Text>
         </Stack>

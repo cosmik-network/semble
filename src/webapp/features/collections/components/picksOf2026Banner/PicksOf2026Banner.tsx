@@ -3,7 +3,6 @@
 import { Card, Group, Stack, Text } from '@mantine/core';
 import { LinkButton } from '@/components/link/MantineLink';
 import { useAuth } from '@/hooks/useAuth';
-import { SUBTITLE_COLOR } from '@/features/onboarding/components/homeOnboardingBanner/HomeOnboardingBannerCard';
 import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
 import { PICKS_OF_2026_ACTIVITY_PATH } from '../../lib/picksOf2026';
 import PicksOf2026CreateButton from '../picksOf2026CreateButton/PicksOf2026CreateButton';
@@ -44,7 +43,11 @@ export default function PicksOf2026Banner(props: Props) {
               2026
             </Text>
           </Text>
-          <Text fz="sm" fw={600} c={SUBTITLE_COLOR}>
+          <Text
+            fz="sm"
+            fw={600}
+            c="light-dark(var(--mantine-color-violet-9), var(--mantine-color-violet-1))"
+          >
             The links that stuck with you this year
           </Text>
         </Stack>
