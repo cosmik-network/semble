@@ -9,6 +9,7 @@ import { resolveEntrySource } from '@/features/analytics/pageVisit';
 import { startExploreVisit } from '../../lib/analytics';
 import ErrorState from '@/components/contentDisplay/errorState/ErrorState';
 import ExploreCards from '../../components/exploreCards/ExploreCards';
+import ExplorePicksOf2026 from '../../components/explorePicksOf2026/ExplorePicksOf2026';
 import ExploreCollections from '../../components/exploreCollections/ExploreCollections';
 import ExploreProfiles from '../../components/exploreProfiles/ExploreProfiles';
 import ExploreFeeds from '../../components/exploreFeeds/ExploreFeeds';
@@ -37,6 +38,10 @@ export default function ExploreContainer() {
       <Stack gap={80}>
         <ErrorBoundary fallback={<ErrorState message="Could not load cards" />}>
           <ExploreCards />
+        </ErrorBoundary>
+
+        <ErrorBoundary fallback={null}>
+          <ExplorePicksOf2026 />
         </ErrorBoundary>
 
         <ErrorBoundary

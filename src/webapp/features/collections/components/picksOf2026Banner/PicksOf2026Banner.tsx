@@ -2,13 +2,25 @@
 
 import { Card, Group, Stack, Text } from '@mantine/core';
 import { LinkButton } from '@/components/link/MantineLink';
+import { useAuth } from '@/hooks/useAuth';
 import { SUBTITLE_COLOR } from '@/features/onboarding/components/homeOnboardingBanner/HomeOnboardingBannerCard';
 import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
-import { PICKS_OF_2026_PATH } from '../../lib/picksOf2026';
+import { PICKS_OF_2026_ACTIVITY_PATH } from '../../lib/picksOf2026';
 import PicksOf2026CreateButton from '../picksOf2026CreateButton/PicksOf2026CreateButton';
+import useMyPicksOf2026Collection from '../../lib/queries/useMyPicksOf2026Collection';
 import classes from './PicksOf2026Banner.module.css';
 
-export default function PicksOf2026Banner() {
+interface Props {
+  /** Held back until we know, so it never flashes for someone who has one */
+  hideIfMine?: boolean;
+}
+
+export default function PicksOf2026Banner(props: Props) {
+  const { isAuthenticated } = useAuth();
+  const { data: mine, isPending } = useMyPicksOf2026Collection();
+
+  if (props.hideIfMine && isAuthenticated && (isPending || mine)) return null;
+
   return (
     <Card
       withBorder
@@ -39,7 +51,7 @@ export default function PicksOf2026Banner() {
 
         <Group gap="xs">
           <PicksOf2026CreateButton label="Make yours" />
-          <LinkButton href={PICKS_OF_2026_PATH} variant="default">
+          <LinkButton href={PICKS_OF_2026_ACTIVITY_PATH} variant="default">
             See all
           </LinkButton>
         </Group>
