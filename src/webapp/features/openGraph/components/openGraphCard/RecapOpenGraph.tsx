@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { RECAP_PATH } from '@/features/recap/lib/recapLinks';
 import { truncateText } from '@/lib/utils/text';
 import { BG_IMAGE_BASE_64, loadGoogleFont } from '../../lib/utils';
 import { size } from './OpenGraphCard';
@@ -29,6 +30,8 @@ interface Props {
     avatarUrl?: string;
     sentence: Segment[];
   };
+  /** The network recap's sentence, for a card about everyone's year. */
+  network?: Segment[];
 }
 
 /** Words of styled runs, so punctuation stays with its word when it wraps. */
@@ -44,9 +47,13 @@ function getWords(sentence: Segment[]) {
   return words.filter((word) => word.length > 0);
 }
 
-function Outro(props: { curator: NonNullable<Props['curator']> }) {
-  const { curator } = props;
-  const length = curator.sentence.reduce((sum, s) => sum + s.text.length, 0);
+function Outro(props: {
+  /** Missing for the network card, which is everyone's year. */
+  name?: string;
+  avatarUrl?: string;
+  sentence: Segment[];
+}) {
+  const length = props.sentence.reduce((sum, s) => sum + s.text.length, 0);
   const fontSize = length <= 70 ? 64 : length <= 110 ? 54 : 46;
 
   return (
@@ -61,9 +68,9 @@ function Outro(props: { curator: NonNullable<Props['curator']> }) {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-        {curator.avatarUrl && (
+        {props.avatarUrl && (
           <img
-            src={curator.avatarUrl + '@jpeg'}
+            src={props.avatarUrl + '@jpeg'}
             width={76}
             height={76}
             alt=""
@@ -83,12 +90,14 @@ function Outro(props: { curator: NonNullable<Props['curator']> }) {
             letterSpacing: '-0.01em',
           }}
         >
-          <span>{`${truncateText(curator.name, 24)}’s`}</span>
+          <span>
+            {props.name ? `${truncateText(props.name, 24)}’s` : 'Everyone’s'}
+          </span>
           <span style={{ color: ACCENT }}>2026</span>
           <span>on Semble</span>
         </div>
       </div>
-      {curator.sentence.length > 0 && (
+      {props.sentence.length > 0 && (
         <div
           style={{
             display: 'flex',
@@ -101,7 +110,7 @@ function Outro(props: { curator: NonNullable<Props['curator']> }) {
             color: FADED,
           }}
         >
-          {getWords(curator.sentence).map((word, index) => (
+          {getWords(props.sentence).map((word, index) => (
             <span key={index} style={{ display: 'flex' }}>
               {word.map((run, runIndex) => (
                 <span
@@ -127,23 +136,26 @@ function Generic() {
         flexDirection: 'column',
         justifyContent: 'center',
         flexGrow: 1,
-        gap: 12,
+        gap: 20,
       }}
     >
-      <div style={{ display: 'flex', gap: 16, fontSize: 40, color: INK }}>
+      <div
+        style={{
+          display: 'flex',
+          gap: 24,
+          fontSize: 96,
+          fontWeight: 800,
+          lineHeight: 1.05,
+          letterSpacing: '-0.03em',
+          color: INK,
+        }}
+      >
+        <span>Your</span>
         <span style={{ color: ACCENT }}>2026</span>
         <span>on Semble</span>
       </div>
-      <span
-        style={{
-          maxWidth: 900,
-          fontSize: 64,
-          lineHeight: 1.3,
-          letterSpacing: '-0.02em',
-          color: FADED,
-        }}
-      >
-        A year of saving and connecting on Semble.
+      <span style={{ fontSize: 40, color: '#495057' }}>
+        A look back at a year of saving and connecting.
       </span>
     </div>
   );
@@ -181,7 +193,16 @@ export default async function RecapOpenGraph(props: Props) {
           2026 Recap
         </span>
       </div>
-      {props.curator ? <Outro curator={props.curator} /> : <Generic />}
+      {props.curator ? (
+        <Outro {...props.curator} />
+      ) : props.network ? (
+        <Outro sentence={props.network} />
+      ) : (
+        <Generic />
+      )}
+      <span style={{ fontSize: 32, fontWeight: 800, color: ACCENT }}>
+        {`semble.so${RECAP_PATH}`}
+      </span>
     </div>,
     {
       ...size,
