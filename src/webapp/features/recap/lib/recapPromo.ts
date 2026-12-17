@@ -7,7 +7,8 @@ export type RecapPromoPlacement =
   /** Guests' network banner on home */
   | 'home-network'
   | 'explore'
-  | 'profile';
+  | 'profile'
+  | 'landing';
 
 export const getRecapDismissedCookie = (placement: RecapPromoPlacement) =>
   `recap-2026-dismissed-${placement}`;
