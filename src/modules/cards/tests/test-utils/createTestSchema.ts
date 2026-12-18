@@ -366,6 +366,10 @@ export async function createTestSchema(db: PostgresJsDatabase) {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS feed_activities_source_idx ON feed_activities(source);
   `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS feed_activities_collection_ids_gin
+    ON feed_activities USING gin ((metadata->'collectionIds'));
+  `);
 
   // Index for efficient AT URI look ups
   await db.execute(sql`

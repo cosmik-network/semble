@@ -20,6 +20,9 @@ export default function useTaggedItems(props: Props) {
       props.user,
       limit,
     ),
+    // The endpoint regex-scans notes/descriptions; minutes-stale lists are
+    // fine and keep remounts from re-running the scan
+    staleTime: 5 * 60_000,
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       getTaggedItems({

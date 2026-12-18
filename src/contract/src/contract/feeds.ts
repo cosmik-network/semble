@@ -25,10 +25,8 @@ const FeedQuery = z.object({
     .optional()
     .transform((val) => (val === undefined ? undefined : [val].flat())),
   includeKnownBots: z.coerce.boolean().optional(),
-  // Filter activities by #tags in the text most relevant to each activity
-  // type: the collected annotation card's note or the actor's note on the URL
-  // card, the descriptions of the collections in this activity, the
-  // connection note, or any batched annotation note
+  // Filter activities to those whose collections include one tagged (via
+  // description) with the tag — i.e. cards added to a tagged collection
   tags: z
     .union([z.string(), z.array(z.string())])
     .optional()

@@ -6,6 +6,7 @@ import {
   uuid,
   index,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const feedActivities = pgTable(
   'feed_activities',
@@ -57,5 +58,11 @@ export const feedActivities = pgTable(
     ),
     // Index for filtering by source (Margin content)
     sourceIdx: index('feed_activities_source_idx').on(table.source),
+    // Tag-filtered feeds match tagged collection ids against the activity's
+    // denormalized collectionIds (jsonb ?| containment)
+    collectionIdsIdx: index('feed_activities_collection_ids_gin').using(
+      'gin',
+      sql`(${table.metadata} -> 'collectionIds')`,
+    ),
   }),
 );
