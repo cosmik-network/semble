@@ -10,6 +10,7 @@ import { getServerSession } from '@/lib/auth/dal.server';
 import { authKeys } from '@/lib/auth/authKeys';
 import { profileKeys } from '@/features/profile/lib/profileKeys';
 import { makeServerQueryClient } from '@/lib/queryClient';
+import ServiceNoticeBanner from '@/components/serviceNotice/ServiceNoticeBanner';
 
 export const viewport: Viewport = {
   themeColor: [
@@ -91,6 +92,7 @@ export default async function RootLayout({
       </head>
       <body className={GlobalStyles.main}>
         <Providers dehydratedState={dehydrate(queryClient)}>
+          <ServiceNoticeBanner />
           {children}
         </Providers>
         <Analytics />
