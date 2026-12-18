@@ -42,13 +42,20 @@ import {
 import { parseReaderContent } from '../../lib/parseReaderContent';
 import { textQuoteSelectorFromSelection } from '../../lib/textQuoteSelectorFromSelection';
 import { usePassageHighlight } from '../../lib/usePassageHighlight';
+import {
+  usePassageHover,
+  type PassageStop,
+  type PointedPassages,
+} from '../../lib/usePassageHover';
 import AnnotationNoteForm from '../AnnotationNoteForm/AnnotationNoteForm';
 import AnnotationSavedBar from '../AnnotationSavedBar/AnnotationSavedBar';
+import PassageActions from '../PassageActions/PassageActions';
 import ReaderAnnotationPanel, {
   type AnnotationPanelState,
 } from '../ReaderAnnotationPanel/ReaderAnnotationPanel';
 import ReaderAnnotationLayer, {
   ReaderAnnotationRail,
+  passageRectsOf,
   type RailTick,
   type LineRect,
   type Stroke,
@@ -96,6 +103,9 @@ const EMPTY_LAYOUT: AnnotationLayout = {
 };
 
 const RAIL_WIDTH = 24;
+
+// Room a passage's actions need above its first line
+const ACTIONS_ROOM = 96;
 
 // Where the panel sits beside the article rather than over it
 const WIDE_SCREEN = '(min-width: 48em)';
@@ -319,7 +329,17 @@ export default function ReaderArticle(props: Props) {
     return () => observer.disconnect();
   }, [hasArticle]);
 
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  // The passage under the pointer, or a whole stroke from its avatars
+  const [hovered, setHovered] = useState<{ id: string; cid?: string } | null>(
+    null,
+  );
+  const hover = usePassageHover();
+  const openActionsCid = hover.open?.stops[hover.open.index].cid;
+  const openActionsStroke = openActionsCid
+    ? layout.strokes.find((stroke) =>
+        stroke.group.passages.some((p) => p.view.cid === openActionsCid),
+      )
+    : undefined;
   // The passage the panel is pointing at in a merged stroke, painted solid
   const [focus, setFocus] = useState<{ card: string; cid: string | null }>();
 
@@ -395,24 +415,63 @@ export default function ReaderArticle(props: Props) {
   const strokeAt = (
     clientX: number,
     clientY: number,
-  ): (StrokeTarget & { id: string }) | null => {
+  ): (StrokeTarget & { id: string; pointed: PointedPassages }) | null => {
     const layer = layerRef.current;
     if (!layer) return null;
     const box = layer.getBoundingClientRect();
     const x = clientX - box.left;
     const y = clientY - box.top;
     for (const stroke of layout.strokes) {
-      const isHit = stroke.rects.some(
-        (r) =>
-          x >= r.left &&
-          x <= r.left + r.width &&
-          y >= r.top &&
-          y <= r.top + r.height,
-      );
-      if (isHit) {
+      const under = stroke.group.passages
+        .map((passage) => ({
+          passage,
+          rects: passageRectsOf(stroke, passage.view.cid),
+        }))
+        .map((entry) => ({
+          ...entry,
+          line: entry.rects.findIndex(
+            (r) =>
+              x >= r.left &&
+              x <= r.left + r.width &&
+              y >= r.top &&
+              y <= r.top + r.height,
+          ),
+        }))
+        .filter((entry) => entry.line !== -1)
+        // The shortest is the one hardest to point at any other way
+        .sort(
+          (a, b) =>
+            a.passage.end -
+              a.passage.start -
+              (b.passage.end - b.passage.start) ||
+            Number(!!b.passage.myCardId) - Number(!!a.passage.myCardId),
+        );
+      const target = under[0];
+      if (target) {
+        // Above the passage, unless its start is scrolled out of view
+        const viewportTop =
+          viewportRef.current?.getBoundingClientRect().top ?? 0;
+        const hasRoom =
+          box.top + target.rects[0].top - viewportTop >= ACTIONS_ROOM;
         return {
           id: stroke.group.id,
           cids: stroke.group.passages.map((p) => p.view.cid),
+          pointed: {
+            stops: under.flatMap(({ passage: { view } }): PassageStop[] => {
+              // Hidden ones aren't offered, as on the strokes
+              const mine = props.annotationVisibility.mine
+                ? view.annotationCards.filter((card) => card.userId === myId)
+                : [];
+              return mine.length
+                ? mine.map((card) => ({ cid: view.cid, cardId: card.cardId }))
+                : [{ cid: view.cid }];
+            }),
+            anchor: {
+              cid: target.passage.view.cid,
+              line: hasRoom ? 0 : target.line,
+              left: x - 24,
+            },
+          },
         };
       }
     }
@@ -427,15 +486,29 @@ export default function ReaderArticle(props: Props) {
     // Not while selecting text or working with a selection
     if (active || e.buttons) return;
     const hit = isOnLink(e.target) ? null : strokeAt(e.clientX, e.clientY);
-    const id = hit?.id ?? null;
-    if (id === hoveredId) return;
-    setHoveredId(id);
+    // On touch, tapping opens the panel, which has the same actions
+    if (isHoverDevice) hover.point(hit?.pointed ?? null);
+    const cid = hit?.pointed.stops[0].cid;
+    if (hit?.id === hovered?.id && cid === hovered?.cid) return;
+    setHovered(hit && { id: hit.id, cid });
   };
 
-  const handleMouseLeave = () => setHoveredId(null);
+  const handleMouseLeave = () => {
+    setHovered(null);
+    hover.point(null);
+  };
+
+  const isWritingNote = stage === 'note' || hover.open?.stage === 'note';
+
+  // A press starts a selection, which owns the passage
+  const handlePointerDown = () => {
+    setHovered(null);
+    if (!isWritingNote) hover.dismiss();
+  };
 
   const handleClick = (e: React.MouseEvent) => {
-    if (active || document.getSelection()?.isCollapsed === false) return;
+    if (active || isWritingNote) return;
+    if (document.getSelection()?.isCollapsed === false) return;
     if (isOnLink(e.target)) return;
     const hit = strokeAt(e.clientX, e.clientY);
     if (hit) togglePanel(hit.id, hit.cids);
@@ -478,7 +551,7 @@ export default function ReaderArticle(props: Props) {
 
   const handleTextSelection = () => {
     // Writing a note owns the passage until it closes
-    if (stage === 'note') return;
+    if (isWritingNote) return;
 
     const selection = document.getSelection();
     const container = articleRef.current;
@@ -668,13 +741,16 @@ export default function ReaderArticle(props: Props) {
                   freshId={freshGroupId}
                   onFreshEnd={() => setFreshCardId(null)}
                   flash={flash ?? undefined}
-                  focusedCid={
+                  focusedCids={[
+                    openActionsCid,
+                    hovered?.cid,
                     panelTarget && focus?.card === panelTarget.cids[0]
                       ? focus.cid
-                      : null
-                  }
+                      : null,
+                  ].filter((cid): cid is string => !!cid)}
                   activeIds={[
-                    ...(hoveredId ? [hoveredId] : []),
+                    ...(hovered ? [hovered.id] : []),
+                    ...(openActionsStroke ? [openActionsStroke.group.id] : []),
                     ...(panelStroke ? [panelStroke.group.id] : []),
                   ]}
                   pinnedId={panelStroke?.group.id}
@@ -687,8 +763,7 @@ export default function ReaderArticle(props: Props) {
                   onTouchEnd={handleTextSelection}
                   onMouseMove={handleMouseMove}
                   onMouseLeave={handleMouseLeave}
-                  // A press starts a selection, which owns the passage
-                  onPointerDown={handleMouseLeave}
+                  onPointerDown={handlePointerDown}
                   onClick={handleClick}
                   style={{
                     // Above the strokes
@@ -696,7 +771,7 @@ export default function ReaderArticle(props: Props) {
                     fontSize: `${settings.fontSize}px`,
                     lineHeight: 1.8,
                     color: 'var(--mantine-color-text)',
-                    cursor: hoveredId ? 'pointer' : undefined,
+                    cursor: hovered ? 'pointer' : undefined,
                   }}
                 >
                   {article}
@@ -710,9 +785,16 @@ export default function ReaderArticle(props: Props) {
                         group.passages.map((p) => p.view.cid),
                       )
                     }
-                    onHover={setHoveredId}
+                    onHover={(id) => setHovered(id ? { id } : null)}
                   />
                 )}
+
+                <PassageActions
+                  hover={hover}
+                  strokes={layout.strokes}
+                  visibility={props.annotationVisibility}
+                  viewportRef={viewportRef}
+                />
 
                 {active && (
                   <Popover

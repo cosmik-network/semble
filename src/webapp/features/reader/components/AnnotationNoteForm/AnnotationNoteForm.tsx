@@ -10,24 +10,30 @@ import {
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useState } from 'react';
+import { useEffect, useRef, useState, useId } from 'react';
 import { BsExclamation } from 'react-icons/bs';
 import NoteTextarea from '@/components/input/noteTextarea/NoteTextarea';
 import { MAX_NOTE_LENGTH } from '@/features/cards/components/cardNoteEditor/CardNoteEditor';
 import { cardKeys } from '@/features/cards/lib/cardKeys';
 import { getCardFromMyLibrary } from '@/features/cards/lib/dal';
+import type { AnnotationDisplay } from '@/features/cards/lib/annotation';
+import useAddAnnotation from '@/features/cards/lib/mutations/useAddAnnotation';
 import useAddCard from '@/features/cards/lib/mutations/useAddCard';
 import useUpdateAnnotationAssociations from '@/features/cards/lib/mutations/useUpdateAnnotationAssociations';
 
 interface Props {
   url: string;
-  annotationCardId: string;
+  /** The viewer's card, once they have one on the passage */
+  annotationCardId?: string;
+  /** Without a card, saves this passage along with the note */
+  unsavedAnnotation?: AnnotationDisplay;
   /** Editing an existing note */
   initialNote?: string;
   onClose: () => void;
 }
 
 export default function AnnotationNoteForm(props: Props) {
+  const formRef = useRef<HTMLFormElement>(null);
   const noteId = useId();
   const remainingId = useId();
   const [note, setNote] = useState(props.initialNote ?? '');
@@ -39,9 +45,17 @@ export default function AnnotationNoteForm(props: Props) {
     queryFn: () => getCardFromMyLibrary(props.url),
   });
   const updateAnnotation = useUpdateAnnotationAssociations();
+  const addAnnotation = useAddAnnotation();
   const addCard = useAddCard();
 
-  const isSubmitting = updateAnnotation.isPending || addCard.isPending;
+  const isSubmitting =
+    updateAnnotation.isPending || addAnnotation.isPending || addCard.isPending;
+
+  // Not autoFocus, which scrolls to where the form is before its popover has
+  // been placed
+  useEffect(() => {
+    formRef.current?.querySelector('textarea')?.focus({ preventScroll: true });
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +66,17 @@ export default function AnnotationNoteForm(props: Props) {
         await addCard.mutateAsync({ url: props.url });
         setSaveUrl(false);
       }
-      if (trimmedNote !== (props.initialNote?.trim() ?? '')) {
+      if (!props.annotationCardId) {
+        if (props.unsavedAnnotation) {
+          await addAnnotation.mutateAsync({
+            url: props.url,
+            selectors: props.unsavedAnnotation.selectors,
+            note: trimmedNote || undefined,
+            // Credits whoever's card it came from, as the save modal does
+            viaCardId: props.unsavedAnnotation.id,
+          });
+        }
+      } else if (trimmedNote !== (props.initialNote?.trim() ?? '')) {
         await updateAnnotation.mutateAsync({
           cardId: props.annotationCardId,
           note: trimmedNote,
@@ -73,6 +97,7 @@ export default function AnnotationNoteForm(props: Props) {
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       aria-label={isEditing ? 'Edit note' : 'Add a note to this annotation'}
     >
@@ -85,7 +110,8 @@ export default function AnnotationNoteForm(props: Props) {
           id={noteId}
           variant="filled"
           rows={3}
-          autoFocus
+          // For the popover's focus trap
+          data-autofocus
           maxLength={MAX_NOTE_LENGTH}
           placeholder="What stood out to you?"
           value={note}
@@ -97,6 +123,11 @@ export default function AnnotationNoteForm(props: Props) {
             </Text>
           }
         />
+        {!props.annotationCardId && (
+          <Text size="xs" c="dimmed">
+            This also saves the annotation to your library.
+          </Text>
+        )}
         <VisuallyHidden id={remainingId} aria-live="polite">
           {`${MAX_NOTE_LENGTH - note.length} characters remaining`}
         </VisuallyHidden>
