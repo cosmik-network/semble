@@ -155,7 +155,7 @@ export default function MergedPassageFeed(props: Props) {
         passage={open}
         myId={props.myId}
         showQuote={props.showQuote}
-        onRemoved={back}
+        onLastRemoved={back}
       />
     );
   }
@@ -176,7 +176,11 @@ export default function MergedPassageFeed(props: Props) {
           All annotations
         </Button>
         <Card withBorder radius="lg" p="sm">
-          <LoadedPassage passage={open} myId={props.myId} onRemoved={back} />
+          <LoadedPassage
+            passage={open}
+            myId={props.myId}
+            onLastRemoved={back}
+          />
         </Card>
       </Stack>
     );
