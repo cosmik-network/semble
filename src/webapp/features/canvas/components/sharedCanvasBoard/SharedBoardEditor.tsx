@@ -34,7 +34,6 @@ import {
   linkCardHeight,
   linkCardParts,
 } from '../../model/linkCards';
-import { canvasKeys } from '../../lib/canvasKeys';
 import { jsonMeta } from '../../lib/jsonMeta';
 import { createLineCounter, onCardFontsLoaded } from '../../lib/lineCounter';
 import { showCanvasError } from '../../lib/showCanvasError';
@@ -42,8 +41,8 @@ import { CanvasCollectionFramesProvider } from '../../lib/canvasCollectionFrames
 import { CanvasCopiesProvider } from '../../lib/canvasCopiesContext';
 import { CanvasMediaRevealsProvider } from '../../lib/canvasMediaRevealsContext';
 import { CanvasServerProvider } from '../../lib/canvasServerContext';
-import { linkQuery, type LinkInfo } from '../../server/canvasServer';
-import { sharedCanvasServer } from '../../server/sharedCanvasServer';
+import { linkKeyOn, linkQuery, type LinkInfo } from '../../server/canvasServer';
+import { createSharedCanvasServer } from '../../server/sharedCanvasServer';
 import { CollectionFrameShapeUtil } from '../../shapes/collectionFrame/CollectionFrameShapeUtil';
 import { attachBoardExports } from '../../controller/boardExports';
 import { ConnectionArrowShapeUtil } from '../../shapes/connectionArrow/ConnectionArrowShapeUtil';
@@ -116,6 +115,10 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     queryKey: ['canvas', 'shared', props.shareToken],
     queryFn: () => createSembleClient().canvas.openShared(props.shareToken),
   });
+
+  // No card asks it for anything until the board has loaded
+  const ownerDid = opened.data?.record.ownerDid ?? '';
+  const server = useMemo(() => createSharedCanvasServer(ownerDid), [ownerDid]);
 
   // The board's owner, resolved through the public profile route. A failure
   // just leaves the row out
@@ -204,7 +207,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     const lines = createLineCounter(editor);
     const unlistenFonts = onCardFontsLoaded(lines.forget);
     const linkOf = (url: string) =>
-      queryClient.getQueryData<LinkInfo>(canvasKeys.link(url));
+      queryClient.getQueryData<LinkInfo>(linkKeyOn(server, url));
     const notes = attachCardNotes(editor, { linkOf, countLines: lines.count });
     setNoteView(notes.view);
     let detached = false;
@@ -214,9 +217,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       const outcomes = await Promise.all(
         urls.map(async (url): Promise<FetchOutcome> => {
           try {
-            const link = await queryClient.fetchQuery(
-              linkQuery(sharedCanvasServer, url),
-            );
+            const link = await queryClient.fetchQuery(linkQuery(server, url));
             notes.linkFetched(url, link);
             if (link.connections) {
               fetched.set(url, {
@@ -245,7 +246,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       linkCardHeight(linkCardParts(linkOf(url), lines.count, entry));
     const frames = attachCollectionFrames({
       editor,
-      server: sharedCanvasServer,
+      server,
       viewerDid: record.ownerDid,
       collectionPageUrl: getCollectionPageUrl,
       fetchLinks,
@@ -297,7 +298,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       arrows.detach();
       notes.detach();
     };
-  }, [editor, opened.data, tooNew, queryClient]);
+  }, [editor, opened.data, tooNew, queryClient, server]);
 
   useEffect(() => {
     editor?.user.updateUserPreferences({ colorScheme });
@@ -306,7 +307,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <div style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
-        <CanvasServerProvider server={sharedCanvasServer}>
+        <CanvasServerProvider server={server}>
           <CanvasCopiesProvider copies={null}>
             <CanvasMediaRevealsProvider mediaReveals={mediaReveals}>
               <CanvasCollectionFramesProvider

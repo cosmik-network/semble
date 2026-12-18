@@ -9,6 +9,10 @@ export const canvasKeys = {
   // all of them, refresh the board's links too
   links: () => [...cardKeys.all(), 'canvas-link'] as const,
   link: (url: string) => [...canvasKeys.links(), url] as const,
+  // A shared board's links carry its owner's notes, so they're kept apart from
+  // the viewer's own
+  sharedLink: (ownerDid: string, url: string) =>
+    ['canvas-shared-link', ownerDid, url] as const,
   annotations: (url: string) =>
     [...cardKeys.all(), 'canvas-annotations', url] as const,
   librarySearch: (query: string) =>
