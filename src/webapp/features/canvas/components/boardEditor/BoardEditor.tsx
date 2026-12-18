@@ -175,6 +175,7 @@ export default function BoardEditor(props: Props) {
       NavigationPanel: () => (
         <BoardNavigation
           arrowView={controller?.arrowView ?? null}
+          noteView={controller?.noteView ?? null}
           quickAdd={controller?.quickAdd ?? null}
         />
       ),

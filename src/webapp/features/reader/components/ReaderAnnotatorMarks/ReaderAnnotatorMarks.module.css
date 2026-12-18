@@ -1,0 +1,9 @@
+.mark {
+  position: absolute;
+  left: calc(100% + 12px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  -webkit-tap-highlight-color: transparent;
+}

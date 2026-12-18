@@ -16,7 +16,9 @@ import type { CollectionPageUrl } from '../model/collectionFrames';
 import { withProxiedExportImages } from '../lib/proxiedExportImages';
 import { invalidateChangedLinks } from '../lib/linkChanges';
 import { attachArrows, isDerivedArrowRecord } from './arrows';
+import { attachCardNotes } from './cardNotes';
 import { isConnectionArrow } from '../shapes/connectionArrow/connectionArrows';
+import { cardNotes, savedPageBounds } from '../shapes/linkCard/cardNotes';
 import {
   COLLECTION_LOAD_FAILED,
   attachCollectionFrames,
@@ -79,13 +81,13 @@ function readAsDataUrl(blob: Blob) {
 }
 
 // Without connection arrows, which are most of a large board's shapes and too
-// fine to make out at thumbnail size
+// fine to make out at thumbnail size. Notes show as saved for everyone.
 async function captureThumbnail(editor: Editor) {
   const shapes = editor
     .getCurrentPageShapes()
     .filter((shape) => !isConnectionArrow(shape));
   const pageBounds = shapes.flatMap(
-    (shape) => editor.getShapePageBounds(shape) ?? [],
+    (shape) => savedPageBounds(editor, shape) ?? [],
   );
   if (pageBounds.length === 0) return null;
   const bounds = Box.Common(pageBounds);
@@ -103,12 +105,16 @@ async function captureThumbnail(editor: Editor) {
     });
     document.body.append(container);
   }
+  const { thumbnailsDrawing } = cardNotes(editor);
+  thumbnailsDrawing.update((count) => count + 1);
   try {
     const { blob } = await withProxiedExportImages(() =>
       editor.toImage(
         shapes.map((shape) => shape.id),
         {
           format: 'jpeg',
+          bounds: bounds.clone().expandBy(editor.options.defaultSvgPadding),
+          padding: 0,
           quality: 0.8,
           background: true,
           scale: Math.min(1, THUMBNAIL_WIDTH / bounds.w),
@@ -117,6 +123,7 @@ async function captureThumbnail(editor: Editor) {
     );
     return await readAsDataUrl(blob);
   } finally {
+    thumbnailsDrawing.update((count) => count - 1);
     if (offPage) container.remove();
   }
 }
@@ -186,10 +193,17 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
     fetchedConnections: () => links.fetchedConnections(),
   });
   const links = attachLinkCards(deps, {
-    onLinkFetched: arrows.reconcileSoon,
+    onLinkFetched(url, link) {
+      notes.linkFetched(url, link);
+      arrows.reconcileSoon();
+    },
     connectionUrls: ends.urls,
     placeCollection: (address, at, link) =>
       openCollection(address, { at, link }),
+  });
+  const notes = attachCardNotes(editor, {
+    linkOf: links.linkOf,
+    countLines: links.countLines,
   });
   const connectionDeleted = (connectionId: string) => {
     arrows.dropConnection(connectionId);
@@ -319,6 +333,7 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
         getSession: () => ({
           editor: session.get() ?? {},
           arrows: arrows.saveSettings(),
+          notes: notes.saveSettings(),
         }),
         getThumbnail: () => captureThumbnail(editor),
         // Listeners hear about changes on the next frame, which never comes
@@ -331,6 +346,7 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
         hasDocument = document !== null;
         links.showKnownLinks(known);
         arrows.restoreSettings(saved?.arrows);
+        notes.restoreSettings(saved?.notes);
         loadSnapshot(editor.store, {
           document: (document ?? undefined) as TLStoreSnapshot | undefined,
           session: saved?.editor as TLSessionStateSnapshot | undefined,
@@ -414,6 +430,7 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
     collectionFrames,
     mediaReveals,
     arrowView: arrows.view,
+    noteView: notes.view,
     connectionPicker: connections.picker,
     undoToast: connections.undoToast,
     // What the picker and toasts call a connection's end
@@ -434,6 +451,7 @@ export function attachCanvasController(deps: CanvasControllerDeps) {
       connections.detach();
       refreshLoop.detach();
       arrows.detach();
+      notes.detach();
       const linksDetached = links.detach();
       // Close before unlistening: its flush reports pending changes through
       // the listener

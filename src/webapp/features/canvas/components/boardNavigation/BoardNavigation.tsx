@@ -18,9 +18,11 @@ import {
   LuEye,
   LuScan,
   LuSpline,
+  LuUsers,
   LuZoomIn,
   LuZoomOut,
 } from 'react-icons/lu';
+import { MdOutlineStickyNote2 } from 'react-icons/md';
 import { RiScreenshot2Line } from 'react-icons/ri';
 import {
   exportAs,
@@ -32,6 +34,7 @@ import {
   type Editor,
 } from 'tldraw';
 import type { CanvasController } from '../../controller/canvasController';
+import type { NoteView } from '../../controller/cardNotes';
 import { withProxiedExportImages } from '../../lib/proxiedExportImages';
 import { withExportTitle } from '../../controller/boardExports';
 import classes from './BoardNavigation.module.css';
@@ -40,6 +43,7 @@ import './focusMode.css';
 interface Props {
   // Null until the board has loaded
   arrowView: CanvasController['arrowView'] | null;
+  noteView: NoteView | null;
   quickAdd: CanvasController['quickAdd'] | null;
 }
 
@@ -78,7 +82,7 @@ function NavPill(props: { children: ReactNode }) {
   );
 }
 
-interface ArrowMenuItemProps {
+interface ToggleMenuItemProps {
   label: string;
   icon: ReactNode;
   checked: boolean;
@@ -87,7 +91,7 @@ interface ArrowMenuItemProps {
 }
 
 // Stays open, so several can be toggled in one go
-function ArrowMenuItem(props: ArrowMenuItemProps) {
+function ToggleMenuItem(props: ToggleMenuItemProps) {
   return (
     <Menu.Item
       role="menuitemcheckbox"
@@ -191,23 +195,55 @@ export default function BoardNavigation(props: Props) {
     [props.arrowView],
   );
 
+  const notesHidden = useValue(
+    'notes hidden',
+    () => props.noteView?.areHidden(),
+    [props.noteView],
+  );
+  const notesHiddenForEveryone = useValue(
+    'notes hidden for everyone',
+    () => props.noteView?.areHiddenForEveryone(),
+    [props.noteView],
+  );
+
+  const noteItems = (
+    <>
+      <ToggleMenuItem
+        label="Hide notes"
+        icon={<LuEyeOff size={16} />}
+        checked={!!notesHidden}
+        disabled={!props.noteView}
+        onClick={() => props.noteView?.toggleHidden()}
+      />
+      {!isReadonly && (
+        <ToggleMenuItem
+          label="Hide notes for everyone"
+          icon={<LuUsers size={16} />}
+          checked={!!notesHiddenForEveryone}
+          disabled={!props.noteView}
+          onClick={() => props.noteView?.toggleHiddenForEveryone()}
+        />
+      )}
+    </>
+  );
+
   const arrowItems = (
     <>
-      <ArrowMenuItem
+      <ToggleMenuItem
         label="Focus arrows on hover"
         icon={<LuSpline size={16} />}
         checked={!!focusOn}
         disabled={!props.arrowView || !!hidden}
         onClick={() => props.arrowView?.toggleFocus()}
       />
-      <ArrowMenuItem
+      <ToggleMenuItem
         label="Show connection labels"
         icon={<LuCaptions size={16} />}
         checked={!!labelsOn}
         disabled={!props.arrowView || !!hidden}
         onClick={() => props.arrowView?.toggleLabels()}
       />
-      <ArrowMenuItem
+      <ToggleMenuItem
         label="Hide arrows"
         icon={<LuEyeOff size={16} />}
         checked={!!hidden}
@@ -289,6 +325,23 @@ export default function BoardNavigation(props: Props) {
             </Menu.Target>
             <Menu.Dropdown>{arrowItems}</Menu.Dropdown>
           </Menu>
+          <Menu position="top-start" shadow="sm" withinPortal={false}>
+            <Menu.Target>
+              <Tooltip label="Notes" withArrow withinPortal={false}>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  radius="xl"
+                  size="lg"
+                  aria-label="Notes"
+                  disabled={!props.noteView}
+                >
+                  <MdOutlineStickyNote2 size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Menu.Target>
+            <Menu.Dropdown>{noteItems}</Menu.Dropdown>
+          </Menu>
         </NavPill>
         <NavPill>
           <NavButton
@@ -342,6 +395,9 @@ export default function BoardNavigation(props: Props) {
               <Menu.Divider />
               <Menu.Label>Arrows</Menu.Label>
               {arrowItems}
+              <Menu.Divider />
+              <Menu.Label>Notes</Menu.Label>
+              {noteItems}
               <Menu.Divider />
               <Menu.Item
                 leftSection={<RiScreenshot2Line size={16} />}

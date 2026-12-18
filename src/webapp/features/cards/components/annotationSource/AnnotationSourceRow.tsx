@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, Group, Image, Stack } from '@mantine/core';
+import { Anchor, Card, Group, Image, Stack, Tooltip } from '@mantine/core';
 import { useState } from 'react';
 import { LinkAnchor } from '@/components/link/MantineLink';
 import { getDomain } from '@/lib/utils/link';
@@ -50,16 +50,20 @@ export default function AnnotationSourceRow(props: Props) {
             {props.title}
           </LinkAnchor>
         )}
-        <LinkAnchor
-          href={props.href}
-          fz="sm"
-          c="gray"
-          lineClamp={1}
-          w="fit-content"
-          maw="100%"
-        >
-          {getDomain(props.url)}
-        </LinkAnchor>
+        <Tooltip label={props.url}>
+          <Anchor
+            onClick={(e) => e.stopPropagation()}
+            href={props.url}
+            target="_blank"
+            fz="sm"
+            c="gray"
+            lineClamp={1}
+            w="fit-content"
+            maw="100%"
+          >
+            {getDomain(props.url)}
+          </Anchor>
+        </Tooltip>
       </Stack>
     </Group>
   );

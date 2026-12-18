@@ -29,6 +29,10 @@ import {
   type TLUiContextMenuProps,
 } from 'tldraw';
 import { selectedCardsHideArrows } from '../../shapes/connectionArrow/connectionArrows';
+import {
+  selectedCardsHideNote,
+  selectedCardsWithNotes,
+} from '../../shapes/linkCard/cardNotes';
 
 // tldraw's DefaultContextMenu with Radix's open state following tldraw's.
 // In the default, a press on tldraw's menu click capture closes the menu
@@ -151,6 +155,16 @@ function BoardContextMenuContent() {
     () => selectedCardsHideArrows(editor),
     [editor],
   );
+  const cardsHideNote = useValue(
+    'selected cards hide note',
+    () => selectedCardsHideNote(editor),
+    [editor],
+  );
+  const notes = useValue(
+    'selected notes',
+    () => (selectedCardsWithNotes(editor).length > 1 ? 'notes' : 'note'),
+    [editor],
+  );
   if (!isSelecting) return null;
 
   return (
@@ -169,7 +183,7 @@ function BoardContextMenuContent() {
         </TldrawUiMenuGroup>
       )}
       {cardsHideArrows !== null && !isReadonly && (
-        <TldrawUiMenuGroup id="card-arrows">
+        <TldrawUiMenuGroup id="card-view">
           <TldrawUiMenuItem
             id="toggle-card-arrows"
             label={cardsHideArrows ? 'Show arrows' : 'Hide arrows'}
@@ -177,6 +191,15 @@ function BoardContextMenuContent() {
               actions['toggle-card-arrows']?.onSelect('context-menu')
             }
           />
+          {cardsHideNote !== null && (
+            <TldrawUiMenuItem
+              id="toggle-card-notes"
+              label={`${cardsHideNote ? 'Show' : 'Hide'} ${notes}`}
+              onSelect={() =>
+                actions['toggle-card-notes']?.onSelect('context-menu')
+              }
+            />
+          )}
         </TldrawUiMenuGroup>
       )}
       <ClipboardMenuGroup />

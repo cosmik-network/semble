@@ -53,6 +53,9 @@ import ReaderAnnotationLayer, {
   type LineRect,
   type Stroke,
 } from '../ReaderAnnotationLayer/ReaderAnnotationLayer';
+import ReaderAnnotatorMarks, {
+  MARKS_WIDTH,
+} from '../ReaderAnnotatorMarks/ReaderAnnotatorMarks';
 import SelectionToolbar from '../SelectionToolbar/SelectionToolbar';
 import {
   READER_CONTAINER_SIZE,
@@ -79,6 +82,8 @@ interface AnnotationLayout {
   ticks: RailTick[];
   /** Whether the margin beside the text fits the rail */
   hasRailRoom: boolean;
+  /** Whether the other margin fits the annotators' avatars */
+  hasMarksRoom: boolean;
 }
 
 const EMPTY_LAYOUT: AnnotationLayout = {
@@ -87,6 +92,7 @@ const EMPTY_LAYOUT: AnnotationLayout = {
   unanchored: [],
   ticks: [],
   hasRailRoom: false,
+  hasMarksRoom: false,
 };
 
 const RAIL_WIDTH = 24;
@@ -237,6 +243,7 @@ export default function ReaderArticle(props: Props) {
       unanchored,
       ticks,
       hasRailRoom: box.left - viewportBox.left >= RAIL_WIDTH,
+      hasMarksRoom: viewportBox.right - box.right >= MARKS_WIDTH,
     });
   });
 
@@ -694,6 +701,18 @@ export default function ReaderArticle(props: Props) {
                 >
                   {article}
                 </Box>
+                {layout.hasMarksRoom && (
+                  <ReaderAnnotatorMarks
+                    strokes={layout.strokes}
+                    onSelect={({ group }) =>
+                      togglePanel(
+                        group.id,
+                        group.passages.map((p) => p.view.cid),
+                      )
+                    }
+                    onHover={setHoveredId}
+                  />
+                )}
 
                 {active && (
                   <Popover
