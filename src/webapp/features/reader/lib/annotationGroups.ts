@@ -26,10 +26,39 @@ export interface AnnotationGroup {
   /** Note-bearing cards across every passage — from each view's capped
    * notes-first preview, so exact unless a passage has more notes than that */
   noteCount: number;
+  /** Others first, then the viewer. From each view's capped preview, so
+   * possibly short of annotatorCount */
+  annotatorIds: string[];
+  annotatorCount: number;
 }
 
 const noteCountOf = (view: AnnotationView) =>
   view.annotationCards.filter((card) => card.note).length;
+
+function annotatorsOf(
+  passages: AnchoredPassage[],
+  myId: string | undefined,
+  visibility: AnnotationVisibility,
+) {
+  const ids = new Set<string>();
+  let unlisted = 0;
+  for (const { view } of passages) {
+    const viewIds = new Set(view.annotationCards.map((card) => card.userId));
+    viewIds.forEach((id) => ids.add(id));
+    // People past the preview may repeat across passages, so take the most
+    // any one passage leaves out rather than the sum
+    unlisted = Math.max(unlisted, view.libraryCount - viewIds.size);
+  }
+  const hasMe = !!myId && ids.delete(myId) && visibility.mine;
+  const annotatorIds = [
+    ...(visibility.others ? Array.from(ids) : []),
+    ...(hasMe ? [myId] : []),
+  ];
+  return {
+    annotatorIds,
+    annotatorCount: annotatorIds.length + (visibility.others ? unlisted : 0),
+  };
+}
 
 export interface GroupedAnnotations {
   /** Strokes on the article, in reading order */
@@ -45,8 +74,9 @@ export function groupAnnotations(
   myId: string | undefined,
   visibility: AnnotationVisibility,
 ): GroupedAnnotations {
+  type DraftGroup = Omit<AnnotationGroup, 'annotatorIds' | 'annotatorCount'>;
   const passages: AnchoredPassage[] = [];
-  const unanchored = new Map<string, AnnotationGroup>();
+  const unanchored = new Map<string, DraftGroup>();
   for (const view of views) {
     const selector = view.selectors.find((s) => s.type === 'TextQuoteSelector');
     if (!selector) continue;
@@ -90,7 +120,7 @@ export function groupAnnotations(
 
   passages.sort((a, b) => a.start - b.start || a.end - b.end);
 
-  const groups: AnnotationGroup[] = [];
+  const groups: DraftGroup[] = [];
   for (const passage of passages) {
     const last = groups.at(-1);
     if (last && passage.start < last.end) {
@@ -112,5 +142,12 @@ export function groupAnnotations(
       });
     }
   }
-  return { groups, unanchored: Array.from(unanchored.values()) };
+  const withAnnotators = (group: DraftGroup): AnnotationGroup => ({
+    ...group,
+    ...annotatorsOf(group.passages, myId, visibility),
+  });
+  return {
+    groups: groups.map(withAnnotators),
+    unanchored: Array.from(unanchored.values(), withAnnotators),
+  };
 }
