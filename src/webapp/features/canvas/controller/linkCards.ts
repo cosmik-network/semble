@@ -9,7 +9,7 @@ import {
 } from 'tldraw';
 import { canvasKeys } from '../lib/canvasKeys';
 import { announceLinkChange, watchLinkChanges } from '../lib/linkChanges';
-import { createLineCounter } from '../lib/lineCounter';
+import { createLineCounter, onCardFontsLoaded } from '../lib/lineCounter';
 import { jsonMeta } from '../lib/jsonMeta';
 import type { FetchedConnections } from '../model/arrows';
 import {
@@ -80,7 +80,7 @@ const NOTE_SIZE = 200;
 const KNOWN_LINKS_THROTTLE_MS = 500;
 
 export interface LinkCardsHooks {
-  onLinkFetched(): void;
+  onLinkFetched(url: string, link: LinkInfo): void;
   // Every URL whose connections the board draws, collection frames' pages
   // among them, which are fetched and kept like links
   connectionUrls(): string[];
@@ -220,7 +220,7 @@ export function attachLinkCards(deps: LinkCardsDeps, hooks: LinkCardsHooks) {
       fetchedAt,
     };
     sizeCards([url]);
-    hooks.onLinkFetched();
+    hooks.onLinkFetched(url, link);
     knownLinksTimer ??= setTimeout(
       () => void saveKnownLinks(),
       KNOWN_LINKS_THROTTLE_MS,
@@ -351,17 +351,11 @@ export function attachLinkCards(deps: LinkCardsDeps, hooks: LinkCardsHooks) {
     { scope: 'document', source: 'user' },
   );
 
-  // Text measured in a fallback font is measured again once the app's loads.
-  // tldraw loads its own fonts for its shapes, which cards don't use.
-  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-  const remeasure = (event: FontFaceSetLoadEvent) => {
-    if (event.fontfaces.every((font) => font.family.startsWith('tldraw'))) {
-      return;
-    }
+  // Text measured in a fallback font is measured again once the app's loads
+  const unlistenFonts = onCardFontsLoaded(() => {
     lines.forget();
     sizeCards(cardUrls());
-  };
-  fonts?.addEventListener('loadingdone', remeasure);
+  });
 
   return {
     // Before the board's document loads, so its cards first paint from them
@@ -390,7 +384,7 @@ export function attachLinkCards(deps: LinkCardsDeps, hooks: LinkCardsHooks) {
           ]),
       ),
     detach() {
-      fonts?.removeEventListener('loadingdone', remeasure);
+      unlistenFonts();
       for (const type of ['url', 'text', 'files', 'svg-text'] as const) {
         editor.registerExternalContentHandler(type, null);
       }

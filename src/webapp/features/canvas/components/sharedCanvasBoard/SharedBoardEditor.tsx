@@ -17,6 +17,7 @@ import {
 import { createSembleClient } from '@/services/client.apiClient';
 import { getCollectionPageUrl } from '@/lib/utils/link';
 import { attachArrows } from '../../controller/arrows';
+import { attachCardNotes, type NoteView } from '../../controller/cardNotes';
 import {
   attachCollectionFrames,
   type CollectionFrames,
@@ -35,7 +36,7 @@ import {
 } from '../../model/linkCards';
 import { canvasKeys } from '../../lib/canvasKeys';
 import { jsonMeta } from '../../lib/jsonMeta';
-import { createLineCounter } from '../../lib/lineCounter';
+import { createLineCounter, onCardFontsLoaded } from '../../lib/lineCounter';
 import { showCanvasError } from '../../lib/showCanvasError';
 import { CanvasCollectionFramesProvider } from '../../lib/canvasCollectionFramesContext';
 import { CanvasCopiesProvider } from '../../lib/canvasCopiesContext';
@@ -101,6 +102,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
   const [arrowView, setArrowView] = useState<
     ReturnType<typeof attachArrows>['view'] | null
   >(null);
+  const [noteView, setNoteView] = useState<NoteView | null>(null);
   const [mediaReveals] = useState(createMediaReveals);
   const [collectionFrames, setCollectionFrames] =
     useState<CollectionFrames | null>(null);
@@ -145,11 +147,15 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       SharePanel: SharedLogoCard,
       // Quick add stays out on a read-only board
       NavigationPanel: () => (
-        <BoardNavigation arrowView={arrowView} quickAdd={null} />
+        <BoardNavigation
+          arrowView={arrowView}
+          noteView={noteView}
+          quickAdd={null}
+        />
       ),
       Overlays: SelectedArrowPill,
     }),
-    [name, author.data, arrowView],
+    [name, author.data, arrowView, noteView],
   );
 
   // Showing it would take migrating down, which tldraw can't do
@@ -195,6 +201,12 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       fetchedConnections: () => fetched,
     });
     setArrowView(arrows.view);
+    const lines = createLineCounter(editor);
+    const unlistenFonts = onCardFontsLoaded(lines.forget);
+    const linkOf = (url: string) =>
+      queryClient.getQueryData<LinkInfo>(canvasKeys.link(url));
+    const notes = attachCardNotes(editor, { linkOf, countLines: lines.count });
+    setNoteView(notes.view);
     let detached = false;
 
     // Through the cache the cards read, so a card and its arrows share a fetch
@@ -205,6 +217,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
             const link = await queryClient.fetchQuery(
               linkQuery(sharedCanvasServer, url),
             );
+            notes.linkFetched(url, link);
             if (link.connections) {
               fetched.set(url, {
                 connections: link.connections,
@@ -226,17 +239,10 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     );
 
     // Loading more is the one change a viewer makes, and only in their tab
-    const lines = createLineCounter(editor);
     const cardHeight: Parameters<
       typeof attachCollectionFrames
     >[0]['cardHeight'] = (url, entry) =>
-      linkCardHeight(
-        linkCardParts(
-          queryClient.getQueryData<LinkInfo>(canvasKeys.link(url)),
-          lines.count,
-          entry,
-        ),
-      );
+      linkCardHeight(linkCardParts(linkOf(url), lines.count, entry));
     const frames = attachCollectionFrames({
       editor,
       server: sharedCanvasServer,
@@ -284,9 +290,12 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     return () => {
       detached = true;
       setArrowView(null);
+      setNoteView(null);
+      unlistenFonts();
       setCollectionFrames(null);
       frames.detach();
       arrows.detach();
+      notes.detach();
     };
   }, [editor, opened.data, tooNew, queryClient]);
 

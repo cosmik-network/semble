@@ -44,6 +44,11 @@ export function boardOverrides(
         label: 'Hide or show arrows',
         onSelect: () => controller?.arrowView.toggleSelectedArrows(),
       };
+      actions['toggle-card-notes'] = {
+        id: 'toggle-card-notes',
+        label: 'Hide or show notes',
+        onSelect: () => controller?.noteView.toggleSelected(),
+      };
       actions['quick-add'] = {
         id: 'quick-add',
         label: 'Quick add',

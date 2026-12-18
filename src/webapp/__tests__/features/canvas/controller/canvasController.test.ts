@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { focusManager } from '@tanstack/react-query';
 import {
+  cardNotes,
+  savedPageBounds,
+} from '@/features/canvas/shapes/linkCard/cardNotes';
+import {
   DefaultColorStyle,
   DefaultDashStyle,
   createShapeId,
@@ -5227,6 +5231,487 @@ describe('arrows', () => {
       ).toEqual([true, true]);
     });
   });
+});
+
+describe('hiding notes', () => {
+  const NOTED = 'https://example.com/noted';
+  const PLAIN = 'https://example.com/plain';
+  const author = { id: 'did:plc:tester', name: 'Tester', handle: 'tester' };
+  const heightOf = (id: TLShapeId) =>
+    board.editor.getShapePageBounds(id)!.height;
+
+  // Two copies of a link with a note, and one link without
+  async function boardWithNotes() {
+    const server = new FakeServer();
+    server.links.set(
+      NOTED,
+      testLink(NOTED, {
+        saved: true,
+        note: { id: 'note-1', text: 'Worth a read', author },
+      }),
+    );
+    board = await createTestBoard({ server });
+    await board.dropUrl(NOTED, { x: 0, y: 0 });
+    await board.dropUrl(NOTED, { x: 800, y: 0 });
+    await board.dropUrl(PLAIN, { x: 1600, y: 0 });
+    const [noted, copy, plain] = board.linkCards().map((card) => card.id);
+    await vi.waitFor(() =>
+      expect(heightOf(noted)).toBeGreaterThan(heightOf(plain)),
+    );
+    return { server, noted, copy, plain, full: heightOf(noted) };
+  }
+
+  const reopen = async (server: FakeServer) => {
+    const first = board;
+    await first.dispose();
+    board = await createTestBoard({
+      storage: first.storage,
+      canvasId: first.canvasId,
+      server,
+    });
+  };
+
+  it('should shrink only the selected copy, in place, and grow it back', async () => {
+    // Arrange
+    const { noted, copy, plain, full } = await boardWithNotes();
+    const { x, y } = board.editor.getShape(noted)!;
+    board.editor.select(noted);
+
+    // Act / Assert
+    board.runAction('toggle-card-notes');
+    expect(heightOf(noted)).toBe(heightOf(plain));
+    expect(heightOf(copy)).toBe(full);
+    expect(board.editor.getShape(noted)).toMatchObject({ x, y });
+    board.runAction('toggle-card-notes');
+    expect(heightOf(noted)).toBe(full);
+  });
+
+  it('should leave selected cards without a note alone', async () => {
+    // Arrange
+    const { noted, plain } = await boardWithNotes();
+    board.editor.select(noted, plain);
+
+    // Act
+    board.runAction('toggle-card-notes');
+
+    // Assert
+    expect(board.editor.getShape(noted)!.props).toMatchObject({
+      note: 'hide',
+    });
+    expect(board.editor.getShape(plain)!.props).toMatchObject({
+      note: 'auto',
+    });
+  });
+
+  it('should keep a card hidden once the whole view shows notes again', async () => {
+    // Arrange
+    const { noted, copy, plain, full } = await boardWithNotes();
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+
+    // Act / Assert
+    board.noteView.toggleHidden();
+    expect(heightOf(copy)).toBe(heightOf(plain));
+    board.noteView.toggleHidden();
+    expect(heightOf(copy)).toBe(full);
+    expect(heightOf(noted)).toBe(heightOf(plain));
+  });
+
+  it('should hide notes in one view without changing the board', async () => {
+    // Arrange
+    const { server, noted, plain } = await boardWithNotes();
+    const before = board.editor.store.serialize('document');
+
+    // Act
+    board.noteView.toggleHidden();
+
+    // Assert
+    expect(heightOf(noted)).toBe(heightOf(plain));
+    expect(board.editor.store.serialize('document')).toEqual(before);
+    await reopen(server);
+    expect(board.noteView.areHidden()).toBe(true);
+    expect(board.noteView.areHiddenForEveryone()).toBe(false);
+  });
+
+  it('should hide notes for everyone in another tab, which can still show them', async () => {
+    // Arrange
+    const { noted, plain, full } = await boardWithNotes();
+    const otherTab = await board.openInAnotherTab();
+    const heightThere = (id: TLShapeId) =>
+      otherTab.editor.getShapePageBounds(id)!.height;
+
+    try {
+      // Act / Assert
+      board.noteView.toggleHiddenForEveryone();
+      await vi.waitFor(() =>
+        expect(heightThere(noted)).toBe(heightThere(plain)),
+      );
+      otherTab.noteView.toggleHidden();
+      expect(heightThere(noted)).toBe(full);
+      expect(heightOf(noted)).toBe(heightOf(plain));
+      // It only reads the board
+      otherTab.noteView.toggleHiddenForEveryone();
+      expect(otherTab.noteView.areHiddenForEveryone()).toBe(true);
+    } finally {
+      await otherTab.dispose();
+    }
+  });
+
+  it("should drop the view's own choice when setting it for everyone", async () => {
+    // Arrange
+    await boardWithNotes();
+    board.noteView.toggleHiddenForEveryone();
+    board.noteView.toggleHidden();
+    expect(board.noteView.areHidden()).toBe(false);
+
+    // Act
+    board.noteView.toggleHiddenForEveryone();
+    board.noteView.toggleHiddenForEveryone();
+
+    // Assert
+    expect(board.noteView.areHidden()).toBe(true);
+  });
+
+  it('should keep a note hidden when it changes', async () => {
+    // Arrange
+    const { server, noted, plain } = await boardWithNotes();
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+    const savedHeight = () =>
+      board.linkCards().find((card) => card.id === noted)!.props.h;
+    const before = savedHeight();
+
+    // Act
+    server.links.set(
+      NOTED,
+      testLink(NOTED, {
+        saved: true,
+        note: { id: 'note-1', text: 'A longer thought. '.repeat(20), author },
+      }),
+    );
+    board.timedRefresh();
+
+    // Assert
+    await vi.waitFor(() => expect(savedHeight()).toBeGreaterThan(before));
+    expect(heightOf(noted)).toBe(heightOf(plain));
+  });
+
+  it('should keep hiding out of undo', async () => {
+    // Arrange
+    const { noted, copy } = await boardWithNotes();
+    const before = board.editor.getShape(copy)!;
+    board.drag([800, 0], [800, 300]);
+    expect(board.editor.getShape(copy)!.y).not.toBe(before.y);
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+    board.noteView.toggleHiddenForEveryone();
+
+    // Act
+    board.editor.undo();
+
+    // Assert
+    expect(board.editor.getShape(copy)!.y).toBe(before.y);
+    expect(board.editor.getShape(noted)!.props).toMatchObject({
+      note: 'hide',
+    });
+    expect(board.noteView.areHiddenForEveryone()).toBe(true);
+  });
+
+  it("should show one card's note while the rest stay hidden", async () => {
+    // Arrange
+    const { noted, copy, plain, full } = await boardWithNotes();
+    board.noteView.toggleHidden();
+    board.editor.select(noted);
+
+    // Act / Assert
+    board.runAction('toggle-card-notes');
+    expect(heightOf(noted)).toBe(full);
+    expect(heightOf(copy)).toBe(heightOf(plain));
+    board.runAction('toggle-card-notes');
+    expect(heightOf(noted)).toBe(heightOf(plain));
+    expect(board.editor.getShape(noted)!.props).toMatchObject({ note: 'auto' });
+  });
+
+  it.each(['toggleHidden', 'toggleHiddenForEveryone'] as const)(
+    'should hide a card shown on its own when every note is hidden again by %s',
+    async (toggle) => {
+      // Arrange
+      const { noted, plain, full } = await boardWithNotes();
+      board.noteView[toggle]();
+      board.editor.select(noted);
+      board.runAction('toggle-card-notes');
+      expect(heightOf(noted)).toBe(full);
+
+      // Act
+      board.noteView[toggle]();
+      board.noteView[toggle]();
+
+      // Assert
+      expect(heightOf(noted)).toBe(heightOf(plain));
+    },
+  );
+
+  it('should hide a card the board shows when hiding every note in one view', async () => {
+    // Arrange
+    const { noted, plain, full } = await boardWithNotes();
+    board.noteView.toggleHiddenForEveryone();
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+    expect(heightOf(noted)).toBe(full);
+
+    // Act
+    board.noteView.toggleHidden();
+    board.noteView.toggleHidden();
+
+    // Assert
+    expect(heightOf(noted)).toBe(heightOf(plain));
+    expect(board.editor.getShape(noted)!.props).toMatchObject({ note: 'show' });
+  });
+
+  it('should show a card only in the view that hides the rest, and after reopening', async () => {
+    // Arrange
+    const { server, noted, copy, plain, full } = await boardWithNotes();
+    const before = board.editor.store.serialize('document');
+    board.noteView.toggleHidden();
+    board.editor.select(noted);
+
+    // Act
+    board.runAction('toggle-card-notes');
+
+    // Assert
+    expect(board.editor.store.serialize('document')).toEqual(before);
+    await reopen(server);
+    expect(heightOf(noted)).toBe(full);
+    expect(heightOf(copy)).toBe(heightOf(plain));
+  });
+
+  it("should keep a moved card's note hidden when the move is undone and redone", async () => {
+    // Arrange
+    const { noted } = await boardWithNotes();
+    const before = board.editor.getShape(noted)!;
+    board.drag([0, 0], [0, 300]);
+    const moved = board.editor.getShape(noted)!;
+    expect(moved.y).not.toBe(before.y);
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+
+    // Act / Assert
+    board.editor.undo();
+    expect(board.editor.getShape(noted)).toMatchObject({
+      y: before.y,
+      props: { note: 'hide' },
+    });
+    board.editor.redo();
+    expect(board.editor.getShape(noted)).toMatchObject({
+      y: moved.y,
+      props: { note: 'hide' },
+    });
+  });
+
+  it("should leave no room for a hidden note the viewer isn't sent", async () => {
+    // Arrange
+    const { noted, plain, full } = await boardWithNotes();
+    board.noteView.toggleHiddenForEveryone();
+
+    // Act
+    board.queryClient.setQueryData(canvasKeys.link(NOTED), testLink(NOTED));
+    board.editor.run(() =>
+      board.editor.updateShape({
+        id: noted,
+        type: 'link-card',
+        props: { h: full },
+      }),
+    );
+
+    // Assert
+    expect(heightOf(noted)).toBe(heightOf(plain));
+  });
+
+  it("should leave a card's saved setting alone when showing it in one view", async () => {
+    // Arrange
+    const { noted, full } = await boardWithNotes();
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+    board.noteView.toggleHidden();
+
+    // Act / Assert
+    board.runAction('toggle-card-notes');
+    expect(heightOf(noted)).toBe(full);
+    expect(board.editor.getShape(noted)!.props).toMatchObject({ note: 'hide' });
+  });
+
+  it('should keep a card hidden on its own when hiding it along with a shown one', async () => {
+    // Arrange
+    const { noted, copy } = await boardWithNotes();
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+    board.noteView.toggleHiddenForEveryone();
+    board.editor.select(copy);
+    board.runAction('toggle-card-notes');
+
+    // Act
+    board.editor.select(noted, copy);
+    board.runAction('toggle-card-notes');
+
+    // Assert
+    expect(board.editor.getShape(noted)!.props).toMatchObject({ note: 'hide' });
+    expect(board.editor.getShape(copy)!.props).toMatchObject({ note: 'auto' });
+  });
+
+  it('should hide a note the link got while it was off the board', async () => {
+    // Arrange
+    const { plain } = await boardWithNotes();
+    const bare = heightOf(plain);
+    board.editor.markHistoryStoppingPoint('delete');
+    board.editor.deleteShape(plain);
+    board.editor.store._flushHistory();
+    board.queryClient.setQueryData(
+      canvasKeys.link(PLAIN),
+      testLink(PLAIN, { note: { id: 'note-2', text: 'New', author } }),
+    );
+    board.editor.undo();
+    await vi.waitFor(() => expect(heightOf(plain)).toBeGreaterThan(bare));
+    board.editor.select(plain);
+
+    // Act
+    board.runAction('toggle-card-notes');
+
+    // Assert
+    expect(heightOf(plain)).toBe(bare);
+  });
+
+  it("should leave the viewer's choice out of every overlapping thumbnail", async () => {
+    // Arrange
+    await boardWithNotes();
+    const { thumbnailsDrawing } = cardNotes(board.editor);
+    const finish: (() => void)[] = [];
+    const toImage = board.editor.toImage;
+    board.editor.toImage = (...args) =>
+      new Promise<void>((resolve) => finish.push(resolve)).then(() =>
+        toImage(...args),
+      );
+    const visibility = vi
+      .spyOn(document, 'visibilityState', 'get')
+      .mockReturnValue('hidden');
+    const editAndLeave = () => {
+      board.editor.createShape({ type: 'note', x: 0, y: 900 });
+      board.editor.store._flushHistory();
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    try {
+      // Act / Assert
+      editAndLeave();
+      await vi.waitFor(() => expect(finish).toHaveLength(1));
+      editAndLeave();
+      await vi.waitFor(() => expect(finish).toHaveLength(2));
+      finish[0]();
+      await vi.waitFor(() => expect(thumbnailsDrawing.get()).toBe(1));
+      finish[1]();
+      await vi.waitFor(() => expect(thumbnailsDrawing.get()).toBe(0));
+    } finally {
+      finish.forEach((resolve) => resolve());
+      visibility.mockRestore();
+      board.editor.toImage = toImage;
+    }
+  });
+
+  it('should measure a grouped card with its note for the thumbnail', async () => {
+    // Arrange
+    const { noted, copy, full } = await boardWithNotes();
+    board.editor.groupShapes([noted, copy]);
+
+    // Act
+    board.noteView.toggleHidden();
+
+    // Assert
+    const card = board.editor.getShape(noted)!;
+    expect(heightOf(noted)).toBeLessThan(full);
+    expect(savedPageBounds(board.editor, card)!.height).toBe(full);
+  });
+
+  it('should place connected links round the middle of a rotated card', async () => {
+    // Arrange
+    const server = new FakeServer();
+    server.connections = [
+      {
+        id: 'c1',
+        type: 'RELATED',
+        sourceUrl: NOTED,
+        targetUrl: PLAIN,
+        curatorId: 'did:plc:someone',
+      },
+    ];
+    board = await createTestBoard({ server });
+    await board.dropUrl(NOTED, { x: 0, y: 0 });
+    const [card] = board.linkCards();
+    await vi.waitFor(() =>
+      expect(board.linkSeed.unplaced(card.id)).toEqual([PLAIN]),
+    );
+    const centreOf = (id: TLShapeId) =>
+      board.editor.getShapePageBounds(id)!.center;
+    const offset = async () => {
+      await board.linkSeed.placeMore(card.id);
+      const placed = board
+        .linkCards()
+        .find(({ props }) => props.url === PLAIN)!;
+      return centreOf(placed.id).sub(centreOf(card.id));
+    };
+    const upright = await offset();
+    board.editor.undo();
+    board.editor.updateShape({
+      id: card.id,
+      type: card.type,
+      rotation: Math.PI / 2,
+    });
+
+    // Act
+    const rotated = await offset();
+
+    // Assert
+    expect(rotated.x).toBeCloseTo(upright.x);
+    expect(rotated.y).toBeCloseTo(upright.y);
+  });
+
+  it("should show a card's own hidden note while the rest stay hidden", async () => {
+    // Arrange
+    const { noted, full } = await boardWithNotes();
+    board.editor.select(noted);
+    board.runAction('toggle-card-notes');
+    board.noteView.toggleHiddenForEveryone();
+
+    // Act
+    board.runAction('toggle-card-notes');
+
+    // Assert
+    expect(heightOf(noted)).toBe(full);
+  });
+
+  it.each([
+    { version: 0, props: {}, note: 'auto' },
+    { version: 1, props: { hideNote: false }, note: 'auto' },
+    { version: 1, props: { hideNote: true }, note: 'hide' },
+  ])(
+    'should open a board saved at version $version with $props',
+    async ({ version, props, note }) => {
+      // Arrange
+      const { noted } = await boardWithNotes();
+      const { store } = board.editor;
+      const snapshot = JSON.parse(JSON.stringify(store.getStoreSnapshot()));
+      snapshot.schema.sequences['com.tldraw.shape.link-card'] = version;
+      delete snapshot.store[noted].props.note;
+      Object.assign(snapshot.store[noted].props, props);
+
+      // Act
+      const migrated = store.schema.migrateStoreSnapshot(snapshot);
+
+      // Assert
+      expect(migrated).toMatchObject({
+        type: 'success',
+        value: { [noted]: { props: { note } } },
+      });
+    },
+  );
 });
 
 describe('making connections', () => {

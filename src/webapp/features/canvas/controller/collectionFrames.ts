@@ -669,12 +669,18 @@ export function attachCollectionFrames(deps: CollectionFramesDeps) {
     }
   }
 
-  // In the frame's space
+  // In the frame's space, with room for notes that are hidden for now
   const childBottoms = (frameId: TLShapeId) =>
     editor
       .getSortedChildIdsForParent(frameId)
       .map((id) => editor.getShape(id)!)
-      .map((child) => child.y + editor.getShapeGeometry(child).bounds.maxY);
+      .map(
+        (child) =>
+          child.y +
+          (editor.isShapeOfType<LinkCardShape>(child, LINK_CARD_TYPE)
+            ? child.props.h
+            : editor.getShapeGeometry(child).bounds.maxY),
+      );
 
   // Remote changes, so never in undo
   const outsideUndo = (change: () => void) =>

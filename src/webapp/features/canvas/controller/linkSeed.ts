@@ -313,7 +313,10 @@ export function attachLinkSeed(deps: LinkSeedDeps) {
       () => ringsOf(cardId),
     );
     if (!planned || !deps.canPlace() || !linkCard(cardId)) return;
-    const middle = editor.getShapePageBounds(cardId)!.center;
+    // Round the card with its note, which may be hidden for now
+    const middle = editor
+      .getShapePageTransform(cardId)
+      .applyToPoint({ x: LINK_CARD_WIDTH / 2, y: card.props.h / 2 });
     const at = ringAround(middle, planned.ring);
     editor.markHistoryStoppingPoint(step);
     editor.run(() => {
