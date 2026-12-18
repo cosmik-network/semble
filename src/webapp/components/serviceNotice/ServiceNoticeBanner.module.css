@@ -1,0 +1,26 @@
+.root {
+  /* The same in both color schemes, so the text stays dark in both */
+  background-color: var(--mantine-color-yellow-3);
+  color: var(--mantine-color-black);
+  /* The dashboard navbar is fixed and would cover the banner's leading edge.
+     AppShell sets this at :root; it's unset on pages without one. */
+  padding-inline-start: var(--app-shell-navbar-offset, 0rem);
+  transition: padding-inline-start 200ms ease;
+}
+
+.icon {
+  flex-shrink: 0;
+  /* Centres it on the first line of text when the message wraps */
+  height: calc(var(--mantine-font-size-sm) * var(--mantine-line-height-sm));
+}
+
+.action {
+  /* A 24px target without making the line taller */
+  padding-block: 4px;
+  margin-block: -4px;
+}
+
+/* The default orange ring is too faint on yellow */
+.root .action:focus-visible {
+  outline-color: currentColor;
+}
