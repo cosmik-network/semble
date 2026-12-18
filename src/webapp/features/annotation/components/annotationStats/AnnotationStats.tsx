@@ -41,6 +41,10 @@ export default function AnnotationStats(props: Props) {
   const first = items[0];
   if (!first) return null;
 
+  // One person can have several annotations on a passage
+  const people = Array.from(
+    new Map(items.map((item) => [item.user.id, item.user])).values(),
+  );
   const totalCount = data?.pagination.totalCount;
 
   return (
@@ -48,12 +52,12 @@ export default function AnnotationStats(props: Props) {
       <StatChipCard>
         <StatChip
           onClick={() => setIsOpen(true)}
-          avatars={items.map((item) => ({
-            key: item.user.id,
-            src: item.user.avatarUrl,
-            alt: `${item.user.name}'s avatar`,
+          avatars={people.map((user) => ({
+            key: user.id,
+            src: user.avatarUrl,
+            alt: `${user.name}'s avatar`,
           }))}
-          avatarsTotal={totalCount}
+          avatarsTotal={first.card.libraryCount}
           content={
             <Group gap={4} wrap="nowrap">
               <Text fw={500} fz="sm" c="dimmed" span>
