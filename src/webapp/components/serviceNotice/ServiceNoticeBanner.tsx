@@ -26,6 +26,17 @@ export default function ServiceNoticeBanner() {
         ta="center"
         py="xs"
         icon={<IoAlertCircleOutline size={20} />}
+        // The dashboard AppShell navbar is fixed and z-indexed above this
+        // banner, and it would cover the banner's left edge. AppShell publishes
+        // --app-shell-navbar-offset at :root (it's how AppShell.Main pads its
+        // own content), so shift the banner by the same amount — this tracks
+        // the navbar's width, breakpoint behavior and collapse toggle for free.
+        // On pages without an AppShell the variable is unset, so it falls back
+        // to 0 and the banner spans the full width.
+        style={{
+          paddingInlineStart: 'var(--app-shell-navbar-offset, 0rem)',
+          transition: 'padding-inline-start 200ms ease',
+        }}
       >
         {SERVICE_NOTICE.message}{' '}
         <Anchor component="button" type="button" onClick={open} inherit>
