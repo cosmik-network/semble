@@ -29,6 +29,9 @@ interface Props {
   annotation: AnnotationDisplay;
   /** The card the viewer arrived through (page-level via param) */
   viaCardId?: string;
+  /** Which of the viewer's cards on the passage to update, when they have
+   * several; otherwise the one they updated last */
+  card?: { id: string; note?: string };
   zIndex?: number;
 }
 
@@ -50,10 +53,12 @@ export default function SaveAnnotationModal(props: Props) {
     exact: quote,
   });
 
+  const myCard = props.card ?? cardStatus.data?.card;
+
   // The viewer's own note for this passage, whoever's card opened the modal.
   // The status query resolves after mount, so the editor's value is an
   // override on top of it rather than state seeded from it.
-  const savedNote = cardStatus.data?.card?.note;
+  const savedNote = myCard?.note;
   const [noteOverride, setNoteOverride] = useState<string | undefined>();
   const note = noteOverride ?? savedNote;
   const setNote = setNoteOverride;
@@ -67,10 +72,17 @@ export default function SaveAnnotationModal(props: Props) {
   );
   const selectedCollections = selectedOverride ?? collectionsWithCard;
 
+  // The modal stays mounted between openings, so each starts from what's saved
+  const resetEdits = () => {
+    setNoteOverride(undefined);
+    setIsEditingNote(false);
+    setSelectedOverride(null);
+  };
+
   const isSaving = addAnnotation.isPending || updateAnnotation.isPending;
 
   const handleDeleteCard = () => {
-    const cardId = cardStatus.data?.card?.id;
+    const cardId = myCard?.id;
     if (!cardId) return;
 
     removeCard.mutate(cardId, {
@@ -107,7 +119,7 @@ export default function SaveAnnotationModal(props: Props) {
     const hasRemoved = removedCollections.length > 0;
 
     // no change, close modal
-    if (cardStatus.data?.card && !hasNoteChanged && !hasAdded && !hasRemoved) {
+    if (myCard && !hasNoteChanged && !hasAdded && !hasRemoved) {
       props.onClose();
       return;
     }
@@ -126,9 +138,11 @@ export default function SaveAnnotationModal(props: Props) {
     props.onClose();
 
     // passage not yet in the viewer's library — save it
-    if (!cardStatus.data?.card) {
-      addAnnotation.mutate(
-        {
+    if (!myCard) {
+      // mutateAsync, not mutate: per-call callbacks are dropped if this
+      // unmounts mid-request, which would leave the notification loading
+      addAnnotation
+        .mutateAsync({
           url: props.annotation.url,
           selectors: props.annotation.selectors,
           note: trimmedNote,
@@ -138,35 +152,32 @@ export default function SaveAnnotationModal(props: Props) {
           // The page-level via param wins when the viewer arrived through a
           // specific card; otherwise credit the displayed card.
           viaCardId: props.viaCardId ?? props.annotation.id,
-        },
-        {
-          onSuccess: () => {
-            notifications.update({
-              id: notificationId,
-              color: 'green',
-              title: null,
-              message: 'Annotation saved',
-              position: 'top-center',
-              loading: false,
-              autoClose: 5000,
-              icon: <BsCheck />,
-            });
-          },
-          onError: () => {
-            notifications.update({
-              id: notificationId,
-              color: 'red',
-              title: 'Error',
-              message: 'Could not save annotation',
-              position: 'top-center',
-              loading: false,
-              autoClose: 5000,
-              withCloseButton: true,
-              icon: <BsExclamation />,
-            });
-          },
-        },
-      );
+        })
+        .then(() =>
+          notifications.update({
+            id: notificationId,
+            color: 'green',
+            title: null,
+            message: 'Annotation saved',
+            position: 'top-center',
+            loading: false,
+            autoClose: 5000,
+            icon: <BsCheck />,
+          }),
+        )
+        .catch(() =>
+          notifications.update({
+            id: notificationId,
+            color: 'red',
+            title: 'Error',
+            message: 'Could not save annotation',
+            position: 'top-center',
+            loading: false,
+            autoClose: 5000,
+            withCloseButton: true,
+            icon: <BsExclamation />,
+          }),
+        );
       return;
     }
 
@@ -176,7 +187,7 @@ export default function SaveAnnotationModal(props: Props) {
       note?: string;
       addToCollectionIds?: string[];
       removeFromCollectionIds?: string[];
-    } = { cardId: cardStatus.data.card.id };
+    } = { cardId: myCard.id };
 
     if (hasNoteChanged) updateData.note = trimmedNote;
     if (hasAdded)
@@ -212,6 +223,7 @@ export default function SaveAnnotationModal(props: Props) {
     <Modal
       opened={props.isOpen}
       onClose={props.onClose}
+      onExitTransitionEnd={resetEdits}
       title="Save annotation"
       zIndex={props.zIndex}
       overlayProps={
@@ -285,7 +297,7 @@ export default function SaveAnnotationModal(props: Props) {
           }}
           onSave={handleSubmit}
           isSaving={isSaving}
-          onDeleteCard={cardStatus.data?.card ? handleDeleteCard : undefined}
+          onDeleteCard={myCard ? handleDeleteCard : undefined}
           isDeletingCard={removeCard.isPending}
           selectedCollections={selectedCollections}
           onSelectedCollectionsChange={setSelectedOverride}

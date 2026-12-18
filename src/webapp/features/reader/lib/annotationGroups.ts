@@ -35,7 +35,7 @@ export interface AnnotationGroup {
 const noteCountOf = (view: AnnotationView) =>
   view.annotationCards.filter((card) => card.note).length;
 
-function annotatorsOf(
+export function annotatorsOf(
   passages: AnchoredPassage[],
   myId: string | undefined,
   visibility: AnnotationVisibility,
