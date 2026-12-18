@@ -1,6 +1,13 @@
 'use client';
 
-import { Button, Checkbox, Group, Stack, Text } from '@mantine/core';
+import {
+  Button,
+  Checkbox,
+  Group,
+  Stack,
+  Text,
+  VisuallyHidden,
+} from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useState } from 'react';
@@ -22,6 +29,7 @@ interface Props {
 
 export default function AnnotationNoteForm(props: Props) {
   const noteId = useId();
+  const remainingId = useId();
   const [note, setNote] = useState(props.initialNote ?? '');
   const isEditing = props.initialNote !== undefined;
   const [saveUrl, setSaveUrl] = useState(false);
@@ -82,7 +90,16 @@ export default function AnnotationNoteForm(props: Props) {
           placeholder="What stood out to you?"
           value={note}
           onValueChange={setNote}
+          aria-describedby={remainingId}
+          bottomSection={
+            <Text inherit ml="auto" aria-hidden>
+              {note.length} / {MAX_NOTE_LENGTH}
+            </Text>
+          }
         />
+        <VisuallyHidden id={remainingId} aria-live="polite">
+          {`${MAX_NOTE_LENGTH - note.length} characters remaining`}
+        </VisuallyHidden>
 
         {libraryStatus.data && !libraryStatus.data.card && (
           <Checkbox
