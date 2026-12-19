@@ -29,7 +29,7 @@ export async function getServerFeatureFlags() {
     onboarding: show,
     bskyFollows: showForTeam,
     canvas: true,
-    recap2026: Boolean(showForTeam),
+    recap2026: true,
     picksOf2026: Boolean(showForTeam),
   };
 }
