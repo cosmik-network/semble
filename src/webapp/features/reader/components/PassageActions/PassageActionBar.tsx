@@ -126,7 +126,7 @@ export default function PassageActionBar(props: Props) {
         }
         onClick={props.onSave}
       >
-        {props.isSaved ? 'Saved' : 'Save'}
+        {props.isSaved ? 'Update' : 'Save'}
       </Button>
       <Button
         variant="subtle"
