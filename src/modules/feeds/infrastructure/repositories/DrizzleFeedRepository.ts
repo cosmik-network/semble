@@ -51,6 +51,12 @@ export class DrizzleFeedRepository implements IFeedRepository {
 
   private static TAG_COLLECTION_IDS_TTL_MS = 60_000;
 
+  /** Tag-filtered feeds currently serve only the temporary "picks of 2026"
+   *  recap feature, whose content starts around Dec 10 2026. The floor caps
+   *  how far the newest-first walk can scan for sparse tags. Drop it if tags
+   *  become a general feature. */
+  private static TAG_FILTER_CREATED_AT_FLOOR = new Date('2026-12-10T00:00:00Z');
+
   constructor(
     private db: PostgresJsDatabase,
     tagCollectionIdsTtlMs: number = DrizzleFeedRepository.TAG_COLLECTION_IDS_TTL_MS,
@@ -116,9 +122,17 @@ export class DrizzleFeedRepository implements IFeedRepository {
       return sql`(${feedActivities.metadata} -> 'collectionIds') ?| ${idsLiteral}::text[]`;
     };
 
-    return tagMatch === 'ALL'
-      ? and(...nonEmptySets.map(perTag))
-      : or(...nonEmptySets.map(perTag));
+    const tagCondition =
+      tagMatch === 'ALL'
+        ? and(...nonEmptySets.map(perTag))
+        : or(...nonEmptySets.map(perTag));
+    return and(
+      gte(
+        feedActivities.createdAt,
+        DrizzleFeedRepository.TAG_FILTER_CREATED_AT_FLOOR,
+      ),
+      tagCondition,
+    );
   }
 
   async addActivity(activity: FeedActivity): Promise<Result<void>> {
