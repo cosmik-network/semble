@@ -1,1 +1,0 @@
-CREATE INDEX "feed_activities_collection_ids_gin" ON "feed_activities" USING gin (("metadata" -> 'collectionIds'));
