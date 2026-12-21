@@ -19,6 +19,16 @@ export class UrlClassifier {
       description: 'Blacksky community post',
     },
     {
+      regex: /^https:\/\/witchsky\.app\/profile\/[^/]+\/post\/[^/]+$/,
+      type: UrlType.SOCIAL,
+      description: 'Witchsky post',
+    },
+    {
+      regex: /^https:\/\/mu\.social\/profile\/[^/]+\/post\/[^/]+$/,
+      type: UrlType.SOCIAL,
+      description: 'Mu post',
+    },
+    {
       regex: /^https:\/\/deer\.social\/profile\/[^/]+\/post\/[^/]+$/,
       type: UrlType.SOCIAL,
       description: 'Deer social post',

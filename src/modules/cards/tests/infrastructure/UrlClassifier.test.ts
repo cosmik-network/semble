@@ -16,6 +16,13 @@ describe('UrlClassifier Unit Tests', () => {
       expect(result).toBe(UrlType.SOCIAL);
     });
 
+    it.each([
+      'https://witchsky.app/profile/bsky.app/post/3l6oveex3ii2l',
+      'https://mu.social/profile/bsky.app/post/3l6oveex3ii2l',
+    ])('should classify %s as SOCIAL', (url) => {
+      expect(UrlClassifier.classifyUrl(url)).toBe(UrlType.SOCIAL);
+    });
+
     it('should classify Deer social post URL as SOCIAL', () => {
       const url =
         'https://deer.social/profile/did:plc:25j5r47em2gmbiypflegz6bk/post/3mbsjeqolzs2y';
