@@ -27,6 +27,8 @@ import {
 } from '../config/EnvironmentConfigService';
 import { createApiUsageLogger } from './middleware/ApiUsageLogger';
 import { createRequestRateMonitor } from './middleware/RequestRateMonitor';
+import { createRateLimiter } from './middleware/RateLimiter';
+import { RedisFactory } from '../redis/RedisFactory';
 import { RepositoryFactory } from './factories/RepositoryFactory';
 import { ServiceFactory } from './factories/ServiceFactory';
 import { UseCaseFactory } from './factories/UseCaseFactory';
@@ -86,6 +88,25 @@ export const createExpressApp = async (
     next();
   });
   app.use(cookieParser()); // Parse cookies from incoming requests
+
+  // Redis-backed per-IP rate limiting on the public surfaces (/xrpc, /mcp).
+  // Env-gated and OFF by default: enable with RATE_LIMIT_ENABLED=true once
+  // the RequestRateMonitor logs show where the thresholds should sit.
+  // Dedicated connection with retries disabled — the limiter fails open and
+  // must not queue requests behind a slow Redis.
+  const rateLimitConfig = configService.getRateLimitConfig();
+  if (rateLimitConfig.enabled) {
+    app.use(
+      createRateLimiter({
+        redis: RedisFactory.createFromEnv({ maxRetriesPerRequest: 0 }),
+        anonPerMin: rateLimitConfig.anonPerMin,
+        credPerMin: rateLimitConfig.credPerMin,
+      }),
+    );
+    console.log(
+      `[rate-limit] enabled: anon ${rateLimitConfig.anonPerMin}/min, cred ${rateLimitConfig.credPerMin}/min per IP on /xrpc and /mcp`,
+    );
+  }
   // Canvas document snapshots run to several MB, so the default 100kb won't do
   app.use(express.json({ limit: '30mb' }));
   app.use(express.urlencoded({ extended: true }));
