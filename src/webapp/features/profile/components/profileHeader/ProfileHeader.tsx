@@ -27,6 +27,7 @@ import { IoSearch } from 'react-icons/io5';
 import { LinkActionIcon } from '@/components/link/MantineLink';
 import { isBotAccount } from '@/features/platforms/bluesky/lib/utils/account';
 import BotLabel from '../botLabel/BotLabel';
+import ProfilePicksOf2026Button from '@/features/collections/components/profilePicksOf2026Button/ProfilePicksOf2026Button';
 import ProfileRecapButton from '@/features/recap/components/profileRecapButton/ProfileRecapButton';
 
 interface Props {
@@ -78,7 +79,8 @@ export default async function ProfileHeader(props: Props) {
                   border: '2.5px solid var(--mantine-color-body)',
                 }}
               />
-              <Group gap={'xs'} justify="flex-end">
+              {/* Fills the row, so the buttons wrap beside the avatar */}
+              <Group gap={'xs'} justify="flex-end" flex={1}>
                 {/* Logged in only: each check runs the recap's stats queries */}
                 {session && (
                   <Suspense fallback={null}>
@@ -89,6 +91,7 @@ export default async function ProfileHeader(props: Props) {
                     />
                   </Suspense>
                 )}
+                <ProfilePicksOf2026Button handle={profile.handle} />
                 {props.handle !== session?.handle && (
                   <FollowActions
                     targetId={profile.id}
