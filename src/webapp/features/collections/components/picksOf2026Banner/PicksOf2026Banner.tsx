@@ -49,7 +49,7 @@ export default function PicksOf2026Banner(props: Props) {
       >
         <Stack gap="xxs" miw={0} flex="999 0 auto">
           <Text fw={700} fz="lg" c="bright">
-            Your picks of{' '}
+            Your Picks of{' '}
             <Text span inherit c="violet" fw={800}>
               2026
             </Text>

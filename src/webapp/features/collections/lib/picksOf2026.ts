@@ -24,6 +24,6 @@ export function getPicksOf2026BlueskyHref(opts: {
   possessive: string;
 }) {
   const url = `${getAppOrigin()}${getCollectionHref(opts.handle, opts.rkey)}`;
-  const text = `${opts.possessive} picks of 2026 on Semble #${PICKS_OF_2026_TAG}\n\n${url}`;
+  const text = `${opts.possessive} Picks of 2026 on Semble #${PICKS_OF_2026_TAG}\n\n${url}`;
   return `https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`;
 }

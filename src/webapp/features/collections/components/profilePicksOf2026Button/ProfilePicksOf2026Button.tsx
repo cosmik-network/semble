@@ -35,7 +35,7 @@ export default function ProfilePicksOf2026Button(props: Props) {
         <Text span inherit c="violet" fw={800}>
           2026
         </Text>{' '}
-        picks
+        Picks
       </Box>
     </LinkButton>
   );
