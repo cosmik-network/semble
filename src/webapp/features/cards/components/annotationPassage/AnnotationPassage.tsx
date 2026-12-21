@@ -12,7 +12,7 @@ interface Props {
   full?: boolean;
   /** Text size when clamped or in full */
   size?: 'sm' | 'md';
-  /** Blue for other people's, where the reader tells them from yours */
+  /** Yellow for yours, blue for others'; paler yellow by default */
   color?: 'yellow' | 'blue';
 }
 

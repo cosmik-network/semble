@@ -5,7 +5,6 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { useSuspenseQueries } from '@tanstack/react-query';
 import {
   Avatar,
-  Box,
   Card,
   Button,
   Group,
@@ -17,11 +16,11 @@ import {
 import { LuChevronLeft } from 'react-icons/lu';
 import { cardKeys } from '@/features/cards/lib/cardKeys';
 import { getLibrariesForAnnotation } from '@/features/cards/lib/dal';
+import AnnotationPassage from '@/features/cards/components/annotationPassage/AnnotationPassage';
 import { annotationQuote } from '@/features/cards/lib/annotation';
 import { getRelativeTime } from '@/lib/utils/time';
 import type { AnnotationGroup } from '../../lib/annotationGroups';
 import { LoadedPassage } from './ReaderAnnotationCard';
-import { passageColor } from '../ReaderAnnotationLayer/ReaderAnnotationLayer';
 import styles from './MergedPassageFeed.module.css';
 
 interface Props {
@@ -113,19 +112,14 @@ function People(props: Props & { onOpen: (cid: string) => void }) {
                     {row.card.note}
                   </Text>
                 )}
-                <Group gap={6} wrap="nowrap" align="stretch">
-                  <Box
-                    aria-hidden
-                    w={3}
-                    flex="none"
-                    bg={passageColor(!!row.passage.myCardId)}
-                    style={{ borderRadius: 2 }}
-                  />
-                  <Text size="xs" c="dimmed" lineClamp={1}>
-                    {props.text.slice(row.passage.start, row.passage.end) ||
-                      annotationQuote(row.passage.view)}
-                  </Text>
-                </Group>
+                <AnnotationPassage
+                  quote={
+                    props.text.slice(row.passage.start, row.passage.end) ||
+                    annotationQuote(row.passage.view)
+                  }
+                  lineClamp={1}
+                  color={row.passage.myCardId ? 'yellow' : 'blue'}
+                />
               </Stack>
             </UnstyledButton>
           </li>

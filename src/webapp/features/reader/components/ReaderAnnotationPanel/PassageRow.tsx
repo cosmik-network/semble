@@ -9,12 +9,12 @@ import styles from './PageAnnotationList.module.css';
 interface Props {
   group: AnnotationGroup;
   quote: string;
+  myId?: string;
   onSelect: (groupId: string) => void;
 }
 
-/** One passage in the page's list, opening its annotations */
 export default function PassageRow(props: Props) {
-  const { people, label } = useAnnotators(props.group);
+  const { people, label } = useAnnotators(props.group, props.myId);
 
   return (
     <li>

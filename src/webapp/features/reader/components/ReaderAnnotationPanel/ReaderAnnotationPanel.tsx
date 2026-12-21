@@ -84,6 +84,39 @@ interface Props {
 const annotationCount = (count: number) =>
   `${count} ${count === 1 ? 'annotation' : 'annotations'}`;
 
+function groupSubtitle(
+  group: AnnotationGroup,
+  isUnanchored: boolean,
+  isPassageOpen: boolean,
+) {
+  if (isUnanchored) return 'Not found on this page';
+  if (isPassageOpen || group.passages.length === 1) return undefined;
+  return `${group.passages.length} overlapping passages`;
+}
+
+interface HeadingProps {
+  title: string;
+  subtitle?: string;
+  isSide: boolean;
+}
+
+function PanelHeading(props: HeadingProps) {
+  return (
+    <Stack gap={0} miw={0}>
+      {props.isSide ? (
+        <Text fw={600}>{props.title}</Text>
+      ) : (
+        <Drawer.Title fw={600}>{props.title}</Drawer.Title>
+      )}
+      {props.subtitle && (
+        <Text fw={500} size="xs" c="dimmed" truncate>
+          {props.subtitle}
+        </Text>
+      )}
+    </Stack>
+  );
+}
+
 interface ContentProps extends Omit<Props, 'targetKey'> {
   isSide: boolean;
 }
@@ -91,7 +124,6 @@ interface ContentProps extends Omit<Props, 'targetKey'> {
 function PanelContent(props: ContentProps) {
   // A passage opened from a merged stroke; the way back sits in the header
   const [openCid, setOpenCid] = useState<string | null>(null);
-  // Only while that passage is still part of a merged stroke
   const openPassage =
     props.group && props.group.passages.length > 1
       ? props.group.passages.find((p) => p.view.cid === openCid)
@@ -110,7 +142,6 @@ function PanelContent(props: ContentProps) {
     keepFocus();
   };
 
-  // Out of an opened passage, then up to the page's list
   const back = () => {
     if (!openPassage) {
       props.onBack();
@@ -126,27 +157,6 @@ function PanelContent(props: ContentProps) {
     if (props.group) back();
     else props.onClose();
   });
-
-  const heading = (text: string, subtitle?: string) => (
-    <Stack gap={0} miw={0}>
-      {props.isSide ? (
-        <Text fw={600}>{text}</Text>
-      ) : (
-        <Drawer.Title fw={600}>{text}</Drawer.Title>
-      )}
-      {subtitle && (
-        <Text fw={500} size="xs" c="gray" truncate>
-          {subtitle}
-        </Text>
-      )}
-    </Stack>
-  );
-
-  const groupSubtitle = (group: AnnotationGroup) => {
-    if (props.unanchored.includes(group)) return 'Not found on this page';
-    if (openPassage || group.passages.length === 1) return undefined;
-    return `${group.passages.length} overlapping passages`;
-  };
 
   const title = props.group ? (
     <Group gap={6} wrap="nowrap" miw={0}>
@@ -164,16 +174,26 @@ function PanelContent(props: ContentProps) {
       >
         <LuArrowLeft size={18} />
       </ActionIcon>
-      {heading(
-        annotationCount(openPassage?.view.libraryCount ?? props.group.count),
-        groupSubtitle(props.group),
-      )}
+      <PanelHeading
+        title={annotationCount(
+          openPassage?.view.libraryCount ?? props.group.count,
+        )}
+        subtitle={groupSubtitle(
+          props.group,
+          props.unanchored.includes(props.group),
+          !!openPassage,
+        )}
+        isSide={props.isSide}
+      />
     </Group>
   ) : (
-    heading('Annotations', getDomain(props.articleUrl))
+    <PanelHeading
+      title="Annotations"
+      subtitle={getDomain(props.articleUrl)}
+      isSide={props.isSide}
+    />
   );
 
-  // The filter sits beside the close button, on the page's list only
   const headerEnd = (closeButton: ReactNode) =>
     props.group ? (
       closeButton
@@ -188,10 +208,10 @@ function PanelContent(props: ContentProps) {
     );
 
   const { setViewport, maskImage, updateFade } = useScrollFade();
-  // Fades the edges with more to scroll to, as in the links drawer
   const scroller = (children: ReactNode) => (
     <ScrollArea
       type="auto"
+      overscrollBehavior="contain"
       style={{ flex: 1, minHeight: 0 }}
       viewportRef={setViewport}
       onScrollPositionChange={updateFade}
@@ -220,6 +240,7 @@ function PanelContent(props: ContentProps) {
       groups={props.groups}
       unanchored={props.unanchored}
       text={props.text}
+      myId={props.myId}
       isFiltered={!props.visibility.mine || !props.visibility.others}
       onSelect={props.onSelect}
     />
