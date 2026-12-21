@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { Text } from '@mantine/core';
 import { BiCollection } from 'react-icons/bi';
 import { FaRegNoteSticky } from 'react-icons/fa6';
 import { HiOutlineUsers } from 'react-icons/hi';
@@ -10,7 +11,7 @@ export type ExploreSection = keyof typeof EXPLORE_SECTIONS;
 
 interface Section {
   icon: ReactNode;
-  title: string;
+  title: ReactNode;
   subtitle: string;
   viewAllHref: string;
 }
@@ -30,7 +31,14 @@ export const EXPLORE_SECTIONS = {
   },
   picksOf2026: {
     icon: <LuSparkles size={22} />,
-    title: 'Picks of 2026',
+    title: (
+      <>
+        Picks of{' '}
+        <Text span inherit c="violet" fw={800}>
+          2026
+        </Text>
+      </>
+    ),
     subtitle: 'The links that stuck with people this year',
     viewAllHref: PICKS_OF_2026_PATH,
   },

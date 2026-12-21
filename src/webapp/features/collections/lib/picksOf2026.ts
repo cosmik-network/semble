@@ -12,6 +12,10 @@ export const isPicksOf2026Collection = (description?: string) =>
   !!description &&
   extractTags(description).includes(normalizeTag(PICKS_OF_2026_TAG));
 
+/** Left out when it is only the tag, which "Make yours" fills in for everyone */
+export const getPicksOf2026Description = (description?: string) =>
+  description && isPicksOf2026Tag(description.trim()) ? undefined : description;
+
 /** The tag goes in the text so Bluesky makes it a hashtag of its own */
 export function getPicksOf2026BlueskyHref(opts: {
   handle: string;

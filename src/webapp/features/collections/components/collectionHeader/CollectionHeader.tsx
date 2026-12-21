@@ -17,6 +17,7 @@ import { Fragment, Suspense } from 'react';
 import CollectionActions from '../collectionActions/CollectionActions';
 import CollectionStats from '../collectionStats/CollectionStats';
 import { CollectionAccessType } from '@semble/types';
+import { BiRightArrowAlt } from 'react-icons/bi';
 import { FaSeedling } from 'react-icons/fa6';
 import { isMarginUri, getMarginUrl } from '@/lib/utils/margin';
 import MarginLogo from '@/components/MarginLogo';
@@ -99,8 +100,17 @@ export default function CollectionHeader(props: Props) {
                   {isPicksOf2026 && (
                     <>
                       {' · '}
-                      <LinkAnchor href={PICKS_OF_2026_PATH} inherit c="inherit">
+                      <LinkAnchor
+                        href={PICKS_OF_2026_PATH}
+                        inherit
+                        c="inherit"
+                        style={{ whiteSpace: 'nowrap' }}
+                      >
                         Picks of 2026
+                        <BiRightArrowAlt
+                          size={18}
+                          style={{ marginLeft: 2, verticalAlign: '-0.2em' }}
+                        />
                       </LinkAnchor>
                     </>
                   )}
