@@ -7,6 +7,8 @@ export type RecapPromoPlacement =
   /** Guests' network banner on home */
   | 'home-network'
   | 'explore'
+  /** The viewer's own recap, on the network banner */
+  | 'explore-personal'
   | 'profile'
   | 'landing';
 
