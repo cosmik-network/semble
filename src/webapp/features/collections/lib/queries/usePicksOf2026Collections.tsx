@@ -12,6 +12,9 @@ export default function usePicksOf2026Collections() {
     queryKey: [...tagKeys.items(tag), 'preview'],
     queryFn: () =>
       getTaggedItems({ tag, itemType: 'collection', page: 1, limit: 16 }),
+    // The endpoint regex-scans collections; refetching on every mount would
+    // hammer it. New picks show up within the staleTime.
+    staleTime: 5 * 60_000,
     // Same rule as the full page: CollectionCard links by AT-URI, and an empty
     // collection isn't a pick yet
     select: (data) =>

@@ -4,7 +4,7 @@ import { Card, Group, Stack, Text } from '@mantine/core';
 import { LinkButton } from '@/components/link/MantineLink';
 import { useAuth } from '@/hooks/useAuth';
 import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
-import { PICKS_OF_2026_ACTIVITY_PATH } from '../../lib/picksOf2026';
+import { PICKS_OF_2026_PATH } from '../../lib/picksOf2026';
 import PicksOf2026CreateButton from '../picksOf2026CreateButton/PicksOf2026CreateButton';
 import useMyPicksOf2026Collection from '../../lib/queries/useMyPicksOf2026Collection';
 import classes from './PicksOf2026Banner.module.css';
@@ -54,7 +54,7 @@ export default function PicksOf2026Banner(props: Props) {
 
         <Group gap="xs">
           <PicksOf2026CreateButton label="Make yours" />
-          <LinkButton href={PICKS_OF_2026_ACTIVITY_PATH} variant="default">
+          <LinkButton href={PICKS_OF_2026_PATH} variant="default">
             See all
           </LinkButton>
         </Group>

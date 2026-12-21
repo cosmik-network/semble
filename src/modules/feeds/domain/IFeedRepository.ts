@@ -15,7 +15,7 @@ export interface FeedQueryOptions {
   activityTypes?: ActivityTypeEnum[]; // Filter by activity types
   actorIds?: string[]; // Filter by actor DIDs (empty array = no filter)
   includeKnownBots?: boolean; // Include known bots in feed (default: false)
-  tags?: string[]; // Filter by #tags in activity text (notes, collection descriptions)
+  tags?: string[]; // Filter to activities whose collections are tagged (description) with the tag
   tagMatch?: TagMatch; // How multiple tags combine (default: ANY)
 }
 

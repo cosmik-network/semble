@@ -293,6 +293,34 @@ describe('DrizzleTagQueryRepository', () => {
 
       expect(result.totalCount).toBe(0);
     });
+
+    it('reports hasMore and a lower-bound totalCount via the limit+1 window', async () => {
+      for (let i = 0; i < 3; i++) {
+        await createNoteOnUrlCard(
+          curator1,
+          `https://example.com/n${i}`,
+          `note ${i} #history`,
+          new Date(`2023-01-0${i + 1}`),
+        );
+      }
+
+      const page1 = await repo.getTaggedCards('history', {
+        page: 1,
+        limit: 2,
+      });
+      expect(page1.items).toHaveLength(2);
+      expect(page1.hasMore).toBe(true);
+      // Lower bound: two returned + one known overflow
+      expect(page1.totalCount).toBe(3);
+
+      const page2 = await repo.getTaggedCards('history', {
+        page: 2,
+        limit: 2,
+      });
+      expect(page2.items).toHaveLength(1);
+      expect(page2.hasMore).toBe(false);
+      expect(page2.totalCount).toBe(3);
+    });
   });
 
   describe('getTaggedConnections', () => {

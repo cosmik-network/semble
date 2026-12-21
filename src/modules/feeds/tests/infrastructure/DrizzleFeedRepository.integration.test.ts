@@ -19,6 +19,7 @@ import { connections } from '../../../cards/infrastructure/repositories/schema/c
 import { createTestSchema } from '../../../cards/tests/test-utils/createTestSchema';
 import { CardCollectedMetadata } from '../../domain/FeedActivity';
 import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 
 describe('DrizzleFeedRepository', () => {
   let container: StartedPostgreSqlContainer;
@@ -977,7 +978,6 @@ describe('DrizzleFeedRepository', () => {
 
   describe('tag filtering', () => {
     const ACTOR = 'did:plc:testcurator';
-    const OTHER = 'did:plc:someoneelse';
 
     const insertCard = async (opts: {
       type: string;
@@ -1044,69 +1044,7 @@ describe('DrizzleFeedRepository', () => {
         })
       ).unwrap();
 
-    it('should match a tag in the actor note on the collected URL card', async () => {
-      const urlCardId = await insertCard({
-        type: 'URL',
-        content: { url: 'https://example.com' },
-      });
-      await insertCard({
-        type: 'NOTE',
-        content: { text: 'loved this #bestof2026 read' },
-        parentCardId: urlCardId,
-      });
-
-      const activity = FeedActivity.createCardCollected(
-        curatorId,
-        CardId.createFromString(urlCardId).unwrap(),
-      ).unwrap();
-      await feedRepository.addActivity(activity);
-
-      const feed = await getGlobalFeedWithTags(['bestof2026']);
-      expect(feed.activities).toHaveLength(1);
-
-      const miss = await getGlobalFeedWithTags(['othertag']);
-      expect(miss.activities).toHaveLength(0);
-    });
-
-    it('should not match a note authored by someone else', async () => {
-      const urlCardId = await insertCard({
-        type: 'URL',
-        content: { url: 'https://example.com' },
-      });
-      await insertCard({
-        type: 'NOTE',
-        content: { text: 'not the actor #bestof2026' },
-        authorId: OTHER,
-        parentCardId: urlCardId,
-      });
-
-      const activity = FeedActivity.createCardCollected(
-        curatorId,
-        CardId.createFromString(urlCardId).unwrap(),
-      ).unwrap();
-      await feedRepository.addActivity(activity);
-
-      const feed = await getGlobalFeedWithTags(['bestof2026']);
-      expect(feed.activities).toHaveLength(0);
-    });
-
-    it('should match a tag in the collected annotation card note', async () => {
-      const annotationId = await insertCard({
-        type: 'ANNOTATION',
-        content: { note: 'key claim here #bestof2026' },
-      });
-
-      const activity = FeedActivity.createCardCollected(
-        curatorId,
-        CardId.createFromString(annotationId).unwrap(),
-      ).unwrap();
-      await feedRepository.addActivity(activity);
-
-      const feed = await getGlobalFeedWithTags(['bestof2026']);
-      expect(feed.activities).toHaveLength(1);
-    });
-
-    it('should match a tag in a collection description only from this activity', async () => {
+    it('should match an activity whose collection description has the tag', async () => {
       const urlCardId = await insertCard({
         type: 'URL',
         content: { url: 'https://example.com' },
@@ -1137,91 +1075,151 @@ describe('DrizzleFeedRepository', () => {
       expect(feed.activities[0]!.activityId.getStringValue()).toBe(
         taggedActivity.activityId.getStringValue(),
       );
+
+      const miss = await getGlobalFeedWithTags(['othertag']);
+      expect(miss.activities).toHaveLength(0);
     });
 
-    it('should match a tag in the connection note', async () => {
-      const taggedConnectionId = await insertConnection(
-        'these agree #bestof2026',
+    it('should not match tags in notes, annotation notes, or connection notes', async () => {
+      const urlCardId = await insertCard({
+        type: 'URL',
+        content: { url: 'https://example.com' },
+      });
+      await insertCard({
+        type: 'NOTE',
+        content: { text: 'loved this #noteonly read' },
+        parentCardId: urlCardId,
+      });
+      await feedRepository.addActivity(
+        FeedActivity.createCardCollected(
+          curatorId,
+          CardId.createFromString(urlCardId).unwrap(),
+        ).unwrap(),
       );
-      const untaggedConnectionId = await insertConnection('these agree');
 
+      const annotationId = await insertCard({
+        type: 'ANNOTATION',
+        content: { note: 'key claim here #noteonly' },
+      });
+      await feedRepository.addActivity(
+        FeedActivity.createCardCollected(
+          curatorId,
+          CardId.createFromString(annotationId).unwrap(),
+        ).unwrap(),
+      );
+
+      await feedRepository.addActivity(
+        FeedActivity.createUserAnnotatedUrl(curatorId, 'https://example.com', [
+          CardId.createFromString(annotationId).unwrap(),
+        ]).unwrap(),
+      );
+
+      const taggedConnectionId = await insertConnection(
+        'these agree #noteonly',
+      );
       await feedRepository.addActivity(
         FeedActivity.createConnectionCreated(
           curatorId,
           ConnectionId.createFromString(taggedConnectionId).unwrap(),
         ).unwrap(),
       );
-      await feedRepository.addActivity(
-        FeedActivity.createConnectionCreated(
-          curatorId,
-          ConnectionId.createFromString(untaggedConnectionId).unwrap(),
-        ).unwrap(),
-      );
 
-      const feed = await getGlobalFeedWithTags(['bestof2026']);
-      expect(feed.activities).toHaveLength(1);
-      expect(feed.activities[0]!.connectionCreated).toBe(true);
-    });
-
-    it('should match a tag in a batched annotation note', async () => {
-      const annotationId = await insertCard({
-        type: 'ANNOTATION',
-        content: { note: 'highlight #bestof2026' },
-      });
-
-      const activity = FeedActivity.createUserAnnotatedUrl(
-        curatorId,
-        'https://example.com',
-        [CardId.createFromString(annotationId).unwrap()],
-      ).unwrap();
-      await feedRepository.addActivity(activity);
-
-      const feed = await getGlobalFeedWithTags(['bestof2026']);
-      expect(feed.activities).toHaveLength(1);
+      const feed = await getGlobalFeedWithTags(['noteonly']);
+      expect(feed.activities).toHaveLength(0);
     });
 
     it('should combine multiple tags as ANY by default and ALL when requested', async () => {
-      // Activity 1: actor note has #tagA, its collection description has #tagB
       const urlCard1 = await insertCard({
         type: 'URL',
         content: { url: 'https://example.com/1' },
       });
-      await insertCard({
-        type: 'NOTE',
-        content: { text: 'note with #tagA' },
-        parentCardId: urlCard1,
-      });
-      const bothCollectionId = await insertCollection('has #tagB');
+      const tagACollectionId = await insertCollection('has #combntagA');
       await feedRepository.addActivity(
         FeedActivity.createCardCollected(
           curatorId,
           CardId.createFromString(urlCard1).unwrap(),
-          [CollectionId.createFromString(bothCollectionId).unwrap()],
+          [CollectionId.createFromString(tagACollectionId).unwrap()],
         ).unwrap(),
       );
 
-      // Activity 2: actor note has #tagA only
       const urlCard2 = await insertCard({
         type: 'URL',
         content: { url: 'https://example.com/2' },
       });
-      await insertCard({
-        type: 'NOTE',
-        content: { text: 'note with #tagA' },
-        parentCardId: urlCard2,
-      });
+      const tagBCollectionId = await insertCollection('has #combntagB');
       await feedRepository.addActivity(
         FeedActivity.createCardCollected(
           curatorId,
           CardId.createFromString(urlCard2).unwrap(),
+          [CollectionId.createFromString(tagBCollectionId).unwrap()],
         ).unwrap(),
       );
 
-      const anyFeed = await getGlobalFeedWithTags(['tagA', 'tagB']);
-      expect(anyFeed.activities).toHaveLength(2);
+      const urlCard3 = await insertCard({
+        type: 'URL',
+        content: { url: 'https://example.com/3' },
+      });
+      const bothCollectionId = await insertCollection(
+        'has #combntagA and #combntagB',
+      );
+      await feedRepository.addActivity(
+        FeedActivity.createCardCollected(
+          curatorId,
+          CardId.createFromString(urlCard3).unwrap(),
+          [CollectionId.createFromString(bothCollectionId).unwrap()],
+        ).unwrap(),
+      );
 
-      const allFeed = await getGlobalFeedWithTags(['tagA', 'tagB'], 'ALL');
+      const anyFeed = await getGlobalFeedWithTags(['combntagA', 'combntagB']);
+      expect(anyFeed.activities).toHaveLength(3);
+
+      const allFeed = await getGlobalFeedWithTags(
+        ['combntagA', 'combntagB'],
+        'ALL',
+      );
       expect(allFeed.activities).toHaveLength(1);
+      expect(
+        (allFeed.activities[0]!.metadata as CardCollectedMetadata)
+          .collectionIds,
+      ).toContain(bothCollectionId);
+    });
+
+    it('should pick up newly tagged collections after the cache TTL', async () => {
+      const shortTtlRepository = new DrizzleFeedRepository(db, 25);
+      const query = () =>
+        shortTtlRepository
+          .getGlobalFeed({ page: 1, limit: 10, tags: ['ttlpickup'] })
+          .then((result) => result.unwrap());
+
+      const urlCardId = await insertCard({
+        type: 'URL',
+        content: { url: 'https://example.com/ttl' },
+      });
+      const untaggedCollectionId = await insertCollection('no tag yet');
+      await feedRepository.addActivity(
+        FeedActivity.createCardCollected(
+          curatorId,
+          CardId.createFromString(urlCardId).unwrap(),
+          [CollectionId.createFromString(untaggedCollectionId).unwrap()],
+        ).unwrap(),
+      );
+
+      // Resolves and caches the (empty) tagged set
+      expect((await query()).activities).toHaveLength(0);
+
+      // Description gains the tag after the collection was cached as untagged
+      await db
+        .update(collections)
+        .set({ description: 'now tagged #ttlpickup' })
+        .where(eq(collections.id, untaggedCollectionId));
+
+      // Still cached as untagged
+      expect((await query()).activities).toHaveLength(0);
+
+      await new Promise((resolve) => setTimeout(resolve, 40));
+
+      const feed = await query();
+      expect(feed.activities).toHaveLength(1);
     });
   });
 });

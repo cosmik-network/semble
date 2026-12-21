@@ -260,6 +260,20 @@
       "when": 1796357627869,
       "tag": "0036_groovy_arclight",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797865496519,
+      "tag": "0037_pg_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797865508236,
+      "tag": "0038_open_abomination",
+      "breakpoints": true
     }
   ]
 }

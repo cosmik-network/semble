@@ -21,6 +21,7 @@ import { FeedActivity } from '../../domain/FeedActivity';
 import { ActivityId } from '../../domain/value-objects/ActivityId';
 import { feedActivities } from './schema/feedActivity.sql';
 import { followingFeedItems } from './schema/followingFeedItem.sql';
+import { collections } from '../../../cards/infrastructure/repositories/schema/collection.sql';
 import {
   FeedActivityMapper,
   FeedActivityDTO,
@@ -40,64 +41,98 @@ import {
 import { KNOWN_BOT_DIDS } from '../../../../shared/constants/knownBots';
 
 export class DrizzleFeedRepository implements IFeedRepository {
-  constructor(private db: PostgresJsDatabase) {}
+  /** tag -> tagged collection ids + expiry. Tag→collection membership changes
+   *  only when a description is written, so a short TTL amortizes the
+   *  description regex scan across feed requests. */
+  private tagCollectionIdsCache = new Map<
+    string,
+    { ids: string[]; expiresAt: number }
+  >();
+
+  private static TAG_COLLECTION_IDS_TTL_MS = 60_000;
+
+  /** Tag-filtered feeds currently serve only the temporary "picks of 2026"
+   *  recap feature, whose content starts around Dec 10 2026. The floor caps
+   *  how far the newest-first walk can scan for sparse tags. Drop it if tags
+   *  become a general feature. */
+  private static TAG_FILTER_CREATED_AT_FLOOR = new Date('2026-12-10T00:00:00Z');
+
+  constructor(
+    private db: PostgresJsDatabase,
+    tagCollectionIdsTtlMs: number = DrizzleFeedRepository.TAG_COLLECTION_IDS_TTL_MS,
+  ) {
+    this.tagCollectionIdsTtlMs = tagCollectionIdsTtlMs;
+  }
+
+  private readonly tagCollectionIdsTtlMs: number;
 
   /**
-   * Tag filter: match #tag occurrences in the text most relevant to each
-   * activity type — the collected annotation card's note or the actor's NOTE
-   * on the URL card, the descriptions of the collections in this activity,
-   * the connection note, or any batched annotation note. Correlated EXISTS
-   * over keyed lookups (cards PK, idx_cards_parent_type, collections PK,
-   * connections PK); the regex itself can't be indexed, by design — notes and
-   * descriptions are editable post-activity, so matching live text beats a
-   * denormalized (and staleable) tags column.
+   * Ids of collections whose description carries the tag. One regex scan of
+   * the (small) collections table per tag per TTL window.
    */
-  private buildTagFilter(
+  private async getTagCollectionIds(tag: string): Promise<string[]> {
+    const cached = this.tagCollectionIdsCache.get(tag);
+    if (cached && cached.expiresAt > Date.now()) return cached.ids;
+
+    const rows = await this.db
+      .select({ id: collections.id })
+      .from(collections)
+      .where(sql`${collections.description} ~* ${sqlTagBoundaryPattern(tag)}`);
+
+    const ids = rows.map((row) => row.id);
+    this.tagCollectionIdsCache.set(tag, {
+      ids,
+      expiresAt: Date.now() + this.tagCollectionIdsTtlMs,
+    });
+    return ids;
+  }
+
+  /**
+   * Tag filter: activities whose collections include one tagged (via
+   * description) with the tag. Resolves tags to tagged collection ids (TTL
+   * cached), then matches the ids against the activity's denormalized
+   * metadata collectionIds — a containment check the
+   * feed_activities_collection_ids_gin index accelerates. Only
+   * CARD_COLLECTED activities carry collectionIds, so other activity types
+   * never match.
+   */
+  private async buildTagFilter(
     tags: string[] | undefined,
     tagMatch: TagMatch | undefined,
-  ): SQL | undefined {
-    const patterns = (tags ?? [])
+  ): Promise<SQL | undefined> {
+    const normalizedTags = (tags ?? [])
       .map((tag) => normalizeTag(tag))
-      .filter((tag) => tag.length > 0)
-      .map((tag) => sqlTagBoundaryPattern(tag));
-    if (patterns.length === 0) return undefined;
+      .filter((tag) => tag.length > 0);
+    if (normalizedTags.length === 0) return undefined;
 
-    const perTag = (pattern: string): SQL => sql`(
-      (${feedActivities.type} = 'CARD_COLLECTED' AND EXISTS (
-        SELECT 1 FROM cards c
-        WHERE (
-          c.id = ${feedActivities.cardId}::uuid
-          AND c.type = 'ANNOTATION'
-          AND (c.content_data ->> 'note') ~* ${pattern}
-        ) OR (
-          c.parent_card_id = ${feedActivities.cardId}::uuid
-          AND c.type = 'NOTE'
-          AND c.author_id = ${feedActivities.actorId}
-          AND (c.content_data ->> 'text') ~* ${pattern}
-        )
-      ))
-      OR (${feedActivities.type} = 'CARD_COLLECTED' AND EXISTS (
-        SELECT 1
-        FROM jsonb_array_elements_text(${feedActivities.metadata} -> 'collectionIds') AS m
-        JOIN collections col ON col.id = m.value::uuid
-        WHERE col.description ~* ${pattern}
-      ))
-      OR (${feedActivities.type} = 'CONNECTION_CREATED' AND EXISTS (
-        SELECT 1 FROM connections cn
-        WHERE cn.id = ${feedActivities.connectionId}::uuid
-          AND cn.note ~* ${pattern}
-      ))
-      OR (${feedActivities.type} = 'USER_ANNOTATED_URL' AND EXISTS (
-        SELECT 1
-        FROM jsonb_array_elements_text(${feedActivities.metadata} -> 'annotationIds') AS m
-        JOIN cards c ON c.id = m.value::uuid
-        WHERE (c.content_data ->> 'note') ~* ${pattern}
-      ))
-    )`;
+    const idSets = await Promise.all(
+      normalizedTags.map((tag) => this.getTagCollectionIds(tag)),
+    );
 
-    return tagMatch === 'ALL'
-      ? and(...patterns.map(perTag))
-      : or(...patterns.map(perTag));
+    // A tag matching no collections matches no activities — under ALL every
+    // tag must match, under ANY at least one non-empty set must remain.
+    if (tagMatch === 'ALL' && idSets.some((ids) => ids.length === 0)) {
+      return sql`false`;
+    }
+    const nonEmptySets = idSets.filter((ids) => ids.length > 0);
+    if (nonEmptySets.length === 0) return sql`false`;
+
+    const perTag = (ids: string[]): SQL => {
+      const idsLiteral = `{${ids.map((id) => `"${id}"`).join(',')}}`;
+      return sql`(${feedActivities.metadata} -> 'collectionIds') ?| ${idsLiteral}::text[]`;
+    };
+
+    const tagCondition =
+      tagMatch === 'ALL'
+        ? and(...nonEmptySets.map(perTag))
+        : or(...nonEmptySets.map(perTag));
+    return and(
+      gte(
+        feedActivities.createdAt,
+        DrizzleFeedRepository.TAG_FILTER_CREATED_AT_FLOOR,
+      ),
+      tagCondition,
+    );
   }
 
   async addActivity(activity: FeedActivity): Promise<Result<void>> {
@@ -177,7 +212,10 @@ export class DrizzleFeedRepository implements IFeedRepository {
       if (options.actorIds && options.actorIds.length > 0) {
         whereConditions.push(inArray(feedActivities.actorId, options.actorIds));
       }
-      const tagFilter = this.buildTagFilter(options.tags, options.tagMatch);
+      const tagFilter = await this.buildTagFilter(
+        options.tags,
+        options.tagMatch,
+      );
       if (tagFilter) {
         whereConditions.push(tagFilter);
       }
@@ -336,8 +374,11 @@ export class DrizzleFeedRepository implements IFeedRepository {
         );
       }
 
-      // Filter by #tags in activity text if provided
-      const tagFilter = this.buildTagFilter(options.tags, options.tagMatch);
+      // Tag filter (tagged collections membership) if provided
+      const tagFilter = await this.buildTagFilter(
+        options.tags,
+        options.tagMatch,
+      );
       if (tagFilter) {
         whereConditions.push(tagFilter);
       }
@@ -682,8 +723,11 @@ export class DrizzleFeedRepository implements IFeedRepository {
         );
       }
 
-      // Filter by #tags in activity text if provided
-      const tagFilter = this.buildTagFilter(options.tags, options.tagMatch);
+      // Tag filter (tagged collections membership) if provided
+      const tagFilter = await this.buildTagFilter(
+        options.tags,
+        options.tagMatch,
+      );
       if (tagFilter) {
         whereConditions.push(tagFilter);
       }

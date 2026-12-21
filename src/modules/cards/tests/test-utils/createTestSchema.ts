@@ -2,8 +2,10 @@ import { sql } from 'drizzle-orm';
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 export async function createTestSchema(db: PostgresJsDatabase) {
-  // Create extension
+  // Create extensions
   await db.execute(sql`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
+  // Trigram ops for the tag-query GIN indexes below
+  await db.execute(sql`CREATE EXTENSION IF NOT EXISTS pg_trgm`);
 
   // Create tables in dependency order using raw SQL with proper column names
   const tableCreationQueries = [
@@ -366,6 +368,10 @@ export async function createTestSchema(db: PostgresJsDatabase) {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS feed_activities_source_idx ON feed_activities(source);
   `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS feed_activities_collection_ids_gin
+    ON feed_activities USING gin ((metadata->'collectionIds'));
+  `);
 
   // Index for efficient AT URI look ups
   await db.execute(sql`
@@ -406,6 +412,12 @@ export async function createTestSchema(db: PostgresJsDatabase) {
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS idx_cards_created_at_url_type ON cards(created_at, url_type);
   `);
+  // Trigram index for tag queries over note text (matches the cardNoteText
+  // CASE expression in DrizzleTagQueryRepository and idx_cards_note_text_trgm)
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_cards_note_text_trgm
+    ON cards USING gin ((CASE WHEN type = 'ANNOTATION' THEN content_data ->> 'note' ELSE content_data ->> 'text' END) gin_trgm_ops);
+  `);
 
   // Collections table indexes
   await db.execute(sql`
@@ -423,6 +435,11 @@ export async function createTestSchema(db: PostgresJsDatabase) {
   `);
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS idx_collections_created_at_access_type ON collections(created_at, access_type);
+  `);
+  // Trigram index for tag queries over collection descriptions
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_collections_description_trgm
+    ON collections USING gin (description gin_trgm_ops);
   `);
 
   // Collection cards table indexes
@@ -479,6 +496,11 @@ export async function createTestSchema(db: PostgresJsDatabase) {
   // New indexes for stats query optimization
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS idx_connections_created_at_connection_type ON connections(created_at, connection_type);
+  `);
+  // Trigram index for tag queries over connection notes
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS idx_connections_note_trgm
+    ON connections USING gin (note gin_trgm_ops);
   `);
 
   // Following feed items indexes

@@ -67,6 +67,13 @@ export const cards: PgTableWithColumns<any> = pgTable(
       publishedRecordIdIdx: index('idx_cards_published_record_id')
         .on(table.publishedRecordId)
         .where(sql`published_record_id IS NOT NULL`),
+      // Trigram index for tag queries over note text (NOTE -> text,
+      // ANNOTATION -> note); must match the cardNoteText expression in
+      // DrizzleTagQueryRepository
+      noteTextTrgmIdx: index('idx_cards_note_text_trgm').using(
+        'gin',
+        sql`(CASE WHEN type = 'ANNOTATION' THEN content_data ->> 'note' ELSE content_data ->> 'text' END) gin_trgm_ops`,
+      ),
     };
   },
 );
