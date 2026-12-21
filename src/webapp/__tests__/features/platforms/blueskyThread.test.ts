@@ -255,7 +255,7 @@ describe('flattenThread placeholders', () => {
 });
 
 describe('postOriginOf', () => {
-  it('keeps blacksky links on blacksky, everything else on bsky.app', () => {
+  it('keeps links on the client they came from, everything else on bsky.app', () => {
     const p = post('p');
     expect(
       getPostUrl(
@@ -263,6 +263,12 @@ describe('postOriginOf', () => {
         postOriginOf('https://blacksky.community/profile/a/post/b'),
       ),
     ).toBe('https://blacksky.community/profile/op.test/post/p');
+    expect(postOriginOf('https://witchsky.app/profile/a/post/b')).toBe(
+      'https://witchsky.app',
+    );
+    expect(postOriginOf('https://mu.social/profile/a/post/b')).toBe(
+      'https://mu.social',
+    );
     expect(getPostUrl(p, postOriginOf(THREAD_URL))).toBe(
       'https://bsky.app/profile/op.test/post/p',
     );

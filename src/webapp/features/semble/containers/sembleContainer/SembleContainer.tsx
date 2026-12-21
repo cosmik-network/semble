@@ -34,6 +34,14 @@ const PLATFORM_REGISTRY: Partial<Record<SupportedPlatform, PlatformEntry>> = {
     component: BlueskySembleHeader,
     skeleton: BlueskySembleHeaderSkeleton,
   },
+  [SupportedPlatform.WITCHSKY_POST]: {
+    component: BlueskySembleHeader,
+    skeleton: BlueskySembleHeaderSkeleton,
+  },
+  [SupportedPlatform.MU_POST]: {
+    component: BlueskySembleHeader,
+    skeleton: BlueskySembleHeaderSkeleton,
+  },
 };
 
 const DEFAULT_ENTRY: PlatformEntry = {

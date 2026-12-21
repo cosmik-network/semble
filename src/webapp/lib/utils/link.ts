@@ -187,6 +187,8 @@ export const isProfilePage = (url: string) => {
 export enum SupportedPlatform {
   BLUESKY_POST = 'bluesky post',
   BLACKSKY_POST = 'blacksky post',
+  WITCHSKY_POST = 'witchsky post',
+  MU_POST = 'mu post',
   SEMBLE_COLLECTION = 'semble collection',
   SEMBLE_PROFILE = 'semble profile',
   SPOTIFY = 'spotify',
@@ -198,6 +200,34 @@ export enum SupportedPlatform {
   SOUNDCLOUD_SET = 'soundcloud set',
   DEFAULT = 'default',
 }
+
+/** Bluesky and the clients that share its post URLs: https://<host>/profile/<handle>/post/<id> */
+const BLUESKY_CLIENTS = [
+  { host: 'bsky.app', type: SupportedPlatform.BLUESKY_POST, name: 'Bluesky' },
+  {
+    host: 'blacksky.community',
+    type: SupportedPlatform.BLACKSKY_POST,
+    name: 'Blacksky',
+  },
+  {
+    host: 'witchsky.app',
+    type: SupportedPlatform.WITCHSKY_POST,
+    name: 'Witchsky',
+  },
+  { host: 'mu.social', type: SupportedPlatform.MU_POST, name: 'mu' },
+] as const;
+
+export const getBlueskyClient = (url: string) => {
+  try {
+    const { hostname } = new URL(url);
+    return BLUESKY_CLIENTS.find((client) => client.host === hostname);
+  } catch {
+    return undefined;
+  }
+};
+
+export const isBlueskyClientPost = (platform: SupportedPlatform) =>
+  BLUESKY_CLIENTS.some((client) => client.type === platform);
 
 type PlatformData =
   | {
@@ -244,22 +274,10 @@ export const detectUrlPlatform = (url: string): PlatformData => {
   try {
     const parsedUrl = new URL(url);
 
-    // bluesky posts
-    // https://bsky.app/profile/handle/post/id
-    if (
-      parsedUrl.hostname === 'bsky.app' &&
-      parsedUrl.pathname.includes('/post/')
-    ) {
-      return { type: SupportedPlatform.BLUESKY_POST, url };
-    }
-
-    // blacksky posts
-    // https://blacksky.community/profile/handle/post/id
-    if (
-      parsedUrl.hostname === 'blacksky.community' &&
-      parsedUrl.pathname.includes('/post/')
-    ) {
-      return { type: SupportedPlatform.BLACKSKY_POST, url };
+    // posts on bluesky and its clients
+    const blueskyClient = getBlueskyClient(url);
+    if (blueskyClient && parsedUrl.pathname.includes('/post/')) {
+      return { type: blueskyClient.type, url };
     }
 
     // youtube

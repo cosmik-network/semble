@@ -17,7 +17,7 @@ import ReaderShell, { type ReaderBodyProps } from '../ReaderShell/ReaderShell';
 import { DEFAULT_READER_SETTINGS } from '../ReaderTextSettings/ReaderTextSettings';
 import BlueskyThreadReader from '@/features/platforms/bluesky/container/blueskyThreadReader/BlueskyThreadReader';
 import { trackSembleAction } from '@/features/semble/lib/analytics';
-import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
+import { detectUrlPlatform, isBlueskyClientPost } from '@/lib/utils/link';
 
 interface Props {
   url: string;
@@ -91,16 +91,11 @@ function ArticleReader(props: ReaderBodyProps) {
   );
 }
 
-const THREAD_PLATFORMS = new Set([
-  SupportedPlatform.BLUESKY_POST,
-  SupportedPlatform.BLACKSKY_POST,
-]);
-
 export default function ReaderButton(props: Props) {
   const [opened, setOpened] = useState(false);
   const [settings, setSettings] = useState(DEFAULT_READER_SETTINGS);
-  // Readability can't read bsky.app, a client-rendered shell
-  const isThread = THREAD_PLATFORMS.has(detectUrlPlatform(props.url).type);
+  // Readability can't read Bluesky clients, which are client-rendered shells
+  const isThread = isBlueskyClientPost(detectUrlPlatform(props.url).type);
   const Body = isThread ? BlueskyThreadReader : ArticleReader;
 
   return (

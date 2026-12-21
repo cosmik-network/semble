@@ -473,6 +473,14 @@ describe('detectUrlPlatform', () => {
     expect(result.type).toBe(SupportedPlatform.BLACKSKY_POST);
   });
 
+  it.each([
+    ['https://witchsky.app/profile/alice/post/abc123', 'WITCHSKY_POST'],
+    ['https://mu.social/profile/alice/post/abc123', 'MU_POST'],
+    ['https://mu.social/profile/alice', 'DEFAULT'],
+  ] as const)('should detect %s as %s', (url, type) => {
+    expect(detectUrlPlatform(url).type).toBe(SupportedPlatform[type]);
+  });
+
   // YouTube
   it('should detect a YouTube video from a youtu.be short link', () => {
     // Arrange
