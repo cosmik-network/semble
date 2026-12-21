@@ -51,6 +51,11 @@ export const collections = pgTable(
       publishedRecordIdIdx: index('idx_collections_published_record_id')
         .on(table.publishedRecordId)
         .where(sql`published_record_id IS NOT NULL`),
+      // Trigram index for tag queries over the description
+      descriptionTrgmIdx: index('idx_collections_description_trgm').using(
+        'gin',
+        sql`(description) gin_trgm_ops`,
+      ),
     };
   },
 );

@@ -1,15 +1,5 @@
 import { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
-import {
-  and,
-  count,
-  desc,
-  eq,
-  inArray,
-  isNotNull,
-  or,
-  sql,
-  SQL,
-} from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, or, sql, SQL } from 'drizzle-orm';
 import { sqlTagBoundaryPattern } from '@semble/types';
 import {
   ITagQueryRepository,
@@ -29,6 +19,30 @@ import { publishedRecords } from './schema/publishedRecord.sql';
 // NOTE cards keep their note at content_data->>'text'; ANNOTATION cards at
 // content_data->>'note' (selectors live in annotation_selectors).
 const cardNoteText = sql<string>`CASE WHEN ${cards.type} = 'ANNOTATION' THEN ${cards.contentData}->>'note' ELSE ${cards.contentData}->>'text' END`;
+
+/**
+ * Trigram-accelerable ILIKE narrows candidates via the gin_trgm_ops indexes;
+ * the word-boundary regex then filters exactly (rejects e.g. #historyfoo for
+ * tag "history"). Both run inside one predicate so the planner can use the
+ * index for the ILIKE half.
+ */
+const tagTextMatch = (text: SQL, tag: string): SQL =>
+  sql`${text} ILIKE ${`%#${tag}%`} AND ${text} ~* ${sqlTagBoundaryPattern(tag)}`;
+
+/**
+ * Page-window pagination without a COUNT twin: fetch limit + 1 rows, slice
+ * the page, and derive hasMore from the overflow row. totalCount is a lower
+ * bound (exact on the last page) — nothing in the UI displays it, callers
+ * only use hasMore.
+ */
+function pageWindow<T>(rows: T[], offset: number, limit: number) {
+  const hasMore = rows.length > limit;
+  return {
+    pageRows: rows.slice(0, limit),
+    hasMore,
+    totalCount: offset + Math.min(rows.length, limit) + (hasMore ? 1 : 0),
+  };
+}
 
 export class DrizzleTagQueryRepository implements ITagQueryRepository {
   constructor(private db: PostgresJsDatabase) {}
@@ -83,7 +97,6 @@ export class DrizzleTagQueryRepository implements ITagQueryRepository {
   ): Promise<PaginatedQueryResult<TaggedCardResultDTO>> {
     const { page, limit, userDid } = options;
     const offset = (page - 1) * limit;
-    const pattern = sqlTagBoundaryPattern(tag);
 
     const conditions: SQL[] = [
       inArray(cards.type, ['NOTE', 'ANNOTATION']),
@@ -91,38 +104,36 @@ export class DrizzleTagQueryRepository implements ITagQueryRepository {
         and(eq(cards.type, 'NOTE'), isNotNull(cards.parentCardId)),
         eq(cards.type, 'ANNOTATION'),
       )!,
-      sql`${cardNoteText} ~* ${pattern}`,
+      tagTextMatch(cardNoteText, tag),
     ];
     if (userDid) {
       conditions.push(eq(cards.authorId, userDid));
     }
-    const whereClause = and(...conditions);
 
-    const [rows, countResult] = await Promise.all([
-      this.db
-        .select({
-          kind: cards.type,
-          cardId: sql<string>`CASE WHEN ${cards.type} = 'ANNOTATION' THEN ${cards.id} ELSE ${cards.parentCardId} END`,
-          noteCreatedAt: cards.createdAt,
-        })
-        .from(cards)
-        .where(whereClause)
-        .orderBy(desc(cards.createdAt))
-        .limit(limit)
-        .offset(offset),
-      this.db.select({ count: count() }).from(cards).where(whereClause),
-    ]);
+    // limit + 1, no COUNT twin (2026-12-18 incident: the twin doubled the
+    // regex-scan cost of every request)
+    const rows = await this.db
+      .select({
+        kind: cards.type,
+        cardId: sql<string>`CASE WHEN ${cards.type} = 'ANNOTATION' THEN ${cards.id} ELSE ${cards.parentCardId} END`,
+        noteCreatedAt: cards.createdAt,
+      })
+      .from(cards)
+      .where(and(...conditions))
+      .orderBy(desc(cards.createdAt))
+      .limit(limit + 1)
+      .offset(offset);
 
-    const totalCount = countResult[0]?.count || 0;
+    const { pageRows, hasMore, totalCount } = pageWindow(rows, offset, limit);
 
     return {
-      items: rows.map((row) => ({
+      items: pageRows.map((row) => ({
         kind: row.kind === 'ANNOTATION' ? 'annotation' : 'note',
         cardId: row.cardId,
         noteCreatedAt: row.noteCreatedAt,
       })),
       totalCount,
-      hasMore: offset + rows.length < totalCount,
+      hasMore,
     };
   }
 
@@ -132,46 +143,42 @@ export class DrizzleTagQueryRepository implements ITagQueryRepository {
   ): Promise<PaginatedQueryResult<ConnectionForUserDTO>> {
     const { page, limit, userDid } = options;
     const offset = (page - 1) * limit;
-    const pattern = sqlTagBoundaryPattern(tag);
 
     const conditions: SQL[] = [
       // Only URL-to-URL connections are renderable today (matches
       // ConnectionQueryService.getConnectionsForUser)
       eq(connections.sourceType, 'URL'),
       eq(connections.targetType, 'URL'),
-      sql`${connections.note} ~* ${pattern}`,
+      tagTextMatch(sql<string>`${connections.note}`, tag),
     ];
     if (userDid) {
       conditions.push(eq(connections.curatorId, userDid));
     }
-    const whereClause = and(...conditions);
 
-    const [rows, countResult] = await Promise.all([
-      this.db
-        .select({
-          id: connections.id,
-          curatorId: connections.curatorId,
-          sourceValue: connections.sourceValue,
-          sourceUrlMetadata: connections.sourceUrlMetadata,
-          targetValue: connections.targetValue,
-          targetUrlMetadata: connections.targetUrlMetadata,
-          connectionType: connections.connectionType,
-          note: connections.note,
-          createdAt: connections.createdAt,
-          updatedAt: connections.updatedAt,
-        })
-        .from(connections)
-        .where(whereClause)
-        .orderBy(desc(connections.createdAt))
-        .limit(limit)
-        .offset(offset),
-      this.db.select({ count: count() }).from(connections).where(whereClause),
-    ]);
+    // limit + 1, no COUNT twin (2026-12-18 incident)
+    const rows = await this.db
+      .select({
+        id: connections.id,
+        curatorId: connections.curatorId,
+        sourceValue: connections.sourceValue,
+        sourceUrlMetadata: connections.sourceUrlMetadata,
+        targetValue: connections.targetValue,
+        targetUrlMetadata: connections.targetUrlMetadata,
+        connectionType: connections.connectionType,
+        note: connections.note,
+        createdAt: connections.createdAt,
+        updatedAt: connections.updatedAt,
+      })
+      .from(connections)
+      .where(and(...conditions))
+      .orderBy(desc(connections.createdAt))
+      .limit(limit + 1)
+      .offset(offset);
 
-    const totalCount = countResult[0]?.count || 0;
+    const { pageRows, hasMore, totalCount } = pageWindow(rows, offset, limit);
 
     return {
-      items: rows.map((row) => ({
+      items: pageRows.map((row) => ({
         connection: {
           id: row.id,
           type: (row.connectionType as ConnectionTypeEnum) || undefined,
@@ -186,7 +193,7 @@ export class DrizzleTagQueryRepository implements ITagQueryRepository {
         targetUrlMetadata: row.targetUrlMetadata || undefined,
       })),
       totalCount,
-      hasMore: offset + rows.length < totalCount,
+      hasMore,
     };
   }
 
@@ -196,43 +203,41 @@ export class DrizzleTagQueryRepository implements ITagQueryRepository {
   ): Promise<PaginatedQueryResult<CollectionQueryResultDTO>> {
     const { page, limit, userDid } = options;
     const offset = (page - 1) * limit;
-    const pattern = sqlTagBoundaryPattern(tag);
 
-    const conditions: SQL[] = [sql`${collections.description} ~* ${pattern}`];
+    const conditions: SQL[] = [
+      tagTextMatch(sql<string>`${collections.description}`, tag),
+    ];
     if (userDid) {
       conditions.push(eq(collections.authorId, userDid));
     }
-    const whereClause = and(...conditions);
 
-    const [rows, countResult] = await Promise.all([
-      this.db
-        .select({
-          id: collections.id,
-          name: collections.name,
-          description: collections.description,
-          accessType: collections.accessType,
-          cardCount: collections.cardCount,
-          createdAt: collections.createdAt,
-          updatedAt: collections.updatedAt,
-          authorId: collections.authorId,
-          uri: publishedRecords.uri,
-        })
-        .from(collections)
-        .leftJoin(
-          publishedRecords,
-          eq(collections.publishedRecordId, publishedRecords.id),
-        )
-        .where(whereClause)
-        .orderBy(desc(collections.createdAt))
-        .limit(limit)
-        .offset(offset),
-      this.db.select({ count: count() }).from(collections).where(whereClause),
-    ]);
+    // limit + 1, no COUNT twin (2026-12-18 incident)
+    const rows = await this.db
+      .select({
+        id: collections.id,
+        name: collections.name,
+        description: collections.description,
+        accessType: collections.accessType,
+        cardCount: collections.cardCount,
+        createdAt: collections.createdAt,
+        updatedAt: collections.updatedAt,
+        authorId: collections.authorId,
+        uri: publishedRecords.uri,
+      })
+      .from(collections)
+      .leftJoin(
+        publishedRecords,
+        eq(collections.publishedRecordId, publishedRecords.id),
+      )
+      .where(and(...conditions))
+      .orderBy(desc(collections.createdAt))
+      .limit(limit + 1)
+      .offset(offset);
 
-    const totalCount = countResult[0]?.count || 0;
+    const { pageRows, hasMore, totalCount } = pageWindow(rows, offset, limit);
 
     return {
-      items: rows.map((row) => ({
+      items: pageRows.map((row) => ({
         id: row.id,
         uri: row.uri || undefined,
         name: row.name,
@@ -244,7 +249,7 @@ export class DrizzleTagQueryRepository implements ITagQueryRepository {
         authorId: row.authorId,
       })),
       totalCount,
-      hasMore: offset + rows.length < totalCount,
+      hasMore,
     };
   }
 }

@@ -75,6 +75,13 @@ export const connections = pgTable(
       publishedRecordIdIdx: index('idx_connections_published_record_id')
         .on(table.publishedRecordId)
         .where(sql`published_record_id IS NOT NULL`),
+      // Trigram index for tag queries over the note. GIN has no btree-style
+      // row-size limit, so the 1000-char note length that rules out the
+      // curatorClaimIdx note column is fine here.
+      noteTrgmIdx: index('idx_connections_note_trgm').using(
+        'gin',
+        sql`(note) gin_trgm_ops`,
+      ),
     };
   },
 );
