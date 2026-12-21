@@ -33,14 +33,60 @@
   );
 }
 
-.pill[data-variant][aria-pressed='true'] {
+/* Above the glow */
+.pill [data-position='left'] {
+  position: relative;
+}
+
+.track {
+  --off: light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-5));
+
+  display: block;
+  position: relative;
+  width: 26px;
+  height: 16px;
+  border: 1.5px solid var(--off);
+  border-radius: 8px;
+  background: var(--mantine-color-body);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--off);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: transform 150ms ease-out;
+    }
+  }
+}
+
+.pill[aria-pressed='true'] .track {
   border-color: light-dark(
     var(--mantine-color-violet-6),
     var(--mantine-color-violet-4)
   );
+  background: light-dark(
+    var(--mantine-color-violet-6),
+    var(--mantine-color-violet-4)
+  );
+
+  &::after {
+    background: light-dark(
+      var(--mantine-color-white),
+      var(--mantine-color-dark-9)
+    );
+    transform: translateX(10px);
+  }
 }
 
-/* Above the glow */
-.pill [data-position='right'] {
-  position: relative;
+@media (forced-colors: active) {
+  .track::after,
+  .pill[aria-pressed='true'] .track::after {
+    background: ButtonText;
+  }
 }

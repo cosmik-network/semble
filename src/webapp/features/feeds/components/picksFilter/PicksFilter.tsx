@@ -1,7 +1,6 @@
 'use client';
 
 import { Box, Button, Text } from '@mantine/core';
-import { IoClose } from 'react-icons/io5';
 import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
 import classes from './PicksFilter.module.css';
 
@@ -10,6 +9,7 @@ interface Props {
   onChange: (active: boolean) => void;
 }
 
+/** The pill looks the same on or off; the switch inside it carries the state */
 export default function PicksFilter(props: Props) {
   return (
     <Button
@@ -17,7 +17,7 @@ export default function PicksFilter(props: Props) {
       radius="xl"
       className={classes.pill}
       aria-pressed={props.active}
-      rightSection={props.active ? <IoClose size={16} /> : undefined}
+      leftSection={<span aria-hidden className={classes.track} />}
       onClick={() => props.onChange(!props.active)}
     >
       <RecapGlow variant="pill" tone="violet" />
