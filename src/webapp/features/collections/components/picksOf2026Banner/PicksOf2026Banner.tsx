@@ -5,12 +5,16 @@ import { LinkButton } from '@/components/link/MantineLink';
 import { useAuth } from '@/hooks/useAuth';
 import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
 import { PICKS_OF_2026_PATH } from '../../lib/picksOf2026';
+import PicksOf2026AddLinkButton from '../picksOf2026AddLinkButton/PicksOf2026AddLinkButton';
 import PicksOf2026CreateButton from '../picksOf2026CreateButton/PicksOf2026CreateButton';
 import useMyPicksOf2026Collection from '../../lib/queries/useMyPicksOf2026Collection';
 import classes from './PicksOf2026Banner.module.css';
 
 interface Props {
-  /** Held back until we know, so it never flashes for someone who has one */
+  /**
+   * Hidden once theirs has a link in it. Held back until we know, so it never
+   * flashes for them
+   */
   hideIfMine?: boolean;
 }
 
@@ -18,7 +22,14 @@ export default function PicksOf2026Banner(props: Props) {
   const { isAuthenticated } = useAuth();
   const { data: mine, isPending } = useMyPicksOf2026Collection();
 
-  if (props.hideIfMine && isAuthenticated && (isPending || mine)) return null;
+  const emptyPicks = mine?.cardCount === 0 ? mine : undefined;
+
+  if (
+    props.hideIfMine &&
+    isAuthenticated &&
+    (isPending || (mine && !emptyPicks))
+  )
+    return null;
 
   return (
     <Card
@@ -48,12 +59,18 @@ export default function PicksOf2026Banner(props: Props) {
             fw={600}
             c="light-dark(var(--mantine-color-violet-9), var(--mantine-color-violet-1))"
           >
-            The links that stuck with you this year
+            {emptyPicks
+              ? 'Add a link, and they show up with everyone else’s'
+              : 'The links that stuck with you this year'}
           </Text>
         </Stack>
 
         <Group gap="xs">
-          <PicksOf2026CreateButton label="Make yours" />
+          {emptyPicks ? (
+            <PicksOf2026AddLinkButton collection={emptyPicks} />
+          ) : (
+            <PicksOf2026CreateButton label="Make yours" />
+          )}
           <LinkButton href={PICKS_OF_2026_PATH} variant="default">
             See all
           </LinkButton>

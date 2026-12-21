@@ -2,6 +2,8 @@ import MyFeedContainer from '@/features/feeds/containers/myFeedContainer/MyFeedC
 import HomeOnboardingBanner from '@/features/onboarding/components/homeOnboardingBanner/HomeOnboardingBanner';
 import HomeRecapBanner from '@/features/recap/components/recapBanner/HomeRecapBanner';
 import NetworkRecapBanner from '@/features/recap/components/recapBanner/NetworkRecapBanner';
+import PicksOf2026Banner from '@/features/collections/components/picksOf2026Banner/PicksOf2026Banner';
+import { getServerFeatureFlags } from '@/lib/serverFeatureFlags';
 import { getServerSession } from '@/lib/auth/dal.server';
 import { Box, Container } from '@mantine/core';
 import { Fragment, Suspense } from 'react';
@@ -9,7 +11,11 @@ import styles from './home.module.css';
 
 export default async function Page() {
   // Unresolved sessions get neither, as the client may yet log them in
-  const session = await getServerSession();
+  const [session, flags] = await Promise.all([
+    getServerSession(),
+    getServerFeatureFlags(),
+  ]);
+  const picksBanner = flags.picksOf2026 && <PicksOf2026Banner hideIfMine />;
 
   return (
     <Fragment>
@@ -27,13 +33,18 @@ export default async function Page() {
               {session.status === 'authenticated' ? (
                 <>
                   <HomeOnboardingBanner />
-                  {/* Its own boundary, so the setup banner never waits on the recap */}
+                  {/* Its own boundary, so the setup banner never waits on the
+                      recap. The picks wait with it, or it would push them down */}
                   <Suspense fallback={null}>
                     <HomeRecapBanner />
+                    {picksBanner}
                   </Suspense>
                 </>
               ) : (
-                <NetworkRecapBanner placement="home-network" />
+                <>
+                  <NetworkRecapBanner placement="home-network" />
+                  {picksBanner}
+                </>
               )}
             </Box>
           </Container>

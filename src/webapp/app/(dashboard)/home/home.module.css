@@ -1,3 +1,9 @@
+.bannerSlot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
 /* Not :empty, which counts the <template> placeholder streamed while the
    recap banner loads */
 .bannerSlot:not(:has(> :not(template))) {
