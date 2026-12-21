@@ -6,6 +6,7 @@ import { feedKeys } from '@/features/feeds/lib/feedKeys';
 import { sembleKeys } from '@/features/semble/lib/sembleKeys';
 import { connectionKeys } from '@/features/connections/lib/connectionKeys';
 import { profileKeys } from '@/features/profile/lib/profileKeys';
+import { tagKeys } from '@/features/tags/lib/tagKeys';
 import { TextQuoteSelector } from '@semble/types';
 
 export default function useAddAnnotation() {
@@ -39,6 +40,7 @@ export default function useAddAnnotation() {
       queryClient.invalidateQueries({ queryKey: collectionKeys.all() });
       queryClient.invalidateQueries({ queryKey: connectionKeys.all() });
       queryClient.invalidateQueries({ queryKey: profileKeys.all() });
+      queryClient.invalidateQueries({ queryKey: tagKeys.all() });
       queryClient.invalidateQueries({
         queryKey: collectionKeys.bySembleUrl(variables.url),
       });
