@@ -1,14 +1,14 @@
 'use client';
 
-import { Badge, Box, Card, Stack, Text } from '@mantine/core';
+import { Badge, Box, Card, Stack, Text, ThemeIcon } from '@mantine/core';
 import { useEffect } from 'react';
 import {
   useDelaySvgExport,
   useEditor,
   useSvgExportContext,
   useValue,
-  type TLShapeId,
 } from 'tldraw';
+import { MdOutlineStickyNote2 } from 'react-icons/md';
 import { getDomain } from '@/lib/utils/link';
 import LinkCardContent from '@/features/cards/components/urlCardContent/LinkCardContent';
 import CardAuthorRow from '@/features/cards/components/cardAuthorRow/CardAuthorRow';
@@ -20,10 +20,16 @@ import {
   LINK_CARD_PADDING,
   linkCardPreview,
   shownNote,
-  type EntryCard,
+  entryCardOf,
 } from '../../model/linkCards';
 import type { DetailLevel } from '../../model/detailLevel';
 import { detailLevel } from '../../shapes/detailLevel';
+import {
+  cardNotes,
+  hidesNote,
+  shownCardHeight,
+} from '../../shapes/linkCard/cardNotes';
+import type { LinkCardShape } from '../../shapes/linkCard/LinkCardShapeUtil';
 import { useCopyState } from '../../lib/canvasCopiesContext';
 import { useMediaRevealed } from '../../lib/canvasMediaRevealsContext';
 import useCanvasLink from '../../lib/queries/useCanvasLink';
@@ -33,26 +39,39 @@ import AnnotationCardContent from './AnnotationCardContent';
 import LinkCardPreviewContent from './LinkCardPreviewContent';
 
 interface Props {
-  id: TLShapeId;
-  url: string;
-  height: number;
-  // A collection entry's card, rather than the viewer's own
-  entry: EntryCard | null;
+  card: LinkCardShape;
 }
 
 // Only its edge dots take clicks: the selection popup holds the card's actions
 export default function LinkCardFace(props: Props) {
-  const { data: link, isPending } = useCanvasLink(props.url);
+  const { id } = props.card;
+  const { url } = props.card.props;
+  // A collection entry's card, rather than the viewer's own
+  const entry = entryCardOf(props.card.meta);
+  const { data: link, isPending } = useCanvasLink(url);
   // Rendered into the board's thumbnail, which waits for the link to load
   const exporting = !!useSvgExportContext();
   const exportReady = useDelaySvgExport();
   const preview = linkCardPreview(link);
-  const note = shownNote(link, props.entry);
-  const copyState = useCopyState(props.id, props.url);
-  const mediaRevealed = useMediaRevealed(props.id);
+  const note = shownNote(link, entry);
+  const copyState = useCopyState(id, url);
+  const mediaRevealed = useMediaRevealed(id);
   const editor = useEditor();
   const level = useValue('detail level', () => detailLevel(editor), [editor]);
   const full = exporting || level === 'full';
+  const { height, noteHidden } = useValue(
+    'card note',
+    () => {
+      const inThumbnail =
+        exporting && cardNotes(editor).thumbnailsDrawing.get() > 0;
+      const as = inThumbnail ? 'saved' : 'viewed';
+      return {
+        height: shownCardHeight(editor, props.card, as),
+        noteHidden: hidesNote(editor, props.card, as),
+      };
+    },
+    [editor, props.card, exporting],
+  );
 
   useEffect(() => {
     if (!isPending) exportReady();
@@ -66,7 +85,7 @@ export default function LinkCardFace(props: Props) {
         radius="lg"
         p={LINK_CARD_PADDING}
         w={LINK_CARD_WIDTH}
-        h={props.height}
+        h={height}
         shadow="none"
         style={{
           pointerEvents: 'none',
@@ -87,7 +106,7 @@ export default function LinkCardFace(props: Props) {
                 title={
                   (preview.kind === 'annotation' && preview.quote) ||
                   link?.metadata.title ||
-                  getDomain(link?.annotation ? link.metadata.url : props.url)
+                  getDomain(link?.annotation ? link.metadata.url : url)
                 }
               />
             ) : link && preview.kind === 'annotation' ? (
@@ -105,15 +124,13 @@ export default function LinkCardFace(props: Props) {
               />
             ) : (
               <LinkCardContent
-                cardContent={link?.metadata ?? { url: props.url }}
+                cardContent={link?.metadata ?? { url: url }}
                 cardView="grid"
               />
             )}
           </Box>
-          {full && props.entry?.byRow && (
-            <CardAuthorRow author={props.entry.author} />
-          )}
-          {full && note && (
+          {full && entry?.byRow && <CardAuthorRow author={entry.author} />}
+          {full && note && !noteHidden && (
             <NoteCardInline
               note={note}
               cardAuthor={note.author}
@@ -141,7 +158,23 @@ export default function LinkCardFace(props: Props) {
           ×{copyState.count}
         </Badge>
       )}
-      {!exporting && <EdgeDots cardId={props.id} />}
+      {full && note && noteHidden && (
+        <ThemeIcon
+          pos="absolute"
+          bottom={-10}
+          right={-10}
+          variant="default"
+          size={26}
+          radius="xl"
+          c="dimmed"
+          role="img"
+          aria-label="Note hidden"
+          style={{ zIndex: 1 }}
+        >
+          <MdOutlineStickyNote2 size={14} />
+        </ThemeIcon>
+      )}
+      {!exporting && <EdgeDots cardId={id} />}
     </Box>
   );
 }

@@ -4,15 +4,19 @@ import type {
   GetCollectionPageResponse,
 } from '@semble/types';
 import * as cards from '@/features/cards/lib/dal';
+import * as notes from '@/features/notes/lib/dal';
+import { canvasKeys } from '@/features/canvas/lib/canvasKeys';
+import { linkQuery } from '@/features/canvas/server/canvasServer';
 import * as connections from '@/features/connections/lib/dal';
 import * as collections from '@/features/collections/lib/dal';
 import { apiCanvasServer } from '@/features/canvas/server/apiCanvasServer';
-import { sharedCanvasServer } from '@/features/canvas/server/sharedCanvasServer';
+import { createSharedCanvasServer } from '@/features/canvas/server/sharedCanvasServer';
 import { getAnnotationPageUrl } from '@/lib/utils/link';
 import { testAnnotationCard } from '../harness/fakeServer';
 
 vi.mock('@/features/cards/lib/dal');
 vi.mock('@/features/connections/lib/dal');
+vi.mock('@/features/notes/lib/dal');
 vi.mock('@/features/collections/lib/dal');
 vi.mock('@/features/platforms/bluesky/lib/dal');
 
@@ -258,7 +262,9 @@ describe('apiCanvasServer annotations', () => {
     const url = getAnnotationPageUrl(annotation.cid);
 
     // Act
-    const link = (await sharedCanvasServer.getLinks([url])).get(url)!;
+    const link = (
+      await createSharedCanvasServer(viewer.id).getLinks([url])
+    ).get(url)!;
 
     // Assert
     expect(link.connections!.map((c) => c.id)).toEqual(['c1']);
@@ -359,5 +365,98 @@ describe('apiCanvasServer annotations', () => {
         metadata: { url: OTHER, title: 'Other' },
       },
     ]);
+  });
+});
+
+describe('shared canvas notes', () => {
+  const owner = { id: 'did:plc:owner', name: 'Owner', handle: 'owner' };
+  const server = createSharedCanvasServer(owner.id);
+  const notesPage = (author: typeof owner, text: string, hasMore = false) =>
+    ({
+      notes: [{ id: `note-${author.handle}`, note: text, author }],
+      pagination: { hasMore },
+    }) as Awaited<ReturnType<typeof notes.getNoteCardsForUrl>>;
+
+  beforeEach(() => {
+    vi.mocked(connections.getConnectionsForUrl).mockResolvedValue({
+      connections: [],
+      pagination: { hasMore: false },
+    } as unknown as Awaited<
+      ReturnType<typeof connections.getConnectionsForUrl>
+    >);
+  });
+
+  it("should show the owner's note on a link, past the first page of others'", async () => {
+    // Arrange
+    vi.mocked(notes.getNoteCardsForUrl).mockImplementation(
+      async (_url, params) =>
+        params?.page === 1
+          ? notesPage(curator, 'Someone else', true)
+          : notesPage(owner, 'My take'),
+    );
+
+    // Act
+    const link = (await server.getLinks([OTHER])).get(OTHER)!;
+
+    // Assert
+    expect(link.note).toMatchObject({ text: 'My take', author: owner });
+  });
+
+  it('should show no note when only others have made one', async () => {
+    // Arrange
+    vi.mocked(notes.getNoteCardsForUrl).mockResolvedValue(
+      notesPage(curator, 'Someone else'),
+    );
+
+    // Act
+    const link = (await server.getLinks([OTHER])).get(OTHER)!;
+
+    // Assert
+    expect(link.note).toBeNull();
+  });
+
+  it('should still load a link whose notes fail to', async () => {
+    // Arrange
+    vi.mocked(notes.getNoteCardsForUrl).mockRejectedValue(new Error('down'));
+
+    // Act
+    const link = (await server.getLinks([OTHER])).get(OTHER)!;
+
+    // Assert
+    expect(link).toMatchObject({ url: OTHER, note: null });
+  });
+
+  it("should show the owner's note on an annotation", async () => {
+    // Arrange
+    const annotation = testAnnotationCard({ url: SOURCE });
+    vi.mocked(cards.getAnnotation).mockResolvedValue({
+      annotation,
+      cid: annotation.cid,
+      exact: 'The passage quoted',
+    });
+    vi.mocked(cards.getNotesForAnnotation).mockResolvedValue(
+      notesPage(owner, 'On the passage'),
+    );
+    const url = getAnnotationPageUrl(annotation.cid);
+
+    // Act
+    const link = (await server.getLinks([url])).get(url)!;
+
+    // Assert
+    expect(cards.getNotesForAnnotation).toHaveBeenCalledWith(
+      SOURCE,
+      'The passage quoted',
+      expect.objectContaining({ page: 1 }),
+    );
+    expect(link.note).toMatchObject({ text: 'On the passage', author: owner });
+  });
+
+  it("should cache shared links apart from the viewer's own", () => {
+    expect(linkQuery(apiCanvasServer, OTHER).queryKey).toEqual(
+      canvasKeys.link(OTHER),
+    );
+    expect(linkQuery(server, OTHER).queryKey).not.toEqual(
+      canvasKeys.link(OTHER),
+    );
   });
 });

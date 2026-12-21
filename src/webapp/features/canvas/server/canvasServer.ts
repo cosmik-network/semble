@@ -112,6 +112,8 @@ export interface LinkSearchPage {
 const NO_LINKS: LinkSearchPage = { results: [], hasMore: false };
 
 export interface CanvasServer {
+  // Set for a shared board, whose links are loaded as its owner's
+  sharedBy?: string;
   // Links it couldn't load are left out
   getLinks(urls: string[]): Promise<Map<string, LinkInfo>>;
   // The pages of the passages annotated on a link, one per passage
@@ -203,12 +205,18 @@ function loadLink(server: CanvasServer, url: string) {
   return load(url);
 }
 
+export const linkKeyOn = (server: CanvasServer, url: string) =>
+  server.sharedBy
+    ? canvasKeys.sharedLink(server.sharedBy, url)
+    : canvasKeys.link(url);
+
 // Shared by the cards, which read it, and the controller, which fetches it
 export function linkQuery(server: CanvasServer, url: string) {
   return queryOptions({
-    queryKey: canvasKeys.link(url),
+    queryKey: linkKeyOn(server, url),
     queryFn: () => loadLink(server, url),
-    meta: { linkUrl: url },
+    // Marks it as a link for the viewer's own board to watch
+    meta: server.sharedBy ? undefined : { linkUrl: url },
     staleTime: 60_000,
   });
 }

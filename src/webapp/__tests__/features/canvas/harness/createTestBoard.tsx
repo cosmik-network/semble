@@ -142,6 +142,8 @@ export interface TestBoard {
   mediaReveals: CanvasController['mediaReveals'];
   // How arrows show: focus, hiding and their toggles
   arrowView: CanvasController['arrowView'];
+  // Hiding notes in this view and for everyone
+  noteView: CanvasController['noteView'];
   // Whether an arrow is drawn at full strength, and with its type pill
   arrowDisplay(id: TLShapeId): ArrowDisplay;
   // Runs the refresh due every ten minutes, as if that long had passed
@@ -384,6 +386,7 @@ export async function createTestBoard(
     linkSeed: controller.linkSeed,
     mediaReveals: controller.mediaReveals,
     arrowView: controller.arrowView,
+    noteView: controller.noteView,
     arrowDisplay: (id) => arrowDisplay(editor, editor.getShape(id)!),
     timedRefresh: () => timedRefresh(),
     refreshFailed: controller.refreshFailed,

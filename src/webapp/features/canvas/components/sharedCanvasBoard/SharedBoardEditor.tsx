@@ -17,6 +17,7 @@ import {
 import { createSembleClient } from '@/services/client.apiClient';
 import { getCollectionPageUrl } from '@/lib/utils/link';
 import { attachArrows } from '../../controller/arrows';
+import { attachCardNotes, type NoteView } from '../../controller/cardNotes';
 import {
   attachCollectionFrames,
   type CollectionFrames,
@@ -33,16 +34,15 @@ import {
   linkCardHeight,
   linkCardParts,
 } from '../../model/linkCards';
-import { canvasKeys } from '../../lib/canvasKeys';
 import { jsonMeta } from '../../lib/jsonMeta';
-import { createLineCounter } from '../../lib/lineCounter';
+import { createLineCounter, onCardFontsLoaded } from '../../lib/lineCounter';
 import { showCanvasError } from '../../lib/showCanvasError';
 import { CanvasCollectionFramesProvider } from '../../lib/canvasCollectionFramesContext';
 import { CanvasCopiesProvider } from '../../lib/canvasCopiesContext';
 import { CanvasMediaRevealsProvider } from '../../lib/canvasMediaRevealsContext';
 import { CanvasServerProvider } from '../../lib/canvasServerContext';
-import { linkQuery, type LinkInfo } from '../../server/canvasServer';
-import { sharedCanvasServer } from '../../server/sharedCanvasServer';
+import { linkKeyOn, linkQuery, type LinkInfo } from '../../server/canvasServer';
+import { createSharedCanvasServer } from '../../server/sharedCanvasServer';
 import { CollectionFrameShapeUtil } from '../../shapes/collectionFrame/CollectionFrameShapeUtil';
 import { attachBoardExports } from '../../controller/boardExports';
 import { ConnectionArrowShapeUtil } from '../../shapes/connectionArrow/ConnectionArrowShapeUtil';
@@ -101,6 +101,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
   const [arrowView, setArrowView] = useState<
     ReturnType<typeof attachArrows>['view'] | null
   >(null);
+  const [noteView, setNoteView] = useState<NoteView | null>(null);
   const [mediaReveals] = useState(createMediaReveals);
   const [collectionFrames, setCollectionFrames] =
     useState<CollectionFrames | null>(null);
@@ -114,6 +115,10 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     queryKey: ['canvas', 'shared', props.shareToken],
     queryFn: () => createSembleClient().canvas.openShared(props.shareToken),
   });
+
+  // No card asks it for anything until the board has loaded
+  const ownerDid = opened.data?.record.ownerDid ?? '';
+  const server = useMemo(() => createSharedCanvasServer(ownerDid), [ownerDid]);
 
   // The board's owner, resolved through the public profile route. A failure
   // just leaves the row out
@@ -145,11 +150,15 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       SharePanel: SharedLogoCard,
       // Quick add stays out on a read-only board
       NavigationPanel: () => (
-        <BoardNavigation arrowView={arrowView} quickAdd={null} />
+        <BoardNavigation
+          arrowView={arrowView}
+          noteView={noteView}
+          quickAdd={null}
+        />
       ),
       Overlays: SelectedArrowPill,
     }),
-    [name, author.data, arrowView],
+    [name, author.data, arrowView, noteView],
   );
 
   // Showing it would take migrating down, which tldraw can't do
@@ -195,6 +204,12 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       fetchedConnections: () => fetched,
     });
     setArrowView(arrows.view);
+    const lines = createLineCounter(editor);
+    const unlistenFonts = onCardFontsLoaded(lines.forget);
+    const linkOf = (url: string) =>
+      queryClient.getQueryData<LinkInfo>(linkKeyOn(server, url));
+    const notes = attachCardNotes(editor, { linkOf, countLines: lines.count });
+    setNoteView(notes.view);
     let detached = false;
 
     // Through the cache the cards read, so a card and its arrows share a fetch
@@ -202,9 +217,8 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
       const outcomes = await Promise.all(
         urls.map(async (url): Promise<FetchOutcome> => {
           try {
-            const link = await queryClient.fetchQuery(
-              linkQuery(sharedCanvasServer, url),
-            );
+            const link = await queryClient.fetchQuery(linkQuery(server, url));
+            notes.linkFetched(url, link);
             if (link.connections) {
               fetched.set(url, {
                 connections: link.connections,
@@ -226,20 +240,13 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     );
 
     // Loading more is the one change a viewer makes, and only in their tab
-    const lines = createLineCounter(editor);
     const cardHeight: Parameters<
       typeof attachCollectionFrames
     >[0]['cardHeight'] = (url, entry) =>
-      linkCardHeight(
-        linkCardParts(
-          queryClient.getQueryData<LinkInfo>(canvasKeys.link(url)),
-          lines.count,
-          entry,
-        ),
-      );
+      linkCardHeight(linkCardParts(linkOf(url), lines.count, entry));
     const frames = attachCollectionFrames({
       editor,
-      server: sharedCanvasServer,
+      server,
       viewerDid: record.ownerDid,
       collectionPageUrl: getCollectionPageUrl,
       fetchLinks,
@@ -284,11 +291,14 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
     return () => {
       detached = true;
       setArrowView(null);
+      setNoteView(null);
+      unlistenFonts();
       setCollectionFrames(null);
       frames.detach();
       arrows.detach();
+      notes.detach();
     };
-  }, [editor, opened.data, tooNew, queryClient]);
+  }, [editor, opened.data, tooNew, queryClient, server]);
 
   useEffect(() => {
     editor?.user.updateUserPreferences({ colorScheme });
@@ -297,7 +307,7 @@ export default function SharedBoardEditor(props: { shareToken: string }) {
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <div style={{ position: 'absolute', inset: 0, isolation: 'isolate' }}>
-        <CanvasServerProvider server={sharedCanvasServer}>
+        <CanvasServerProvider server={server}>
           <CanvasCopiesProvider copies={null}>
             <CanvasMediaRevealsProvider mediaReveals={mediaReveals}>
               <CanvasCollectionFramesProvider

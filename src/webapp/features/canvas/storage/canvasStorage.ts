@@ -40,10 +40,19 @@ export interface SavedArrowSettings {
   labels?: boolean;
 }
 
+export interface SavedNoteSettings {
+  // Null while this viewer follows the board
+  hiddenHere: boolean | null;
+  // The ids of cards shown despite it
+  shownHere?: string[];
+}
+
 export interface CanvasSession {
   editor: object;
   // Missing from sessions saved before arrows could be toggled
   arrows?: SavedArrowSettings;
+  // Likewise for notes
+  notes?: SavedNoteSettings;
 }
 
 // A link as last fetched, shown when the board opens until it's fetched again

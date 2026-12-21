@@ -23,6 +23,10 @@ export interface Stroke {
   passageRects?: Record<string, LineRect[]>;
 }
 
+/** One passage's line boxes, alone in its stroke or merged into it */
+export const passageRectsOf = (stroke: Stroke, cid: string): LineRect[] =>
+  stroke.passageRects ? (stroke.passageRects[cid] ?? []) : stroke.rects;
+
 const STAGGER_BUDGET_MS = 240;
 
 /** A passage's colour as a Mantine colour, for bars beside quoted text */
@@ -49,8 +53,9 @@ export default function ReaderAnnotationLayer({
   onFreshEnd?: () => void;
   /** A stroke just jumped to from the rail; a new count replays the flash */
   flash?: { id: string; count: number };
-  /** A passage inside a merged stroke, painted solid while the card points at it */
-  focusedCid?: string | null;
+  /** Passages painted solid inside their merged strokes; the first one in a
+   * stroke wins */
+  focusedCids?: string[];
 }) {
   return (
     <div ref={ref} className={styles.layer} aria-hidden>
@@ -58,8 +63,11 @@ export default function ReaderAnnotationLayer({
         const last = stroke.rects.at(-1);
         const isFlashing = stroke.group.id === props.flash?.id;
         const isFresh = stroke.group.id === props.freshId;
-        const focusRects = props.focusedCid
-          ? stroke.passageRects?.[props.focusedCid]
+        const focusedCid = props.focusedCids?.find(
+          (cid) => stroke.passageRects?.[cid],
+        );
+        const focusRects = focusedCid
+          ? stroke.passageRects?.[focusedCid]
           : undefined;
         return (
           <div

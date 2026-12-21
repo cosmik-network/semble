@@ -62,8 +62,11 @@ export class GetGemActivityFeedController extends Controller {
         source: params.source,
         activityTypes: params.activityTypes,
         includeKnownBots: params.includeKnownBots,
-        tags: params.tags,
-        tagMatch: params.tagMatch,
+        // Kill switch (2026-12-18 DB saturation incident): tag filtering is
+        // disabled at the API boundary. tags/tagMatch are still parsed so
+        // clients get valid responses, but they are never forwarded, so no
+        // tag-resolution queries reach the DB. Revert alongside the
+        // tagged-collection feed filter work.
       });
 
       if (result.isErr()) {

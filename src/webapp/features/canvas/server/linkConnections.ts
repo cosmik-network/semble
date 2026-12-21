@@ -60,8 +60,8 @@ async function fetchAll(url: string, anchorType?: 'ANNOTATION') {
   }
 }
 
-// The card still shows if its connections don't load
-async function orNull<T>(load: Promise<T>) {
+// The card still shows if its connections or note don't load
+export async function orNull<T>(load: Promise<T>) {
   try {
     return await load;
   } catch (error) {

@@ -29,3 +29,13 @@
   position: static;
   font-size: var(--mantine-font-size-sm);
 }
+
+.item {
+  padding: 10px 12px;
+  border-radius: var(--mantine-radius-lg);
+  background: var(--mantine-color-gray-light);
+}
+
+.item textarea {
+  background: var(--mantine-color-body);
+}
