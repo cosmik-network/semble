@@ -81,6 +81,9 @@ interface Props {
   onFocusPassage: (cid: string | null) => void;
 }
 
+const annotationCount = (count: number) =>
+  `${count} ${count === 1 ? 'annotation' : 'annotations'}`;
+
 interface ContentProps extends Omit<Props, 'targetKey'> {
   isSide: boolean;
 }
@@ -89,10 +92,10 @@ function PanelContent(props: ContentProps) {
   // A passage opened from a merged stroke; the way back sits in the header
   const [openCid, setOpenCid] = useState<string | null>(null);
   // Only while that passage is still part of a merged stroke
-  const isOpen =
-    !!props.group &&
-    props.group.passages.length > 1 &&
-    props.group.passages.some((p) => p.view.cid === openCid);
+  const openPassage =
+    props.group && props.group.passages.length > 1
+      ? props.group.passages.find((p) => p.view.cid === openCid)
+      : undefined;
 
   const containerRef = useRef<HTMLElement | null>(null);
   const setContainer = useCallback((el: HTMLElement | null) => {
@@ -109,7 +112,7 @@ function PanelContent(props: ContentProps) {
 
   // Out of an opened passage, then up to the page's list
   const back = () => {
-    if (!isOpen) {
+    if (!openPassage) {
       props.onBack();
       return;
     }
@@ -124,18 +127,26 @@ function PanelContent(props: ContentProps) {
     else props.onClose();
   });
 
-  const heading = (text: string, subtitle: string) => (
+  const heading = (text: string, subtitle?: string) => (
     <Stack gap={0} miw={0}>
       {props.isSide ? (
         <Text fw={600}>{text}</Text>
       ) : (
         <Drawer.Title fw={600}>{text}</Drawer.Title>
       )}
-      <Text fw={500} size="xs" c="gray" truncate>
-        {subtitle}
-      </Text>
+      {subtitle && (
+        <Text fw={500} size="xs" c="gray" truncate>
+          {subtitle}
+        </Text>
+      )}
     </Stack>
   );
+
+  const groupSubtitle = (group: AnnotationGroup) => {
+    if (props.unanchored.includes(group)) return 'Not found on this page';
+    if (openPassage || group.passages.length === 1) return undefined;
+    return `${group.passages.length} overlapping passages`;
+  };
 
   const title = props.group ? (
     <Group gap={6} wrap="nowrap" miw={0}>
@@ -145,17 +156,17 @@ function PanelContent(props: ContentProps) {
         radius="xl"
         ml={-6}
         aria-label={
-          isOpen ? 'All annotations on this passage' : 'All annotations'
+          openPassage
+            ? `Back to ${annotationCount(props.group.count)}`
+            : 'Back to all annotations'
         }
         onClick={back}
       >
         <LuArrowLeft size={18} />
       </ActionIcon>
       {heading(
-        'Annotations',
-        props.unanchored.includes(props.group)
-          ? 'Not found on this page'
-          : 'This passage',
+        annotationCount(openPassage?.view.libraryCount ?? props.group.count),
+        groupSubtitle(props.group),
       )}
     </Group>
   ) : (

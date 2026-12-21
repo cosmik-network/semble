@@ -55,7 +55,7 @@ export default function PassageRow(props: Props) {
             )}
             <Text size="xs" c="dimmed" lineClamp={1}>
               {label ||
-                `${props.group.count} ${props.group.count === 1 ? 'save' : 'saves'}`}
+                `${props.group.count} ${props.group.count === 1 ? 'annotation' : 'annotations'}`}
             </Text>
             {props.group.noteCount > 0 && (
               <Text size="xs" c="dimmed" flex="none">
