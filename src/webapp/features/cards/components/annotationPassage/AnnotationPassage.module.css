@@ -27,6 +27,10 @@
   box-decoration-break: clone;
 }
 
+.mark[data-color='blue'] {
+  background: light-dark(var(--mantine-color-blue-0), rgb(116 192 252 / 0.14));
+}
+
 /* Fades the last visible line while the passage is clamped */
 .root:has(.control[aria-expanded='false']) .content {
   mask-image: linear-gradient(
