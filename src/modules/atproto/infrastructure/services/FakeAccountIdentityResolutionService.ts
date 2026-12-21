@@ -7,7 +7,7 @@ import { ATProtoIdentityResolutionService } from './ATProtoIdentityResolutionSer
  * For mock auth. The mock accounts' handles exist on the real network, so a
  * DNS lookup would answer with a stranger's DID instead of the mock one.
  */
-export class MockAccountIdentityResolutionService extends ATProtoIdentityResolutionService {
+export class FakeAccountIdentityResolutionService extends ATProtoIdentityResolutionService {
   async resolveToDID(identifier: DIDOrHandle): Promise<Result<DID>> {
     const did = this.getMockDid(identifier.getHandle()?.value);
     return did ? DID.create(did) : super.resolveToDID(identifier);

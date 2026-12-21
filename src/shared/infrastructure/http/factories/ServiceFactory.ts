@@ -72,7 +72,7 @@ import { RedisFactory } from '../../redis/RedisFactory';
 import { StatsCache } from '../../../../modules/analytics/infrastructure/StatsCache';
 import { IEventSubscriber } from 'src/shared/application/events/IEventSubscriber';
 import { FeedService } from '../../../../modules/feeds/domain/services/FeedService';
-import { MockAccountIdentityResolutionService } from '../../../../modules/atproto/infrastructure/services/MockAccountIdentityResolutionService';
+import { FakeAccountIdentityResolutionService } from '../../../../modules/atproto/infrastructure/services/FakeAccountIdentityResolutionService';
 import { ATProtoIdentityResolutionService } from '../../../../modules/atproto/infrastructure/services/ATProtoIdentityResolutionService';
 import { CachedATProtoIdentityResolutionService } from '../../../../modules/atproto/infrastructure/services/CachedATProtoIdentityResolutionService';
 import { IIdentityResolutionService } from '../../../../modules/atproto/domain/services/IIdentityResolutionService';
@@ -438,7 +438,7 @@ export class ServiceFactory {
 
     // Identity Resolution Service with Redis caching
     const baseIdentityResolutionService = useMockAuth
-      ? new MockAccountIdentityResolutionService(atProtoAgentService)
+      ? new FakeAccountIdentityResolutionService(atProtoAgentService)
       : new ATProtoIdentityResolutionService(atProtoAgentService);
 
     let identityResolutionService: IIdentityResolutionService;
