@@ -26,6 +26,7 @@ import {
   Environment,
 } from '../config/EnvironmentConfigService';
 import { createApiUsageLogger } from './middleware/ApiUsageLogger';
+import { createRequestRateMonitor } from './middleware/RequestRateMonitor';
 import { RepositoryFactory } from './factories/RepositoryFactory';
 import { ServiceFactory } from './factories/ServiceFactory';
 import { UseCaseFactory } from './factories/UseCaseFactory';
@@ -36,6 +37,11 @@ export const createExpressApp = async (
 ): Promise<Express> => {
   const app = express();
   app.set('query parser', 'extended');
+
+  // Request-rate aggregation for abuse detection on the public surfaces.
+  // Mounted first so blocked requests (e.g. the 403'd Lightpanda scraper
+  // below) are counted too — a 403 flood is itself an abuse signal.
+  app.use(createRequestRateMonitor());
 
   // Determine allowed origins based on environment
   const getAllowedOrigins = () => {
