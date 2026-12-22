@@ -36,7 +36,6 @@ import {
 } from '../../lib/picksOf2026';
 import PicksOf2026CreateButton from '../picksOf2026CreateButton/PicksOf2026CreateButton';
 import { useAuth } from '@/hooks/useAuth';
-import { useFeatureFlags } from '@/lib/clientFeatureFlags';
 
 interface Props {
   rkey: string;
@@ -50,13 +49,10 @@ export default function CollectionHeader(props: Props) {
   });
 
   const { user } = useAuth();
-  const { data: featureFlags } = useFeatureFlags();
 
   const collection = data.pages[0];
   const accessType = collection.accessType;
-  const isPicksOf2026 =
-    !!featureFlags?.picksOf2026 &&
-    isPicksOf2026Collection(collection.description);
+  const isPicksOf2026 = isPicksOf2026Collection(collection.description);
   const isAuthor = user?.id === collection.author.id;
   const tone = isPicksOf2026
     ? 'violet'
