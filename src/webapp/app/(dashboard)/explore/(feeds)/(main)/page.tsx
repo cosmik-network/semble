@@ -1,13 +1,10 @@
 import ExploreContainer from '@/features/explore/containers/exploreContainer/ExploreContainer';
 import NetworkRecapBanner from '@/features/recap/components/recapBanner/NetworkRecapBanner';
 import PicksOf2026Banner from '@/features/collections/components/picksOf2026Banner/PicksOf2026Banner';
-import { getServerFeatureFlags } from '@/lib/serverFeatureFlags';
 import { Container, SimpleGrid } from '@mantine/core';
 import { Fragment, Suspense } from 'react';
 
-export default async function Page() {
-  const flags = await getServerFeatureFlags();
-
+export default function Page() {
   return (
     <Fragment>
       {/* One boundary for both, so the picks banner never jumps from full
@@ -15,15 +12,12 @@ export default async function Page() {
       <Suspense fallback={null}>
         <ExploreBanners />
       </Suspense>
-      <ExploreContainer showPicksOf2026={flags.picksOf2026} />
+      <ExploreContainer />
     </Fragment>
   );
 }
 
-async function ExploreBanners() {
-  const flags = await getServerFeatureFlags();
-  if (!flags.recap2026 && !flags.picksOf2026) return null;
-
+function ExploreBanners() {
   return (
     <Container p="xs" pb="sm" size="xl">
       <SimpleGrid
@@ -32,7 +26,7 @@ async function ExploreBanners() {
         spacing="sm"
       >
         <NetworkRecapBanner placement="explore" />
-        {flags.picksOf2026 && <PicksOf2026Banner />}
+        <PicksOf2026Banner />
       </SimpleGrid>
     </Container>
   );

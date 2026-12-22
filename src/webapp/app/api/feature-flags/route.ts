@@ -22,7 +22,6 @@ export async function GET() {
       bskyFollows: false,
       canvas: false,
       recap2026: false,
-      picksOf2026: false,
     });
   }
 }

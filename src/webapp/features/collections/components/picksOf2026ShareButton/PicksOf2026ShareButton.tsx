@@ -4,7 +4,6 @@ import { Suspense } from 'react';
 import { Box, Button } from '@mantine/core';
 import { FaBluesky } from 'react-icons/fa6';
 import { useAuth } from '@/hooks/useAuth';
-import { useFeatureFlags } from '@/lib/clientFeatureFlags';
 import useCollection from '../../lib/queries/useCollection';
 import {
   getPicksOf2026BlueskyHref,
@@ -30,14 +29,9 @@ export default function PicksOf2026ShareButton(props: Props) {
 function ShareButton(props: Props) {
   const { data } = useCollection({ rkey: props.rkey, handle: props.handle });
   const { user } = useAuth();
-  const { data: featureFlags } = useFeatureFlags();
   const collection = data.pages[0];
 
-  if (
-    !featureFlags?.picksOf2026 ||
-    !isPicksOf2026Collection(collection.description)
-  )
-    return null;
+  if (!isPicksOf2026Collection(collection.description)) return null;
 
   return (
     <Button

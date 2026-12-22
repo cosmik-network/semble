@@ -30,6 +30,5 @@ export async function getServerFeatureFlags() {
     bskyFollows: showForTeam,
     canvas: true,
     recap2026: true,
-    picksOf2026: Boolean(showForTeam),
   };
 }
