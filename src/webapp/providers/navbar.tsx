@@ -1,7 +1,9 @@
 'use client';
 
-import React, { createContext, use } from 'react';
-import { useLocalStorage } from '@mantine/hooks';
+import React, { createContext, use, useEffect, useState } from 'react';
+import { NAVBAR_DESKTOP_COOKIE } from '@/lib/consts/navbar';
+
+const ONE_YEAR = 60 * 60 * 24 * 365;
 
 interface NavbarContext {
   mobileOpened: boolean;
@@ -19,18 +21,19 @@ const NavbarContext = createContext<NavbarContext>({
 
 interface Props {
   children: React.ReactNode;
+  initialDesktopOpened: boolean;
 }
 
 export function NavbarProvider(props: Props) {
-  const [mobileOpened, setMobileOpened] = useLocalStorage({
-    key: 'navbar-mobile-opened',
-    defaultValue: false,
-  });
+  const [mobileOpened, setMobileOpened] = useState(false);
+  const [desktopOpened, setDesktopOpened] = useState(
+    props.initialDesktopOpened,
+  );
 
-  const [desktopOpened, setDesktopOpened] = useLocalStorage({
-    key: 'navbar-desktop-opened',
-    defaultValue: true,
-  });
+  // Runs on mount too: Safari expires script-set cookies after 7 days
+  useEffect(() => {
+    document.cookie = `${NAVBAR_DESKTOP_COOKIE}=${desktopOpened}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+  }, [desktopOpened]);
 
   const toggleMobile = () => setMobileOpened((o) => !o);
   const toggleDesktop = () => setDesktopOpened((o) => !o);

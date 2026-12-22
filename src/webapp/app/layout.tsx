@@ -1,5 +1,6 @@
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
+import { cookies } from 'next/headers';
 import GlobalStyles from '@/styles/global.module.css';
 import { ColorSchemeScript, mantineHtmlProps } from '@mantine/core';
 import { Hanken_Grotesk } from 'next/font/google';
@@ -9,6 +10,7 @@ import { dehydrate } from '@tanstack/react-query';
 import { getServerSession } from '@/lib/auth/dal.server';
 import { authKeys } from '@/lib/auth/authKeys';
 import { profileKeys } from '@/features/profile/lib/profileKeys';
+import { NAVBAR_DESKTOP_COOKIE } from '@/lib/consts/navbar';
 import { makeServerQueryClient } from '@/lib/queryClient';
 import ServiceNoticeBanner from '@/components/serviceNotice/ServiceNoticeBanner';
 
@@ -62,6 +64,7 @@ export default async function RootLayout({
   // the session, so there is nothing to stream ahead of it. Guests pay nothing —
   // getSession() returns null without any network call when no token is present.
   const session = await getServerSession();
+  const cookieStore = await cookies();
 
   const queryClient = makeServerQueryClient();
 
@@ -91,7 +94,12 @@ export default async function RootLayout({
         <ColorSchemeScript defaultColorScheme="auto" />
       </head>
       <body className={GlobalStyles.main}>
-        <Providers dehydratedState={dehydrate(queryClient)}>
+        <Providers
+          dehydratedState={dehydrate(queryClient)}
+          initialNavbarDesktopOpened={
+            cookieStore.get(NAVBAR_DESKTOP_COOKIE)?.value !== 'false'
+          }
+        >
           <ServiceNoticeBanner />
           {children}
         </Providers>

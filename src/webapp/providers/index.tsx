@@ -19,6 +19,7 @@ interface Props {
    * instead of starting a client fetch.
    */
   dehydratedState?: DehydratedState;
+  initialNavbarDesktopOpened: boolean;
 }
 
 export default function Providers(props: Props) {
@@ -50,7 +51,9 @@ export default function Providers(props: Props) {
           <AuthProvider>
             <MantineProvider>
               <SettingsProvider>
-                <NavbarProvider>
+                <NavbarProvider
+                  initialDesktopOpened={props.initialNavbarDesktopOpened}
+                >
                   <NavHistoryProvider>{props.children}</NavHistoryProvider>
                 </NavbarProvider>
               </SettingsProvider>
