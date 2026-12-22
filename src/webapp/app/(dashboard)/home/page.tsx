@@ -3,19 +3,25 @@ import HomeOnboardingBanner from '@/features/onboarding/components/homeOnboardin
 import HomeRecapBanner from '@/features/recap/components/recapBanner/HomeRecapBanner';
 import NetworkRecapBanner from '@/features/recap/components/recapBanner/NetworkRecapBanner';
 import PicksOf2026Banner from '@/features/collections/components/picksOf2026Banner/PicksOf2026Banner';
+import { PICKS_OF_2026_DISMISSED_COOKIE } from '@/features/collections/lib/picksOf2026';
 import { getServerFeatureFlags } from '@/lib/serverFeatureFlags';
 import { getServerSession } from '@/lib/auth/dal.server';
 import { Box, Container } from '@mantine/core';
+import { cookies } from 'next/headers';
 import { Fragment, Suspense } from 'react';
 import styles from './home.module.css';
 
 export default async function Page() {
   // Unresolved sessions get neither, as the client may yet log them in
-  const [session, flags] = await Promise.all([
+  const [session, flags, cookieStore] = await Promise.all([
     getServerSession(),
     getServerFeatureFlags(),
+    cookies(),
   ]);
-  const picksBanner = flags.picksOf2026 && <PicksOf2026Banner hideIfMine />;
+  const picksBanner = flags.picksOf2026 &&
+    !cookieStore.has(PICKS_OF_2026_DISMISSED_COOKIE) && (
+      <PicksOf2026Banner hideIfMine dismissible />
+    );
 
   return (
     <Fragment>

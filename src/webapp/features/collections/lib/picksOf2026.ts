@@ -5,6 +5,8 @@ export const PICKS_OF_2026_TAG = 'PicksOf2026';
 
 export const PICKS_OF_2026_PATH = '/explore/picks-of-2026';
 
+export const PICKS_OF_2026_DISMISSED_COOKIE = 'picks-of-2026-dismissed-home';
+
 export const isPicksOf2026Tag = (tag: string) =>
   normalizeTag(tag) === normalizeTag(PICKS_OF_2026_TAG);
 
