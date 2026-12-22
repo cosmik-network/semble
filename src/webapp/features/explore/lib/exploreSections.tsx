@@ -1,10 +1,10 @@
 import { ReactNode } from 'react';
-import { Text } from '@mantine/core';
 import { BiCollection } from 'react-icons/bi';
 import { FaRegNoteSticky, FaSeedling } from 'react-icons/fa6';
 import { HiOutlineUsers } from 'react-icons/hi';
 import { LuSparkles } from 'react-icons/lu';
 import { LinkAnchor } from '@/components/link/MantineLink';
+import PicksOf2026Year from '@/features/collections/components/picksOf2026Year/PicksOf2026Year';
 import { PICKS_OF_2026_PATH } from '@/features/collections/lib/picksOf2026';
 import { EXPLORE_ROUTES } from './exploreRoutes';
 
@@ -54,10 +54,7 @@ export const EXPLORE_SECTIONS = {
     icon: <LuSparkles size={22} />,
     title: (
       <>
-        Picks of{' '}
-        <Text span inherit c="violet" fw={800}>
-          2026
-        </Text>
+        Picks of <PicksOf2026Year />
       </>
     ),
     subtitle: 'The links that stuck with people this year',

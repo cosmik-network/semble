@@ -21,6 +21,10 @@
 
     @mixin dark {
       background-image: url('../../../../assets/semble-bg-dark.webp');
+      /* Lifted and spilled past the edges, as in PicksOf2026Banner */
+      inset: -12px;
+      opacity: 0.55;
+      filter: brightness(3.5) blur(4px) saturate(0.65);
     }
   }
 }

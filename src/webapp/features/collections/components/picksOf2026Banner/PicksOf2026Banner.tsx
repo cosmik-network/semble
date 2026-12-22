@@ -7,6 +7,7 @@ import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
 import { PICKS_OF_2026_PATH } from '../../lib/picksOf2026';
 import PicksOf2026AddLinkButton from '../picksOf2026AddLinkButton/PicksOf2026AddLinkButton';
 import PicksOf2026CreateButton from '../picksOf2026CreateButton/PicksOf2026CreateButton';
+import PicksOf2026Year from '../picksOf2026Year/PicksOf2026Year';
 import useMyPicksOf2026Collection from '../../lib/queries/useMyPicksOf2026Collection';
 import classes from './PicksOf2026Banner.module.css';
 
@@ -47,12 +48,9 @@ export default function PicksOf2026Banner(props: Props) {
         gap="md"
         pos="relative"
       >
-        <Stack gap="xxs" miw={0} flex="999 0 auto">
+        <Stack gap="xxs" miw={0} flex="999 1 auto">
           <Text fw={700} fz="lg" c="bright">
-            Your Picks of{' '}
-            <Text span inherit c="violet" fw={800}>
-              2026
-            </Text>
+            Your Picks of <PicksOf2026Year />
           </Text>
           <Text
             fz="sm"

@@ -4,6 +4,7 @@ import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
 import CollectionsContainerContentSkeleton from '../collectionsContainerContent/Skeleton.collectionsContainerContent';
 import PicksOf2026CollectionsContainerContent from '../picksOf2026CollectionsContainerContent/PicksOf2026CollectionsContainerContent';
 import PicksOf2026CreateButton from '../../components/picksOf2026CreateButton/PicksOf2026CreateButton';
+import PicksOf2026Year from '../../components/picksOf2026Year/PicksOf2026Year';
 import { PICKS_OF_2026_TAG } from '../../lib/picksOf2026';
 import classes from './PicksOf2026CollectionsContainer.module.css';
 
@@ -23,16 +24,7 @@ export default function PicksOf2026CollectionsContainer() {
         >
           <Stack gap="xxs">
             <Title order={1}>
-              Picks of{' '}
-              {/* Darker than violet in light mode, to hold 3:1 on the wash */}
-              <Text
-                span
-                inherit
-                c="light-dark(var(--mantine-color-violet-8), var(--mantine-color-violet-4))"
-                fw={800}
-              >
-                2026
-              </Text>
+              Picks of <PicksOf2026Year />
             </Title>
             <Text fw={500} fz="lg" maw={480} style={{ textWrap: 'pretty' }}>
               Make a collection with{' '}

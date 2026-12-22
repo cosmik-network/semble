@@ -1,6 +1,7 @@
 'use client';
 
-import { Box, Button, Text } from '@mantine/core';
+import { Box, Button } from '@mantine/core';
+import PicksOf2026Year from '@/features/collections/components/picksOf2026Year/PicksOf2026Year';
 import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
 import classes from './PicksFilter.module.css';
 
@@ -22,10 +23,7 @@ export default function PicksFilter(props: Props) {
     >
       <RecapGlow variant="pill" tone="violet" />
       <Box component="span" pos="relative">
-        Picks of{' '}
-        <Text span inherit c="violet" fw={800}>
-          2026
-        </Text>
+        Picks of <PicksOf2026Year />
       </Box>
     </Button>
   );
