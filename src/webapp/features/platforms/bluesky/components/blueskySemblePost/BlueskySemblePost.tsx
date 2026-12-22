@@ -2,7 +2,7 @@ import { AppBskyFeedDefs } from '@atproto/api';
 import { getBlueskyPost } from '../../lib/dal';
 import SembleHeader from '@/features/semble/components/SembleHeader/SembleHeader';
 import { getPostUriFromUrl } from '@/lib/utils/atproto';
-import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
+import { detectUrlPlatform, getBlueskyClient } from '@/lib/utils/link';
 import { Stack, Tooltip, Anchor, Card, Group, Alert } from '@mantine/core';
 import BlueskyPlatformIcon from '../blueskyPlatformIcon/BlueskyPlatformIcon';
 import BlueskySemblePostCard from './BlueskySemblePostCard';
@@ -32,9 +32,7 @@ export default async function BlueskySemblePost(props: Props) {
         <Card p={'xs'} radius={'lg'} withBorder>
           <Stack gap={'xs'}>
             <Group gap="xs" justify="flex-end">
-              <Tooltip
-                label={`View on ${platform.type === SupportedPlatform.BLUESKY_POST ? 'Bluesky' : 'Blacksky'}`}
-              >
+              <Tooltip label={`View on ${getBlueskyClient(props.url)?.name}`}>
                 <Anchor href={props.url} target="_blank">
                   {platformIcon}
                 </Anchor>

@@ -16,10 +16,17 @@ import ExploreProfiles from '../../components/exploreProfiles/ExploreProfiles';
 import ExploreFeeds from '../../components/exploreFeeds/ExploreFeeds';
 import ExploreProfilesSkeleton from '../../components/exploreProfiles/Skeleton.ExploreProfiles';
 
-export default function ExploreContainer() {
+interface Props {
+  /** From the server, so the shelf is there before the client's flags load */
+  showPicksOf2026: boolean;
+}
+
+export default function ExploreContainer(props: Props) {
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const { canGoBack } = useNavHistory();
   const { data: featureFlags } = useFeatureFlags();
+  // The server can't identify a user whose token has expired; the client can
+  const showPicksOf2026 = props.showPicksOf2026 || featureFlags?.picksOf2026;
   const startedRef = useRef(false);
 
   // Waits for auth so is_logged_in is accurate
@@ -38,15 +45,15 @@ export default function ExploreContainer() {
   return (
     <Container p="xs" size="xl">
       <Stack gap={80}>
-        <ErrorBoundary fallback={<ErrorState message="Could not load cards" />}>
-          <ExploreCards />
-        </ErrorBoundary>
-
-        {featureFlags?.picksOf2026 && (
+        {showPicksOf2026 && (
           <ErrorBoundary fallback={null}>
             <ExplorePicksOf2026 />
           </ErrorBoundary>
         )}
+
+        <ErrorBoundary fallback={<ErrorState message="Could not load cards" />}>
+          <ExploreCards />
+        </ErrorBoundary>
 
         <ErrorBoundary
           fallback={<ErrorState message="Could not load collections" />}

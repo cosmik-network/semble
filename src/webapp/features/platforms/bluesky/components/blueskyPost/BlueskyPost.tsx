@@ -14,7 +14,7 @@ import {
 
 import BotLabel from '@/features/profile/components/botLabel/BotLabel';
 import { isBotAccount } from '../../lib/utils/account';
-import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
+import { detectUrlPlatform, getBlueskyClient } from '@/lib/utils/link';
 import { getPostUriFromUrl } from '@/lib/utils/atproto';
 import BlueskyPlatformIcon from '../blueskyPlatformIcon/BlueskyPlatformIcon';
 import { useSettings } from '@/providers/settings';
@@ -37,9 +37,7 @@ export default function BlueskyPost(props: Props) {
     return (
       <Stack justify="space-between" gap="xs">
         <Group gap="xs" justify="flex-end" wrap="nowrap" w={'100%'}>
-          <Tooltip
-            label={`View on ${platform.type === SupportedPlatform.BLUESKY_POST ? 'Bluesky' : 'Blacksky'}`}
-          >
+          <Tooltip label={`View on ${getBlueskyClient(props.url)?.name}`}>
             <Anchor
               href={props.url}
               target="_blank"
@@ -96,9 +94,7 @@ export default function BlueskyPost(props: Props) {
           </Text>
           {isBotAccount(post.author) && <BotLabel />}
         </Group>
-        <Tooltip
-          label={`View on ${platform.type === SupportedPlatform.BLUESKY_POST ? 'Bluesky' : 'Blacksky'}`}
-        >
+        <Tooltip label={`View on ${getBlueskyClient(props.url)?.name}`}>
           <Anchor
             href={props.url}
             target="_blank"

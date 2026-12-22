@@ -1,6 +1,10 @@
 'use client';
 
-import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
+import {
+  detectUrlPlatform,
+  isBlueskyClientPost,
+  SupportedPlatform,
+} from '@/lib/utils/link';
 import { UrlCard } from '@semble/types';
 import SembleCollectionCardContent from './SembleCollectionCardContent';
 import SembleProfileCardContent from './SembleProfileCardContent';
@@ -84,10 +88,7 @@ export default function UrlCardContent(props: Props) {
     );
   }
 
-  if (
-    platform.type === SupportedPlatform.BLUESKY_POST ||
-    platform.type === SupportedPlatform.BLACKSKY_POST
-  ) {
+  if (isBlueskyClientPost(platform.type)) {
     return (
       <ErrorBoundary
         fallback={

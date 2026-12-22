@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateAnnotationAssociations } from '../dal';
 import { cardKeys } from '../cardKeys';
+import { tagKeys } from '@/features/tags/lib/tagKeys';
 import { collectionKeys } from '@/features/collections/lib/collectionKeys';
 import { feedKeys } from '@/features/feeds/lib/feedKeys';
 import { sembleKeys } from '@/features/semble/lib/sembleKeys';
@@ -50,6 +51,8 @@ export default function useUpdateAnnotationAssociations() {
       queryClient.invalidateQueries({ queryKey: connectionKeys.all() });
       queryClient.invalidateQueries({ queryKey: profileKeys.all() });
       queryClient.invalidateQueries({ queryKey: collectionKeys.all() });
+      // Tagged collections carry a card count
+      queryClient.invalidateQueries({ queryKey: tagKeys.all() });
 
       variables.addToCollectionIds?.forEach((id) => {
         queryClient.invalidateQueries({

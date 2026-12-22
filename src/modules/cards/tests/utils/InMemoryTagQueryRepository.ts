@@ -172,6 +172,7 @@ export class InMemoryTagQueryRepository implements ITagQueryRepository {
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .map((collection) => ({
         id: collection.collectionId.getStringValue(),
+        uri: collection.publishedRecordId?.uri,
         name: collection.name.value,
         description: collection.description?.value,
         accessType: collection.accessType,

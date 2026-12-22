@@ -22,10 +22,9 @@ export class NotificationUrlParserError extends Error {
 }
 
 export class NotificationUrlParser {
+  // Bluesky and the clients that share its post URLs
   private static readonly BLUESKY_POST_PATTERN =
-    /^https:\/\/bsky\.app\/profile\/([^/]+)\/post\/([^/]+)$/;
-  private static readonly BLACKSKY_POST_PATTERN =
-    /^https:\/\/blacksky\.community\/profile\/([^/]+)\/post\/([^/]+)$/;
+    /^https:\/\/(?:bsky\.app|blacksky\.community|witchsky\.app|mu\.social)\/profile\/([^/]+)\/post\/([^/]+)$/;
   private static readonly SEMBLE_COLLECTION_PATTERN_TEMPLATE = (
     appUrl: string,
   ) =>
@@ -34,7 +33,7 @@ export class NotificationUrlParser {
     );
 
   /**
-   * Parse a Bluesky post URL
+   * Parse a post URL on Bluesky or one of its clients
    * Example: https://bsky.app/profile/alice.bsky.social/post/3mfaast5u2k24
    */
   public static parseBlueskyPostUrl(
@@ -45,29 +44,6 @@ export class NotificationUrlParser {
       return err(
         new NotificationUrlParserError(
           'URL does not match Bluesky post pattern',
-        ),
-      );
-    }
-
-    return ok({
-      type: 'BLUESKY_POST',
-      handleOrDid: match[1]!,
-      postId: match[2]!,
-    });
-  }
-
-  /**
-   * Parse a Blacksky post URL
-   * Example: https://blacksky.community/profile/did:plc:lehcqqkwzcwvjvw66uthu5oq/post/3mfaast5u2k24
-   */
-  public static parseBlackskyPostUrl(
-    url: string,
-  ): Result<BlueskyPostUrlParts, NotificationUrlParserError> {
-    const match = url.match(this.BLACKSKY_POST_PATTERN);
-    if (!match) {
-      return err(
-        new NotificationUrlParserError(
-          'URL does not match Blacksky post pattern',
         ),
       );
     }
@@ -114,16 +90,10 @@ export class NotificationUrlParser {
     url: string,
     appUrl: string,
   ): ParsedUrlParts | null {
-    // Try Bluesky post
+    // Try a post on Bluesky or one of its clients
     const blueskyResult = this.parseBlueskyPostUrl(url);
     if (blueskyResult.isOk()) {
       return blueskyResult.value;
-    }
-
-    // Try Blacksky post
-    const blackskyResult = this.parseBlackskyPostUrl(url);
-    if (blackskyResult.isOk()) {
-      return blackskyResult.value;
     }
 
     // Try Semble collection

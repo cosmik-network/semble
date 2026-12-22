@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense } from 'react';
-import { Button } from '@mantine/core';
+import { Box, Button } from '@mantine/core';
 import { FaBluesky } from 'react-icons/fa6';
 import { useAuth } from '@/hooks/useAuth';
 import { useFeatureFlags } from '@/lib/clientFeatureFlags';
@@ -42,9 +42,11 @@ function ShareButton(props: Props) {
   return (
     <Button
       variant="light"
-      color={BLUESKY_BLUE}
+      color="gray"
       radius="xl"
-      leftSection={<FaBluesky size={16} />}
+      leftSection={<FaBluesky size={16} color={BLUESKY_BLUE} />}
+      aria-label="Share on Bluesky"
+      style={{ flexShrink: 0 }}
       // Built on click: who is signed in can differ between server and client
       onClick={() => {
         trackCollectionAction(props.rkey, 'share_bluesky');
@@ -62,7 +64,11 @@ function ShareButton(props: Props) {
         );
       }}
     >
-      Share on Bluesky
+      Share
+      {/* The full label overflows the header on phones */}
+      <Box component="span" visibleFrom="xs">
+        &nbsp;on Bluesky
+      </Box>
     </Button>
   );
 }

@@ -167,7 +167,7 @@ export const theme = createTheme({
     Spoiler: Spoiler.extend({
       styles: {
         control: {
-          color: 'gray',
+          color: 'var(--mantine-color-dimmed)',
           fontWeight: 600,
         },
       },

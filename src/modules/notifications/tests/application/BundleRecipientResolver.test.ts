@@ -118,38 +118,41 @@ describe('BundleRecipientResolver', () => {
   });
 
   describe('URL-mention author', () => {
-    it('resolves a Bluesky-post URL to the post author DID', async () => {
-      const cardRepository = {
-        findById: jest.fn(async () =>
-          ok({
-            url: {
-              toString: () =>
-                `https://bsky.app/profile/${BSKY_AUTHOR}/post/abc123`,
-            },
-            viaCardId: undefined,
-          } as any),
-        ),
-      } as any;
+    it.each(['bsky.app', 'blacksky.community', 'witchsky.app', 'mu.social'])(
+      'resolves a %s post URL to the post author DID',
+      async (host) => {
+        const cardRepository = {
+          findById: jest.fn(async () =>
+            ok({
+              url: {
+                toString: () =>
+                  `https://${host}/profile/${BSKY_AUTHOR}/post/abc123`,
+              },
+              viaCardId: undefined,
+            } as any),
+          ),
+        } as any;
 
-      const userRepository = {
-        findByDID: jest.fn(async () => ok({ did: BSKY_AUTHOR } as any)),
-      } as any;
+        const userRepository = {
+          findByDID: jest.fn(async () => ok({ did: BSKY_AUTHOR } as any)),
+        } as any;
 
-      const resolver = new BundleRecipientResolver(
-        cardRepository,
-        { findById: jest.fn() } as any,
-        userRepository,
-        { resolveToDID: jest.fn() } as any,
-        {} as any,
-        makeConfigService(),
-      );
+        const resolver = new BundleRecipientResolver(
+          cardRepository,
+          { findById: jest.fn() } as any,
+          userRepository,
+          { resolveToDID: jest.fn() } as any,
+          {} as any,
+          makeConfigService(),
+        );
 
-      const recipients = await resolver.resolveSpecificRecipients(
-        makeBundle({ cardId: 'main-card' }),
-      );
+        const recipients = await resolver.resolveSpecificRecipients(
+          makeBundle({ cardId: 'main-card' }),
+        );
 
-      expect(recipients.has(BSKY_AUTHOR)).toBe(true);
-    });
+        expect(recipients.has(BSKY_AUTHOR)).toBe(true);
+      },
+    );
 
     it('does not resolve a URL when the card has a viaCardId (viaCard takes precedence)', async () => {
       const cardRepository = {

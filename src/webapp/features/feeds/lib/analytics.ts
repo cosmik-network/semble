@@ -14,11 +14,7 @@ export type HomeFeedFilter =
   | 'url_type'
   | 'tag';
 
-export type HomeFeedAction =
-  | 'refresh'
-  | 'load_more'
-  | 'open_settings'
-  | 'open_explore';
+export type HomeFeedAction = 'refresh' | 'load_more' | 'open_settings';
 
 /** Which feed is showing. Sent with every event, as of when it happened. */
 export interface HomeFeedState {

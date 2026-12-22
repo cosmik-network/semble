@@ -12,6 +12,10 @@ export const isPicksOf2026Collection = (description?: string) =>
   !!description &&
   extractTags(description).includes(normalizeTag(PICKS_OF_2026_TAG));
 
+/** Left out when it is only the tag, which "Make yours" fills in for everyone */
+export const getPicksOf2026Description = (description?: string) =>
+  description && isPicksOf2026Tag(description.trim()) ? undefined : description;
+
 /** The tag goes in the text so Bluesky makes it a hashtag of its own */
 export function getPicksOf2026BlueskyHref(opts: {
   handle: string;
@@ -20,6 +24,6 @@ export function getPicksOf2026BlueskyHref(opts: {
   possessive: string;
 }) {
   const url = `${getAppOrigin()}${getCollectionHref(opts.handle, opts.rkey)}`;
-  const text = `${opts.possessive} picks of 2026 on Semble #${PICKS_OF_2026_TAG}\n\n${url}`;
+  const text = `${opts.possessive} Picks of 2026 on Semble #${PICKS_OF_2026_TAG}\n\n${url}`;
   return `https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`;
 }

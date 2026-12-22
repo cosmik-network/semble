@@ -9,7 +9,6 @@ import { FollowSource } from '@/features/analytics/types';
 import useTaggedItems from '@/features/tags/lib/queries/useTaggedItems';
 import { useSettings } from '@/providers/settings';
 import CollectionCard from '../../components/collectionCard/CollectionCard';
-import PicksOf2026CreateButton from '../../components/picksOf2026CreateButton/PicksOf2026CreateButton';
 import { PICKS_OF_2026_TAG } from '../../lib/picksOf2026';
 
 export default function PicksOf2026CollectionsContainerContent() {
@@ -31,8 +30,7 @@ export default function PicksOf2026CollectionsContainerContent() {
         <EmptyState
           icon={BiCollection}
           message="No picks yet"
-          description="Be the first to share the links that stuck with you."
-          button={<PicksOf2026CreateButton label="Make yours" />}
+          description="Yours could be the first."
         />
       </Center>
     );

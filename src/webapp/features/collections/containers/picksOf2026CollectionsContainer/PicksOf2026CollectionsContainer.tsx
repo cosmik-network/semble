@@ -4,6 +4,8 @@ import RecapGlow from '@/features/recap/components/recapGlow/RecapGlow';
 import CollectionsContainerContentSkeleton from '../collectionsContainerContent/Skeleton.collectionsContainerContent';
 import PicksOf2026CollectionsContainerContent from '../picksOf2026CollectionsContainerContent/PicksOf2026CollectionsContainerContent';
 import PicksOf2026CreateButton from '../../components/picksOf2026CreateButton/PicksOf2026CreateButton';
+import PicksOf2026Year from '../../components/picksOf2026Year/PicksOf2026Year';
+import { PICKS_OF_2026_TAG } from '../../lib/picksOf2026';
 import classes from './PicksOf2026CollectionsContainer.module.css';
 
 export default function PicksOf2026CollectionsContainer() {
@@ -20,16 +22,17 @@ export default function PicksOf2026CollectionsContainer() {
           pt={{ base: 40, sm: 80 }}
           pb={{ base: 32, sm: 56 }}
         >
-          <Stack gap={0}>
-            <Title order={2}>
-              Picks of{' '}
-              <Text span inherit c="violet">
-                2026
-              </Text>
+          <Stack gap="xxs">
+            <Title order={1}>
+              Picks of <PicksOf2026Year />
             </Title>
-            <Text fw={500} fz="lg" maw={480}>
-              The links that stuck with people this year. Yours joins them once
-              it has a link in it.
+            <Text fw={500} fz="lg" maw={480} style={{ textWrap: 'pretty' }}>
+              Make a collection with{' '}
+              <Text span inherit fw={700}>
+                #{PICKS_OF_2026_TAG}
+              </Text>{' '}
+              in its description, and add the links that stuck with you this
+              year. It will show up here with everyone else’s.
             </Text>
           </Stack>
           <PicksOf2026CreateButton label="Make yours" />

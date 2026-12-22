@@ -54,6 +54,7 @@ interface FilterProps {
 export function AnnotationFilter(props: FilterProps) {
   return (
     <SegmentedControl
+      aria-label="Show annotations"
       radius="xl"
       size="sm"
       data={FILTERS}
@@ -68,18 +69,16 @@ export function AnnotationFilter(props: FilterProps) {
 const LIST_STYLE = { listStyle: 'none' } as const;
 
 interface Props {
-  /** The shown strokes' groups, in reading order */
   groups: AnnotationGroup[];
   /** Passages whose quote isn't in the article */
   unanchored: AnnotationGroup[];
   /** The article's normalized text, for quoting each passage */
   text: string;
-  /** Hiding yours or other people's */
+  myId?: string;
   isFiltered: boolean;
   onSelect: (groupId: string) => void;
 }
 
-/** Every annotated passage on the page, each opening its annotations */
 export default function PageAnnotationList(props: Props) {
   if (props.groups.length === 0 && props.unanchored.length === 0) {
     return (
@@ -99,6 +98,7 @@ export default function PageAnnotationList(props: Props) {
             <PassageRow
               key={group.id}
               group={group}
+              myId={props.myId}
               quote={props.text.slice(group.start, group.end)}
               onSelect={props.onSelect}
             />
@@ -128,6 +128,7 @@ export default function PageAnnotationList(props: Props) {
               <PassageRow
                 key={group.id}
                 group={group}
+                myId={props.myId}
                 quote={annotationQuote(group.passages[0].view)}
                 onSelect={props.onSelect}
               />

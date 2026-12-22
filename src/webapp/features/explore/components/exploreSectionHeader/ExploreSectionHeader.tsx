@@ -4,8 +4,8 @@ import { LinkButton } from '@/components/link/MantineLink';
 
 interface Props {
   icon: ReactNode;
-  title: string;
-  subtitle?: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
   viewAllHref?: string;
   /** Rendered on the right, before "View all". */
   actions?: ReactNode;

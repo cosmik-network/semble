@@ -11,6 +11,7 @@ import {
   toReaderLink,
   type ReaderLink,
 } from '@/features/reader/lib/utils/readerLink';
+import { getBlueskyClient } from '@/lib/utils/link';
 import { getPostModerationUI } from './moderation';
 
 type ThreadNode = AppBskyFeedDefs.ThreadViewPost['parent'];
@@ -312,14 +313,10 @@ export function extractThreadLinks(
 
 const BSKY_ORIGIN = 'https://bsky.app';
 
-/** bsky.app, or blacksky.community for Blacksky threads */
+/** The Bluesky client the thread's link is on, or bsky.app */
 export function postOriginOf(threadUrl: string): string {
-  try {
-    const { hostname, origin } = new URL(threadUrl);
-    return hostname === 'blacksky.community' ? origin : BSKY_ORIGIN;
-  } catch {
-    return BSKY_ORIGIN;
-  }
+  const client = getBlueskyClient(threadUrl);
+  return client ? `https://${client.host}` : BSKY_ORIGIN;
 }
 
 export function getPostUrl(

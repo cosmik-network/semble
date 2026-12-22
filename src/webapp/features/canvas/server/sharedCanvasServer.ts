@@ -10,8 +10,8 @@ import { getPostUriFromUrl } from '@/lib/utils/atproto';
 import {
   detectUrlPlatform,
   isAnnotationPage,
+  isBlueskyClientPost,
   parseAnnotationPage,
-  SupportedPlatform,
 } from '@/lib/utils/link';
 import { AppBskyFeedDefs } from '@atproto/api';
 import { apiCanvasServer } from './apiCanvasServer';
@@ -24,11 +24,7 @@ import {
 } from './linkConnections';
 
 function isPostLink(url: string) {
-  const platform = detectUrlPlatform(url).type;
-  return (
-    platform === SupportedPlatform.BLUESKY_POST ||
-    platform === SupportedPlatform.BLACKSKY_POST
-  );
+  return isBlueskyClientPost(detectUrlPlatform(url).type);
 }
 
 const NOTES_PAGE_SIZE = 100;

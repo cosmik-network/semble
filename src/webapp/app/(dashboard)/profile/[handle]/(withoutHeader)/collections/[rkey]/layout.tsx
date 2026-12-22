@@ -7,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { Fragment, Suspense } from 'react';
 import CollectionHeader from '@/features/collections/components/collectionHeader/CollectionHeader';
 import CollectionHeaderSkeleton from '@/features/collections/components/collectionHeader/Skeleton.CollectionHeader';
+import { getPicksOf2026Description } from '@/features/collections/lib/picksOf2026';
 import PicksOf2026ShareButton from '@/features/collections/components/picksOf2026ShareButton/PicksOf2026ShareButton';
 import CollectionShareHeaderButton from '@/features/collections/components/CollectionShareHeaderButton/CollectionShareHeaderButton';
 import OpenCollectionInCanvasButton from '@/features/canvas/components/openCollectionInCanvasButton/OpenCollectionInCanvasButton';
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${collection.name} (by ${collection.author.name})`,
     description:
-      collection.description ??
+      getPicksOf2026Description(collection.description) ??
       `View ${collection.author.name}'s collection on Semble`,
     authors: [
       {

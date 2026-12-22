@@ -4,7 +4,7 @@ import { Anchor, Box, Card, Group, Stack, Text, Tooltip } from '@mantine/core';
 import RichTextRenderer from '@/components/contentDisplay/richTextRenderer/RichTextRenderer';
 import { LinkAvatar } from '@/components/link/MantineLink';
 import BotLabel from '@/features/profile/components/botLabel/BotLabel';
-import { detectUrlPlatform, SupportedPlatform } from '@/lib/utils/link';
+import { detectUrlPlatform, getBlueskyClient } from '@/lib/utils/link';
 import { getFormattedDate } from '@/lib/utils/time';
 import BlueskyPlatformIcon from '../blueskyPlatformIcon/BlueskyPlatformIcon';
 import ContentHider from '../contentHider/ContentHider';
@@ -18,7 +18,7 @@ import { isBotAccount } from '../../lib/utils/account';
 
 interface Props {
   post: AppBskyFeedDefs.PostView;
-  /** The post's bsky.app or blacksky.community URL */
+  /** The post's URL on Bluesky or one of its clients */
   url: string;
   textProps?: Partial<TextProps>;
   /** Position in the author's self-thread, like 1/5 */
@@ -58,9 +58,7 @@ export default function BlueskySemblePostCard(props: Props) {
               </Text>
             </Stack>
           </Group>
-          <Tooltip
-            label={`View on ${platform.type === SupportedPlatform.BLUESKY_POST ? 'Bluesky' : 'Blacksky'}`}
-          >
+          <Tooltip label={`View on ${getBlueskyClient(props.url)?.name}`}>
             <Anchor href={props.url} target="_blank">
               <BlueskyPlatformIcon platform={platform.type} />
             </Anchor>

@@ -1,8 +1,10 @@
 import { ReactNode } from 'react';
 import { BiCollection } from 'react-icons/bi';
-import { FaRegNoteSticky } from 'react-icons/fa6';
+import { FaRegNoteSticky, FaSeedling } from 'react-icons/fa6';
 import { HiOutlineUsers } from 'react-icons/hi';
 import { LuSparkles } from 'react-icons/lu';
+import { LinkAnchor } from '@/components/link/MantineLink';
+import PicksOf2026Year from '@/features/collections/components/picksOf2026Year/PicksOf2026Year';
 import { PICKS_OF_2026_PATH } from '@/features/collections/lib/picksOf2026';
 import { EXPLORE_ROUTES } from './exploreRoutes';
 
@@ -10,8 +12,8 @@ export type ExploreSection = keyof typeof EXPLORE_SECTIONS;
 
 interface Section {
   icon: ReactNode;
-  title: string;
-  subtitle: string;
+  title: ReactNode;
+  subtitle: ReactNode;
   viewAllHref: string;
 }
 
@@ -25,12 +27,36 @@ export const EXPLORE_SECTIONS = {
   collections: {
     icon: <BiCollection size={22} />,
     title: 'Collections',
-    subtitle: 'Recommended for you',
+    subtitle: (
+      <>
+        Recommended for you, or{' '}
+        <LinkAnchor
+          href={EXPLORE_ROUTES.openCollections}
+          inherit
+          c="green"
+          data-analytics-action="open_collections"
+        >
+          {/* Keeps the icon on the same line as the first word */}
+          <span style={{ whiteSpace: 'nowrap' }}>
+            <FaSeedling
+              size="0.85em"
+              style={{ verticalAlign: '-0.1em', marginInlineEnd: 4 }}
+            />
+            browse
+          </span>{' '}
+          open collections
+        </LinkAnchor>
+      </>
+    ),
     viewAllHref: EXPLORE_ROUTES.collections,
   },
   picksOf2026: {
     icon: <LuSparkles size={22} />,
-    title: 'Picks of 2026',
+    title: (
+      <>
+        Picks of <PicksOf2026Year />
+      </>
+    ),
     subtitle: 'The links that stuck with people this year',
     viewAllHref: PICKS_OF_2026_PATH,
   },

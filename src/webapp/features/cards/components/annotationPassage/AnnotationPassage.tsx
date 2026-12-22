@@ -12,13 +12,17 @@ interface Props {
   full?: boolean;
   /** Text size when clamped or in full */
   size?: 'sm' | 'md';
+  /** Yellow for yours, blue for others'; paler yellow by default */
+  color?: 'yellow' | 'blue';
 }
 
 export default function AnnotationPassage(props: Props) {
   if (props.lineClamp || props.full) {
     return (
       <Text size={props.size ?? 'sm'} c="bright" lineClamp={props.lineClamp}>
-        <span className={styles.mark}>{props.quote}</span>
+        <span className={styles.mark} data-color={props.color}>
+          {props.quote}
+        </span>
       </Text>
     );
   }
@@ -35,7 +39,9 @@ export default function AnnotationPassage(props: Props) {
       }}
     >
       <Text c="bright">
-        <span className={styles.mark}>{props.quote}</span>
+        <span className={styles.mark} data-color={props.color}>
+          {props.quote}
+        </span>
       </Text>
     </Spoiler>
   );

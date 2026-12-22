@@ -31,8 +31,8 @@ import {
   detectUrlPlatform,
   getAnnotationPageUrl,
   isAnnotationPage,
+  isBlueskyClientPost,
   parseAnnotationPage,
-  SupportedPlatform,
 } from '@/lib/utils/link';
 import { AppBskyFeedDefs } from '@atproto/api';
 import {
@@ -96,11 +96,7 @@ async function getMetadata(url: string) {
 }
 
 function isPostLink(url: string) {
-  const platform = detectUrlPlatform(url).type;
-  return (
-    platform === SupportedPlatform.BLUESKY_POST ||
-    platform === SupportedPlatform.BLACKSKY_POST
-  );
+  return isBlueskyClientPost(detectUrlPlatform(url).type);
 }
 
 // Fetched on every refresh, as its labels can change. A refresh that fails

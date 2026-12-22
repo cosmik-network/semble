@@ -1,4 +1,5 @@
 import {
+  Box,
   Container,
   Stack,
   Group,
@@ -27,6 +28,7 @@ import { IoSearch } from 'react-icons/io5';
 import { LinkActionIcon } from '@/components/link/MantineLink';
 import { isBotAccount } from '@/features/platforms/bluesky/lib/utils/account';
 import BotLabel from '../botLabel/BotLabel';
+import ProfilePicksOf2026Button from '@/features/collections/components/profilePicksOf2026Button/ProfilePicksOf2026Button';
 import ProfileRecapButton from '@/features/recap/components/profileRecapButton/ProfileRecapButton';
 
 interface Props {
@@ -68,46 +70,55 @@ export default async function ProfileHeader(props: Props) {
         <Stack gap={'sm'} p={'xs'}>
           <Stack gap={'xs'}>
             <Group justify="space-between" align="start">
-              <Avatar
-                src={profile.avatarUrl}
-                alt={`${profile.name}'s avatar`}
-                radius={'lg'}
-                size={'95px'}
-                mt={'-57.5'}
-                style={{
-                  border: '2.5px solid var(--mantine-color-body)',
-                }}
-              />
-              <Group gap={'xs'} justify="flex-end">
-                {/* Logged in only: each check runs the recap's stats queries */}
-                {session && (
-                  <Suspense fallback={null}>
-                    <ProfileRecapButton
-                      did={profile.id}
-                      handle={profile.handle}
-                      isOwner={props.handle === session.handle}
+              {/* Takes the spare width, so the buttons sit at the end beside it.
+                  Wrapped onto a row of their own, they spread across it */}
+              <Box flex="9999 0 auto">
+                <Avatar
+                  src={profile.avatarUrl}
+                  alt={`${profile.name}'s avatar`}
+                  radius={'lg'}
+                  size={'95px'}
+                  mt={'-57.5'}
+                  style={{
+                    border: '2.5px solid var(--mantine-color-body)',
+                  }}
+                />
+              </Box>
+              <Group gap={'xxs'} flex="1 1 auto">
+                <Group gap={'xxs'}>
+                  {/* Logged in only: each check runs the recap's stats queries */}
+                  {session && (
+                    <Suspense fallback={null}>
+                      <ProfileRecapButton
+                        did={profile.id}
+                        handle={profile.handle}
+                        isOwner={props.handle === session.handle}
+                      />
+                    </Suspense>
+                  )}
+                  <ProfilePicksOf2026Button handle={profile.handle} />
+                </Group>
+                <Group gap={'xs'} ml="auto" wrap="nowrap">
+                  {props.handle !== session?.handle && (
+                    <FollowActions
+                      targetId={profile.id}
+                      targetType="USER"
+                      followSource={FollowSource.PROFILE_PAGE}
+                      initialIsFollowing={profile.isFollowing}
+                      initialIsSubscribed={profile.isSubscribed}
+                      initialSubscriptionScopes={profile.subscriptionScopes}
                     />
-                  </Suspense>
-                )}
-                {props.handle !== session?.handle && (
-                  <FollowActions
-                    targetId={profile.id}
-                    targetType="USER"
-                    followSource={FollowSource.PROFILE_PAGE}
-                    initialIsFollowing={profile.isFollowing}
-                    initialIsSubscribed={profile.isSubscribed}
-                    initialSubscriptionScopes={profile.subscriptionScopes}
-                  />
-                )}
-                <LinkActionIcon
-                  href={`/search?handle=${props.handle}`}
-                  variant="light"
-                  color="gray"
-                  size={'lg'}
-                  radius={'xl'}
-                >
-                  <IoSearch />
-                </LinkActionIcon>
+                  )}
+                  <LinkActionIcon
+                    href={`/search?handle=${props.handle}`}
+                    variant="light"
+                    color="gray"
+                    size={'lg'}
+                    radius={'xl'}
+                  >
+                    <IoSearch />
+                  </LinkActionIcon>
+                </Group>
               </Group>
             </Group>
 

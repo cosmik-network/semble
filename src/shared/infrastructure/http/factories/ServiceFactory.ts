@@ -72,6 +72,7 @@ import { RedisFactory } from '../../redis/RedisFactory';
 import { StatsCache } from '../../../../modules/analytics/infrastructure/StatsCache';
 import { IEventSubscriber } from 'src/shared/application/events/IEventSubscriber';
 import { FeedService } from '../../../../modules/feeds/domain/services/FeedService';
+import { FakeAccountIdentityResolutionService } from '../../../../modules/atproto/infrastructure/services/FakeAccountIdentityResolutionService';
 import { ATProtoIdentityResolutionService } from '../../../../modules/atproto/infrastructure/services/ATProtoIdentityResolutionService';
 import { CachedATProtoIdentityResolutionService } from '../../../../modules/atproto/infrastructure/services/CachedATProtoIdentityResolutionService';
 import { IIdentityResolutionService } from '../../../../modules/atproto/domain/services/IIdentityResolutionService';
@@ -436,14 +437,14 @@ export class ServiceFactory {
     );
 
     // Identity Resolution Service with Redis caching
-    const baseIdentityResolutionService = new ATProtoIdentityResolutionService(
-      atProtoAgentService,
-    );
+    const baseIdentityResolutionService = useMockAuth
+      ? new FakeAccountIdentityResolutionService(atProtoAgentService)
+      : new ATProtoIdentityResolutionService(atProtoAgentService);
 
     let identityResolutionService: IIdentityResolutionService;
 
-    // caching requires persistence
-    if (useMockPersistence) {
+    // caching requires persistence, and mock DIDs must not mix with real ones
+    if (useMockPersistence || useMockAuth) {
       identityResolutionService = baseIdentityResolutionService;
     } else {
       // Create Redis connection for caching

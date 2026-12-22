@@ -34,6 +34,9 @@ interface Props {
   onToggleNotes?: () => void;
 }
 
+const withCount = (label: string, count: number) =>
+  count > 0 ? `${label} (${count})` : label;
+
 export default function AnnotationCardActions(props: Props) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
@@ -82,6 +85,7 @@ export default function AnnotationCardActions(props: Props) {
             size="xs"
             radius="xl"
             data-analytics-target="save"
+            aria-label={withCount('Save or update', libraryCount)}
             leftSection={libraryCount > 0 ? saveIcon : undefined}
             onClick={requireLogin(() => setShowSaveModal(true))}
           >
@@ -96,6 +100,7 @@ export default function AnnotationCardActions(props: Props) {
             size="xs"
             radius="xl"
             data-analytics-target="connect"
+            aria-label={withCount('Connect to another card', connectionCount)}
             leftSection={
               connectionCount > 0 ? <TbPlugConnected size={15} /> : undefined
             }

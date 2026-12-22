@@ -6,6 +6,8 @@ import { Container, SimpleGrid } from '@mantine/core';
 import { Fragment, Suspense } from 'react';
 
 export default async function Page() {
+  const flags = await getServerFeatureFlags();
+
   return (
     <Fragment>
       {/* One boundary for both, so the picks banner never jumps from full
@@ -13,7 +15,7 @@ export default async function Page() {
       <Suspense fallback={null}>
         <ExploreBanners />
       </Suspense>
-      <ExploreContainer />
+      <ExploreContainer showPicksOf2026={flags.picksOf2026} />
     </Fragment>
   );
 }

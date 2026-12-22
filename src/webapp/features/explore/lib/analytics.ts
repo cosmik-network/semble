@@ -5,7 +5,7 @@ import { ExploreSection } from './exploreSections';
 import { FeedDestination } from './feedDestinations';
 import { ProfilesView } from './profilesView';
 
-export type ExploreAction = 'refresh' | 'view_all';
+export type ExploreAction = 'refresh' | 'view_all' | 'open_collections';
 
 interface ExploreVisit {
   visit_id: string;

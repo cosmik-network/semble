@@ -45,6 +45,8 @@ interface Props {
   description: string;
   href: string;
   cta: string;
+  /** Rendered after the main button */
+  secondaryCta?: ReactNode;
   placement: RecapPromoPlacement;
   dismissible?: boolean;
 }
@@ -93,9 +95,12 @@ export default function RecapBanner(props: Props) {
           </Text>
         </Stack>
 
-        <RecapCtaButton href={props.href} placement={props.placement}>
-          {props.cta}
-        </RecapCtaButton>
+        <Group gap="xs">
+          <RecapCtaButton href={props.href} placement={props.placement}>
+            {props.cta}
+          </RecapCtaButton>
+          {props.secondaryCta}
+        </Group>
       </Group>
 
       {props.dismissible !== false && (

@@ -1,8 +1,5 @@
 'use client';
 
-import { Group } from '@mantine/core';
-import { FaSeedling } from 'react-icons/fa6';
-import { LinkButton } from '@/components/link/MantineLink';
 import { ActivitySource, UrlType, ActivityType } from '@semble/types';
 import {
   FilterBar,
@@ -28,7 +25,6 @@ import {
 import {
   HomeFeedFilter,
   homeFeedStateFromSettings,
-  trackHomeFeedAction,
   trackHomeFeedFilterChanged,
   trackHomeFeedFiltersCleared,
 } from '@/features/feeds/lib/analytics';
@@ -104,62 +100,48 @@ export default function FeedControls() {
   const isMarginSource = settings.feedSource === ActivitySource.MARGIN;
 
   return (
-    <Group gap={'xs'} justify="space-between" wrap="nowrap">
-      <FilterBar hasFilters={hasActiveFilters} onClearFilters={handleClear}>
-        {featureFlags?.picksOf2026 && (
-          <PicksFilter
-            active={
-              settings.feedTag !== null && isPicksOf2026Tag(settings.feedTag)
-            }
-            onChange={handlePicksChange}
-          />
-        )}
-        <FilterSelect
-          label="Feed"
-          active={settings.feedView !== 'global'}
-          value={settings.feedView}
-          options={feedOptions}
-          onChange={handleFeedClick}
+    <FilterBar hasFilters={hasActiveFilters} onClearFilters={handleClear}>
+      {featureFlags?.picksOf2026 && (
+        <PicksFilter
+          active={
+            settings.feedTag !== null && isPicksOf2026Tag(settings.feedTag)
+          }
+          onChange={handlePicksChange}
         />
-        <UrlTypeSelect
-          value={settings.feedUrlType}
-          onChange={(type) => handleTypeClick(type ?? undefined)}
-          position="bottom-start"
-          buttonProps={{
-            ...filterButtonProps(settings.feedUrlType !== null),
-            style: { flexShrink: 0 },
-          }}
-        />
-        <FilterSelect
-          label="Activity"
-          active={settings.feedActivityType !== null}
-          disabled={isMarginSource}
-          disabledReason={MARGIN_UNAVAILABLE_REASON}
-          value={settings.feedActivityType}
-          options={ACTIVITY_OPTIONS}
-          onChange={handleActivityTypeClick}
-        />
-        <FilterSelect
-          label="Source"
-          active={settings.feedSource !== null}
-          value={settings.feedSource}
-          options={SOURCE_OPTIONS}
-          onChange={handleSourceClick}
-        />
-      </FilterBar>
-
-      <Group gap={'xs'} wrap="nowrap">
-        <LinkButton
-          href={'/explore/open-collections'}
-          color="green"
-          variant="light"
-          aria-label="Explore open collections"
-          onClick={() => trackHomeFeedAction(feedState, 'open_explore')}
-        >
-          <FaSeedling />
-        </LinkButton>
-      </Group>
-    </Group>
+      )}
+      <FilterSelect
+        label="Feed"
+        active={settings.feedView !== 'global'}
+        value={settings.feedView}
+        options={feedOptions}
+        onChange={handleFeedClick}
+      />
+      <UrlTypeSelect
+        value={settings.feedUrlType}
+        onChange={(type) => handleTypeClick(type ?? undefined)}
+        position="bottom-start"
+        buttonProps={{
+          ...filterButtonProps(settings.feedUrlType !== null),
+          style: { flexShrink: 0 },
+        }}
+      />
+      <FilterSelect
+        label="Activity"
+        active={settings.feedActivityType !== null}
+        disabled={isMarginSource}
+        disabledReason={MARGIN_UNAVAILABLE_REASON}
+        value={settings.feedActivityType}
+        options={ACTIVITY_OPTIONS}
+        onChange={handleActivityTypeClick}
+      />
+      <FilterSelect
+        label="Source"
+        active={settings.feedSource !== null}
+        value={settings.feedSource}
+        options={SOURCE_OPTIONS}
+        onChange={handleSourceClick}
+      />
+    </FilterBar>
   );
 }
 

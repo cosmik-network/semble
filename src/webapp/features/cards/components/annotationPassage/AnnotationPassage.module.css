@@ -27,6 +27,18 @@
   box-decoration-break: clone;
 }
 
+/* Matches the fills in ReaderAnnotationLayer.module.css */
+.mark[data-color='yellow'] {
+  background: light-dark(
+    var(--mantine-color-yellow-1),
+    rgb(255 224 102 / 0.18)
+  );
+}
+
+.mark[data-color='blue'] {
+  background: light-dark(var(--mantine-color-blue-1), rgb(116 192 252 / 0.18));
+}
+
 /* Fades the last visible line while the passage is clamped */
 .root:has(.control[aria-expanded='false']) .content {
   mask-image: linear-gradient(

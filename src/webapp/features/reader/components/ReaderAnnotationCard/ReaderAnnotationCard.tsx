@@ -73,7 +73,12 @@ export function LoadedPassage(props: PassageProps) {
   return (
     <Stack gap="lg">
       <Stack gap="sm">
-        {props.showQuote && <AnnotationPassage quote={annotationQuote(view)} />}
+        {props.showQuote && (
+          <AnnotationPassage
+            quote={annotationQuote(view)}
+            color={props.passage.myCardId ? 'yellow' : 'blue'}
+          />
+        )}
         <Group gap="xs" wrap="nowrap">
           <Box flex={1} miw={0}>
             <AnnotationCardActions

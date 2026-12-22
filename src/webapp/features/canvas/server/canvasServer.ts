@@ -40,7 +40,7 @@ export interface LinkInfo {
   note: { id: string; text: string; author: User } | null;
   // Null if they couldn't be loaded
   connections: LinkConnection[] | null;
-  // A Bluesky or Blacksky post's link: the post, or null if it couldn't be
+  // A post's link on Bluesky or one of its clients: the post, or null if it couldn't be
   // loaded. Missing from links fetched before posts were.
   post?: AppBskyFeedDefs.PostView | null;
   // Set when the URL is an annotation's page: the viewer's own card on the

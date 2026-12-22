@@ -1,20 +1,20 @@
 'use client';
 
-import { Avatar, Box, Group, Stack, Text, UnstyledButton } from '@mantine/core';
+import { Avatar, Group, Stack, Text, UnstyledButton } from '@mantine/core';
+import AnnotationPassage from '@/features/cards/components/annotationPassage/AnnotationPassage';
 import type { AnnotationGroup } from '../../lib/annotationGroups';
 import useAnnotators from '../../lib/queries/useAnnotators';
-import { passageColor } from '../ReaderAnnotationLayer/ReaderAnnotationLayer';
 import styles from './PageAnnotationList.module.css';
 
 interface Props {
   group: AnnotationGroup;
   quote: string;
+  myId?: string;
   onSelect: (groupId: string) => void;
 }
 
-/** One passage in the page's list, opening its annotations */
 export default function PassageRow(props: Props) {
-  const { people, label } = useAnnotators(props.group);
+  const { people, label } = useAnnotators(props.group, props.myId);
 
   return (
     <li>
@@ -28,18 +28,11 @@ export default function PassageRow(props: Props) {
         onClick={() => props.onSelect(props.group.id)}
       >
         <Stack gap={8}>
-          <Group gap={8} wrap="nowrap" align="stretch">
-            <Box
-              aria-hidden
-              w={3}
-              flex="none"
-              bg={passageColor(props.group.isMine)}
-              style={{ borderRadius: 2 }}
-            />
-            <Text size="sm" c="bright" lineClamp={3}>
-              {props.quote}
-            </Text>
-          </Group>
+          <AnnotationPassage
+            quote={props.quote}
+            lineClamp={3}
+            color={props.group.isMine ? 'yellow' : 'blue'}
+          />
           <Group gap={6} wrap="nowrap" mih={28}>
             {people.length > 0 && (
               <Avatar.Group spacing={8}>
@@ -55,7 +48,7 @@ export default function PassageRow(props: Props) {
             )}
             <Text size="xs" c="dimmed" lineClamp={1}>
               {label ||
-                `${props.group.count} ${props.group.count === 1 ? 'save' : 'saves'}`}
+                `${props.group.count} ${props.group.count === 1 ? 'annotation' : 'annotations'}`}
             </Text>
             {props.group.noteCount > 0 && (
               <Text size="xs" c="dimmed" flex="none">

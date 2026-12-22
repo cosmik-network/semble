@@ -1,15 +1,7 @@
 'use client';
 
-import { Fragment, Suspense } from 'react';
-import {
-  Box,
-  Button,
-  Card,
-  Container,
-  Group,
-  Stack,
-  Text,
-} from '@mantine/core';
+import { Suspense } from 'react';
+import { Button, Card, Container, Group, Stack, Text } from '@mantine/core';
 import { FaBluesky } from 'react-icons/fa6';
 import { LinkButton, LinkText } from '@/components/link/MantineLink';
 import { useLoginHref } from '@/hooks/useLoginHref';
@@ -18,13 +10,10 @@ import useGlobalFeed from '@/features/feeds/lib/queries/useGlobalFeed';
 import useFollowingFeed from '@/features/feeds/lib/queries/useFollowingFeed';
 import useBskyFollowingFeed from '@/features/feeds/lib/queries/useBskyFollowingFeed';
 import { useSettings } from '@/providers/settings';
-import { useFeatureFlags } from '@/lib/clientFeatureFlags';
 import { useAuth } from '@/hooks/useAuth';
 import { feedViewRequiresAuth } from '@/features/feeds/lib/feedOptions';
 import { hasFeedFilters } from '@/features/feeds/lib/feedEmptyState';
 import FeedLoginCta from '@/features/feeds/components/feedLoginCta/FeedLoginCta';
-import PicksOf2026Banner from '@/features/collections/components/picksOf2026Banner/PicksOf2026Banner';
-import { isPicksOf2026Tag } from '@/features/collections/lib/picksOf2026';
 import {
   HomeFeedState,
   homeFeedStateFromSettings,
@@ -165,7 +154,6 @@ function GuestBskyHandleBar(props: { handle: string; onChange: () => void }) {
 
 export default function MyFeedContainer() {
   const { settings, updateSetting, updateSettings, isHydrated } = useSettings();
-  const { data: featureFlags } = useFeatureFlags();
   const { isAuthenticated } = useAuth();
 
   // Until localStorage has been read, `settings` still holds the defaults, and
@@ -231,32 +219,18 @@ export default function MyFeedContainer() {
     );
   }
 
-  const isPicksFilter =
-    !!featureFlags?.picksOf2026 &&
-    settings.feedTag !== null &&
-    isPicksOf2026Tag(settings.feedTag);
-
   // The suspense `useGlobalFeed` throws would otherwise bubble past this
   // container to the nearest ancestor boundary, blanking the page during a
   // client-side transition from explore.
   return (
-    <Fragment>
-      {isPicksFilter && (
-        <Container px="xs" size="xl">
-          <Box maw={600} mx="auto" w="100%">
-            <PicksOf2026Banner hideIfMine />
-          </Box>
-        </Container>
+    <Suspense fallback={<MyFeedContainerSkeleton />}>
+      {view === 'following' ? (
+        <FollowingFeed key={feedKey} {...viewProps} />
+      ) : view === 'bskyFollowing' ? (
+        <BskyFollowingFeed key={feedKey} {...viewProps} />
+      ) : (
+        <GlobalFeed key={feedKey} {...viewProps} />
       )}
-      <Suspense fallback={<MyFeedContainerSkeleton />}>
-        {view === 'following' ? (
-          <FollowingFeed key={feedKey} {...viewProps} />
-        ) : view === 'bskyFollowing' ? (
-          <BskyFollowingFeed key={feedKey} {...viewProps} />
-        ) : (
-          <GlobalFeed key={feedKey} {...viewProps} />
-        )}
-      </Suspense>
-    </Fragment>
+    </Suspense>
   );
 }
