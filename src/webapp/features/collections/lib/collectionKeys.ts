@@ -9,6 +9,8 @@ import {
 export const collectionKeys = {
   all: () => ['collections'] as const,
   collection: (id: string) => [...collectionKeys.all(), id] as const,
+  preview: (handle: string, rkey: string) =>
+    [...collectionKeys.all(), 'preview', handle, rkey] as const,
   mine: (limit?: number, query?: string) =>
     [...collectionKeys.all(), 'mine', query, limit] as const,
   openWithContributor: (
