@@ -59,16 +59,11 @@ import {
   getAnnotation,
   getAnnotationFromMyLibrary,
 } from '@/features/cards/lib/dal';
-import { isAnnotationPage, parseAnnotationPage } from '@/lib/utils/link';
-
-function isValidUrl(value: string): boolean {
-  try {
-    new URL(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
+import {
+  isAnnotationPage,
+  parseAnnotationPage,
+  parseUrlInput,
+} from '@/lib/utils/link';
 
 // Anything else can't be an annotation, and the API rejects it
 const ANNOTATION_CID = /^[0-9a-z]{18,19}$/;
@@ -211,7 +206,7 @@ export default function AddConnectionForm(props: Props) {
   const handleRawInput = (raw: typeof rawSourceInput, value: string) => {
     raw.current = value;
     // Pasting a link also runs a search; only words count as searching
-    if (value.trim() && !isValidUrl(value.trim())) {
+    if (value.trim() && !parseUrlInput(value)) {
       searchedLinks.current = true;
     }
   };
@@ -390,21 +385,13 @@ export default function AddConnectionForm(props: Props) {
 
   const submit = async () => {
     // Auto-confirm valid URLs that were typed/pasted but not explicitly selected
-    if (!form.values.sourceUrl && rawSourceInput.current) {
-      try {
-        new URL(rawSourceInput.current);
-        handleUrlSelect('sourceUrl', rawSourceInput.current, 'pasted');
-      } catch {
-        // not a valid URL, let validation handle it
-      }
+    const typedSource = parseUrlInput(rawSourceInput.current);
+    if (!form.values.sourceUrl && typedSource) {
+      handleUrlSelect('sourceUrl', typedSource, 'pasted');
     }
-    if (!form.values.targetUrl && rawTargetInput.current) {
-      try {
-        new URL(rawTargetInput.current);
-        handleUrlSelect('targetUrl', rawTargetInput.current, 'pasted');
-      } catch {
-        // not a valid URL, let validation handle it
-      }
+    const typedTarget = parseUrlInput(rawTargetInput.current);
+    if (!form.values.targetUrl && typedTarget) {
+      handleUrlSelect('targetUrl', typedTarget, 'pasted');
     }
 
     const validation = form.validate();

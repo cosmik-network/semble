@@ -6,6 +6,37 @@ export const getDomain = (url: string) => {
   }
 };
 
+// The input as an http(s) link, with https:// added to a bare domain like
+// example.com/post. Null for anything else, e.g. search words.
+export function toLink(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed);
+  // Another scheme (mailto:, javascript:) or an email address isn't a page
+  if (
+    !hasScheme &&
+    (/^[a-z][a-z\d+.-]*:\D/i.test(trimmed) || /^[^/]*@/.test(trimmed))
+  )
+    return null;
+  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
+  try {
+    const url = new URL(candidate);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    if (!hasScheme && !/\.[a-z]{2,}$/i.test(url.hostname)) return null;
+    return candidate;
+  } catch {
+    return null;
+  }
+}
+
+// Like toLink, but keeps valid URLs with other schemes, e.g. at://
+export function parseUrlInput(input: string): string | null {
+  const link = toLink(input);
+  if (link) return link;
+  const trimmed = input.trim();
+  return URL.canParse(trimmed) ? trimmed : null;
+}
+
 // Formats a URL for display: drops the scheme and any "www.", always keeps the whole
 // domain, and cuts off a long path with a "…". Defaults to showing the full URL.
 export const getDisplayUrl = (url: string, maxPathLength = Infinity) => {

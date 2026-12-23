@@ -21,7 +21,7 @@ import { useDebouncedValue } from '@mantine/hooks';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { BiLink, BiPlus } from 'react-icons/bi';
 import type { AnnotationCard, Collection } from '@semble/types';
-import { getCollectionPageUrl } from '@/lib/utils/link';
+import { getCollectionPageUrl, toLink } from '@/lib/utils/link';
 import { getRecordKey } from '@/lib/utils/atproto';
 import { useScrollFade } from '@/hooks/useScrollFade';
 import { linkKey } from '@/features/canvas/model/linkCards';
@@ -98,29 +98,6 @@ function isValidUrl(value: string): boolean {
     return true;
   } catch {
     return false;
-  }
-}
-
-// The input as an http(s) link, with https:// added to a bare domain like
-// example.com/post. Null for anything else, e.g. search words.
-function toLink(input: string): string | null {
-  const trimmed = input.trim();
-  if (!trimmed || /\s/.test(trimmed)) return null;
-  const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed);
-  // Another scheme (mailto:, javascript:) or an email address isn't a page
-  if (
-    !hasScheme &&
-    (/^[a-z][a-z\d+.-]*:\D/i.test(trimmed) || /^[^/]*@/.test(trimmed))
-  )
-    return null;
-  const candidate = hasScheme ? trimmed : `https://${trimmed}`;
-  try {
-    const url = new URL(candidate);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    if (!hasScheme && !/\.[a-z]{2,}$/i.test(url.hostname)) return null;
-    return candidate;
-  } catch {
-    return null;
   }
 }
 
