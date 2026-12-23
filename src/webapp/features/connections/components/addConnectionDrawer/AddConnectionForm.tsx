@@ -16,8 +16,9 @@ import {
   VisuallyHidden,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import useCreateConnection from '../../lib/mutations/useCreateConnection';
 import {
   urlEndpoint,
@@ -27,7 +28,12 @@ import {
 import {} from 'react-icons/io';
 import { LuChevronsUpDown, LuArrowUpDown } from 'react-icons/lu';
 import { CONNECTION_TYPES } from '../../const/connectionTypes';
-import type { AnnotationCard, ConnectionType } from '@semble/types';
+import {
+  computeAnnotationCID,
+  type AnnotationCard,
+  type ConnectionType,
+  type GetAnnotationResponse,
+} from '@semble/types';
 import type { AnnotationDisplay } from '@/features/cards/lib/annotation';
 import UrlSearchInput from './UrlSearchInput';
 import SourceCardPreview from './SourceCardPreview';
@@ -46,7 +52,14 @@ import NoteTextarea from '@/components/input/noteTextarea/NoteTextarea';
 import ConnectionFlow from '../connectionFlow/ConnectionFlow';
 import useAddAnnotation from '@/features/cards/lib/mutations/useAddAnnotation';
 import { useAnnotationStatus } from '@/features/cards/lib/queries/useUrlStatus';
+import useAnnotation from '@/features/cards/lib/queries/useAnnotation';
 import { annotationQuote } from '@/features/cards/lib/annotation';
+import { cardKeys } from '@/features/cards/lib/cardKeys';
+import {
+  getAnnotation,
+  getAnnotationFromMyLibrary,
+} from '@/features/cards/lib/dal';
+import { isAnnotationPage, parseAnnotationPage } from '@/lib/utils/link';
 
 function isValidUrl(value: string): boolean {
   try {
@@ -57,6 +70,32 @@ function isValidUrl(value: string): boolean {
   }
 }
 
+// Anything else can't be an annotation, and the API rejects it
+const ANNOTATION_CID = /^[0-9a-z]{18,19}$/;
+
+const annotationPageCid = (url: string): string | null => {
+  const cid = url && isAnnotationPage(url) && parseAnnotationPage(url)?.cid;
+  return cid && ANNOTATION_CID.test(cid) ? cid : null;
+};
+
+/**
+ * The passage a page is for. The card it comes back on can quote several, so
+ * only the page's own is kept.
+ */
+const pageAnnotation = (
+  response: GetAnnotationResponse | undefined,
+): AnnotationCard | null => {
+  const annotation = response?.annotation;
+  if (!annotation) return null;
+  const { cid, exact } = response;
+  const selector =
+    annotation.selectors.find(
+      (candidate) =>
+        computeAnnotationCID(annotation.url, candidate.exact) === cid,
+    ) ?? (exact ? { type: 'TextQuoteSelector' as const, exact } : null);
+  return selector ? { ...annotation, cid, selectors: [selector] } : annotation;
+};
+
 /** How a link got into the form, for the `connection_created` event */
 interface LinkPick {
   method: ConnectionLinkInputMethod;
@@ -66,6 +105,8 @@ interface LinkPick {
 
 interface Props {
   onClose: () => void;
+  /** False while a modal animates out with the form still mounted */
+  isOpen?: boolean;
   /** Where the form was opened from, for the `connection_created` event */
   createSource: ConnectionCreateSource;
   /** When provided the source is fixed (connecting from a card). When omitted both URLs are searchable. */
@@ -88,10 +129,19 @@ interface Props {
 
 export default function AddConnectionForm(props: Props) {
   const hasFixedSource = !!props.sourceUrl || !!props.sourceAnnotation;
-  const hasAnnotationSource = !!props.sourceAnnotation;
   const createConnection = useCreateConnection();
   const addAnnotation = useAddAnnotation();
   const onboarding = useOnboardingMilestones();
+  const queryClient = useQueryClient();
+  const [isResolving, setIsResolving] = useState(false);
+  // Closing the form calls off a submit that is still looking things up
+  const isClosed = useRef(false);
+  useEffect(() => {
+    isClosed.current = props.isOpen === false;
+    return () => {
+      isClosed.current = true;
+    };
+  }, [props.isOpen]);
 
   // Annotations picked from search/recent cards in either slot. The fixed
   // source annotation (props.sourceAnnotation) takes precedence over a pick.
@@ -106,33 +156,6 @@ export default function AddConnectionForm(props: Props) {
   const pickedTargetAnnotationRef = useRef<AnnotationCard | null>(null);
   pickedTargetAnnotationRef.current = pickedTargetAnnotation;
 
-  const sourceAnnotation: AnnotationDisplay | null =
-    props.sourceAnnotation ?? pickedSourceAnnotation;
-  const targetAnnotation: AnnotationDisplay | null = pickedTargetAnnotation;
-
-  // The viewer's own cards for these passages, when they have them — the CARD
-  // endpoints of the connection to create
-  const fixedSourceAnnotationStatus = useAnnotationStatus({
-    url: props.sourceAnnotation?.url ?? '',
-    exact: props.sourceAnnotation
-      ? annotationQuote(props.sourceAnnotation)
-      : '',
-    enabled: hasAnnotationSource,
-  });
-  const pickedSourceAnnotationStatus = useAnnotationStatus({
-    url: pickedSourceAnnotation?.url ?? '',
-    exact: pickedSourceAnnotation
-      ? annotationQuote(pickedSourceAnnotation)
-      : '',
-    enabled: !props.sourceAnnotation && !!pickedSourceAnnotation,
-  });
-  const targetAnnotationStatus = useAnnotationStatus({
-    url: pickedTargetAnnotation?.url ?? '',
-    exact: pickedTargetAnnotation
-      ? annotationQuote(pickedTargetAnnotation)
-      : '',
-    enabled: !!pickedTargetAnnotation,
-  });
   // Track the raw input values so we can auto-confirm valid URLs on submit
   const rawSourceInput = useRef(props.sourceUrl ?? '');
   const rawTargetInput = useRef(props.targetUrl ?? '');
@@ -177,6 +200,9 @@ export default function AddConnectionForm(props: Props) {
     if (method) {
       linkPicks.current.set(annotation.url, { method, inLibrary });
     }
+    // Or submit would take what was typed before the pick as the link
+    if (field === 'sourceUrl') rawSourceInput.current = '';
+    else rawTargetInput.current = '';
     form.setFieldValue(field, '');
     if (field === 'sourceUrl') setPickedSourceAnnotation(annotation);
     else setPickedTargetAnnotation(annotation);
@@ -235,6 +261,39 @@ export default function AddConnectionForm(props: Props) {
     },
   });
 
+  // A pasted link to an annotation's own page stands for the annotation
+  const sourcePageCid = annotationPageCid(form.values.sourceUrl);
+  const targetPageCid = annotationPageCid(form.values.targetUrl);
+  const sourcePage = useAnnotation({
+    cid: sourcePageCid ?? '',
+    enabled: !!sourcePageCid,
+  });
+  const targetPage = useAnnotation({
+    cid: targetPageCid ?? '',
+    enabled: !!targetPageCid,
+  });
+
+  const sourceAnnotation: AnnotationDisplay | null =
+    props.sourceAnnotation ??
+    pickedSourceAnnotation ??
+    (sourcePageCid ? pageAnnotation(sourcePage.data) : null);
+  const targetAnnotation: AnnotationDisplay | null =
+    pickedTargetAnnotation ??
+    (targetPageCid ? pageAnnotation(targetPage.data) : null);
+
+  // The viewer's own cards for these passages, when they have them — the CARD
+  // endpoints of the connection to create
+  const sourceAnnotationStatus = useAnnotationStatus({
+    url: sourceAnnotation?.url ?? '',
+    exact: sourceAnnotation ? annotationQuote(sourceAnnotation) : '',
+    enabled: !!sourceAnnotation,
+  });
+  const targetAnnotationStatus = useAnnotationStatus({
+    url: targetAnnotation?.url ?? '',
+    exact: targetAnnotation ? annotationQuote(targetAnnotation) : '',
+    enabled: !!targetAnnotation,
+  });
+
   const MAX_NOTE_LENGTH = 500;
 
   const handleSwap = () => {
@@ -242,30 +301,59 @@ export default function AddConnectionForm(props: Props) {
     setSwapped((current) => !current);
   };
 
+  const clearSource = () => {
+    rawSourceInput.current = '';
+    handleUrlSelect('sourceUrl', '');
+  };
+
+  const clearTarget = () => {
+    rawTargetInput.current = '';
+    handleUrlSelect('targetUrl', '');
+  };
+
+  // For a submit that beats the page query. Null when there is no such
+  // annotation, which leaves a plain link; throws when the lookup fails.
+  const fetchPageAnnotation = async (
+    url: string,
+  ): Promise<AnnotationDisplay | null> => {
+    const cid = annotationPageCid(url);
+    if (!cid) return null;
+    const response = await queryClient.fetchQuery({
+      queryKey: cardKeys.annotation(cid),
+      queryFn: () => getAnnotation(cid),
+    });
+    return pageAnnotation(response);
+  };
+
   /**
    * An annotation endpoint references the viewer's own card for the passage —
-   * saving the passage first when they don't have one. Returns null (already
-   * surfaced to the user) when the save fails.
+   * saving the passage first when they don't have one. Returns null when the
+   * save fails (already surfaced to the user) or the form was closed.
    */
   const resolveAnnotationEndpoint = async (
     annotation: AnnotationDisplay,
-    status: typeof fixedSourceAnnotationStatus,
   ): Promise<ConnectionEndpoint | null> => {
-    const existing = status.data?.card?.id;
-    if (existing) return cardEndpoint(existing);
-
+    const quote = annotationQuote(annotation);
     const notificationId = `save-annotation-${Date.now()}`;
-    notifications.show({
-      id: notificationId,
-      loading: true,
-      title: 'Saving annotation...',
-      message: 'Please wait',
-      position: 'top-center',
-      autoClose: false,
-      withCloseButton: false,
-    });
-
     try {
+      // Checked before saving, so a quick submit can't save it twice
+      const status = await queryClient.fetchQuery({
+        queryKey: cardKeys.annotationStatus(annotation.url, quote),
+        queryFn: () => getAnnotationFromMyLibrary(annotation.url, quote),
+        staleTime: Infinity,
+      });
+      if (status.card) return cardEndpoint(status.card.id);
+      if (isClosed.current) return null;
+
+      notifications.show({
+        id: notificationId,
+        loading: true,
+        title: 'Saving annotation...',
+        message: 'Please wait',
+        position: 'top-center',
+        autoClose: false,
+        withCloseButton: false,
+      });
       const result = await addAnnotation.mutateAsync({
         url: annotation.url,
         selectors: annotation.selectors,
@@ -274,8 +362,9 @@ export default function AddConnectionForm(props: Props) {
       notifications.hide(notificationId);
       return cardEndpoint(result.annotationCardId);
     } catch {
-      notifications.update({
-        id: notificationId,
+      // The loader may not be up yet, and update alone would then show nothing
+      notifications.hide(notificationId);
+      notifications.show({
         color: 'red',
         title: 'Error',
         message: 'Could not save annotation',
@@ -290,7 +379,16 @@ export default function AddConnectionForm(props: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isResolving) return;
+    setIsResolving(true);
+    try {
+      await submit();
+    } finally {
+      setIsResolving(false);
+    }
+  };
 
+  const submit = async () => {
     // Auto-confirm valid URLs that were typed/pasted but not explicitly selected
     if (!form.values.sourceUrl && rawSourceInput.current) {
       try {
@@ -315,18 +413,34 @@ export default function AddConnectionForm(props: Props) {
     }
 
     const values = form.getValues();
+    let sourceEndAnnotation: AnnotationDisplay | null;
+    let targetEndAnnotation: AnnotationDisplay | null;
+    try {
+      [sourceEndAnnotation, targetEndAnnotation] = await Promise.all([
+        sourceAnnotation ?? fetchPageAnnotation(values.sourceUrl),
+        targetAnnotation ?? fetchPageAnnotation(values.targetUrl),
+      ]);
+    } catch {
+      if (isClosed.current) return;
+      notifications.show({
+        color: 'red',
+        title: 'Error',
+        message: 'Could not load annotation. Please try again.',
+        position: 'top-center',
+        autoClose: 5000,
+        withCloseButton: true,
+      });
+      return;
+    }
+    if (isClosed.current) return;
 
     // Self-connection guard: a link cannot connect to itself, nor a passage
     // to itself. A passage may connect to its own page, as on the canvas, and
     // two different passages on the same page may be connected.
-    const bothUrls = !sourceAnnotation && !targetAnnotation;
-    const bothAnnotations = !!sourceAnnotation && !!targetAnnotation;
+    const bothUrls = !sourceEndAnnotation && !targetEndAnnotation;
     const isSelf = bothUrls
       ? values.sourceUrl === values.targetUrl
-      : bothAnnotations &&
-        sourceAnnotation!.url === targetAnnotation!.url &&
-        annotationQuote(sourceAnnotation!) ===
-          annotationQuote(targetAnnotation!);
+      : sourceEndAnnotation?.cid === targetEndAnnotation?.cid;
     if (isSelf) {
       notifications.show({
         id: 'same-url-error',
@@ -340,32 +454,26 @@ export default function AddConnectionForm(props: Props) {
     const sourcePick: LinkPick | undefined = isFixedAnnotation
       ? {
           method: 'fixed',
-          inLibrary: fixedSourceAnnotationStatus.data
-            ? !!fixedSourceAnnotationStatus.data.card
+          inLibrary: sourceAnnotationStatus.data
+            ? !!sourceAnnotationStatus.data.card
             : props.sourceInLibrary,
         }
-      : linkPicks.current.get(sourceAnnotation?.url ?? values.sourceUrl);
+      : linkPicks.current.get(
+          values.sourceUrl || sourceEndAnnotation?.url || '',
+        );
     const targetPick = linkPicks.current.get(
-      targetAnnotation?.url ?? values.targetUrl,
+      values.targetUrl || targetEndAnnotation?.url || '',
     );
 
-    const sourceEnd = sourceAnnotation
-      ? await resolveAnnotationEndpoint(
-          sourceAnnotation,
-          isFixedAnnotation
-            ? fixedSourceAnnotationStatus
-            : pickedSourceAnnotationStatus,
-        )
+    const sourceEnd = sourceEndAnnotation
+      ? await resolveAnnotationEndpoint(sourceEndAnnotation)
       : urlEndpoint(values.sourceUrl);
     if (!sourceEnd) return;
 
-    const targetEnd = targetAnnotation
-      ? await resolveAnnotationEndpoint(
-          targetAnnotation,
-          targetAnnotationStatus,
-        )
+    const targetEnd = targetEndAnnotation
+      ? await resolveAnnotationEndpoint(targetEndAnnotation)
       : urlEndpoint(values.targetUrl);
-    if (!targetEnd) return;
+    if (!targetEnd || isClosed.current) return;
 
     const [source, target] = swapped
       ? [targetEnd, sourceEnd]
@@ -383,6 +491,10 @@ export default function AddConnectionForm(props: Props) {
           ? (values.connectionType as any)
           : undefined,
         note: values.note || undefined,
+        annotationCids: [
+          sourceEndAnnotation?.cid,
+          targetEndAnnotation?.cid,
+        ].filter((cid) => cid !== undefined),
         analytics: {
           create_source: props.createSource,
           card_context:
@@ -457,24 +569,18 @@ export default function AddConnectionForm(props: Props) {
   const sourceFilled = !!sourceAnnotation || !!form.values.sourceUrl;
   const targetFilled = !!targetAnnotation || !!form.values.targetUrl;
   const canSwap = sourceFilled || targetFilled;
-  const isSubmitting = createConnection.isPending || addAnnotation.isPending;
+  const isSubmitting =
+    isResolving || createConnection.isPending || addAnnotation.isPending;
   const swapLabel = canSwap
     ? 'Swap'
     : 'Add a link or annotation before swapping';
 
   // ---- Source slot ----
-  const sourceSlot = props.sourceAnnotation ? (
-    <Stack gap={0}>
-      <AnnotationSourcePreview annotation={props.sourceAnnotation} />
-      <VisuallyHidden>
-        <Input.Label htmlFor="sourceUrl">{sourceLabel}</Input.Label>
-      </VisuallyHidden>
-    </Stack>
-  ) : pickedSourceAnnotation ? (
+  const sourceSlot = sourceAnnotation ? (
     <Stack gap={0}>
       <AnnotationSourcePreview
-        annotation={pickedSourceAnnotation}
-        onRemove={() => setPickedSourceAnnotation(null)}
+        annotation={sourceAnnotation}
+        onRemove={hasFixedSource ? undefined : clearSource}
       />
       <VisuallyHidden>
         <Input.Label htmlFor="sourceUrl">{sourceLabel}</Input.Label>
@@ -513,11 +619,11 @@ export default function AddConnectionForm(props: Props) {
   );
 
   // ---- Target slot ----
-  const targetSlot = pickedTargetAnnotation ? (
+  const targetSlot = targetAnnotation ? (
     <Stack gap={0}>
       <AnnotationSourcePreview
-        annotation={pickedTargetAnnotation}
-        onRemove={() => setPickedTargetAnnotation(null)}
+        annotation={targetAnnotation}
+        onRemove={clearTarget}
       />
       <VisuallyHidden>
         <Input.Label htmlFor="targetUrl">{targetLabel}</Input.Label>
@@ -706,11 +812,7 @@ export default function AddConnectionForm(props: Props) {
           >
             Cancel
           </Button>
-          <Button
-            type="submit"
-            size="md"
-            loading={createConnection.isPending || addAnnotation.isPending}
-          >
+          <Button type="submit" size="md" loading={isSubmitting}>
             Create
           </Button>
         </Group>

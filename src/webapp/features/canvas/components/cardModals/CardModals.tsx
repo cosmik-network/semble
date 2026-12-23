@@ -1,5 +1,4 @@
 import { usePathname } from 'next/navigation';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   CardSaveSource,
   ConnectionCreateSource,
@@ -11,7 +10,6 @@ import AddConnectionModal from '@/features/connections/components/addConnectionM
 import { isAnnotationPage, isCollectionPage } from '@/lib/utils/link';
 import { useEffect, useState } from 'react';
 import useCanvasLink from '../../lib/queries/useCanvasLink';
-import { invalidateChangedLinks } from '../../lib/linkChanges';
 
 export type CardModalKind = 'save' | 'connect';
 
@@ -30,7 +28,6 @@ interface Props {
 // the board, since a modal that mounts open doesn't animate in.
 export default function CardModals(props: Props) {
   const pathname = usePathname();
-  const queryClient = useQueryClient();
   const url = props.modal?.url ?? '';
   const isOpen = !!props.modal?.kind;
   const { data: link } = useCanvasLink(url, isOpen);
@@ -83,12 +80,6 @@ export default function CardModals(props: Props) {
         sourceUrl={url}
         sourceAnnotation={annotation}
         sourceInLibrary={annotation ? link?.saved : undefined}
-        // Its card endpoint names no URL, so the board isn't told otherwise
-        onCreated={
-          annotation
-            ? () => invalidateChangedLinks(queryClient, { urls: [url] })
-            : undefined
-        }
         createSource={
           isCollectionPage(url)
             ? ConnectionCreateSource.COLLECTION_PAGE

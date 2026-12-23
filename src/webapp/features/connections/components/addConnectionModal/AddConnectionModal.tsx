@@ -48,6 +48,7 @@ export default function AddConnectionModal(props: Props) {
     >
       <Suspense>
         <AddConnectionForm
+          isOpen={props.isOpen}
           onClose={props.onClose}
           createSource={props.createSource}
           sourceUrl={props.sourceUrl}

@@ -292,6 +292,7 @@ export default function Composer(props: Props) {
           {mode === 'connection' ? (
             <Suspense>
               <AddConnectionForm
+                isOpen={props.isOpen}
                 onClose={handleClose}
                 createSource={ConnectionCreateSource.COMPOSER}
                 analyticsContext={analyticsContext}
