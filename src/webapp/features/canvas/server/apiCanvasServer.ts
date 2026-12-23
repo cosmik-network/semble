@@ -345,8 +345,6 @@ export const apiCanvasServer: CanvasServer = {
         connectionType: type,
         note,
       });
-      // The webapp's call returns nothing when it fails
-      if (!response) throw new Error("Couldn't create the connection");
       release(true);
       return response.connectionId;
     } catch (error) {

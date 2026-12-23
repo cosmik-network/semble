@@ -1,4 +1,6 @@
 import { getUrlMetadata } from '@/features/cards/lib/dal';
+import { getDisplayUrl } from '@/lib/utils/link';
+import type { UrlMetadata } from '@semble/types';
 import { Stack, Anchor, Title, Text, Spoiler } from '@mantine/core';
 
 import UrlTypeBadge from '../urlTypeBadge/UrlTypeBadge';
@@ -8,7 +10,11 @@ interface Props {
 }
 
 export default async function UrlMetadataHeader(props: Props) {
-  const { metadata } = await getUrlMetadata({ url: props.url });
+  const result = await getUrlMetadata({ url: props.url }).catch(() => null);
+  const metadata: UrlMetadata = result?.metadata ?? {
+    url: props.url,
+    title: getDisplayUrl(props.url),
+  };
 
   return (
     <Stack>

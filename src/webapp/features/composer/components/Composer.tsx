@@ -30,6 +30,7 @@ import { IoMdCheckmark, IoMdLink } from 'react-icons/io';
 import { track } from '@vercel/analytics';
 import { useMyCollectionsInfinite } from '@/features/collections/lib/queries/useMyCollections';
 import { COMPOSER_COLLECTIONS_LIMIT } from '@/features/collections/lib/constants';
+import { parseUrlInput } from '@/lib/utils/link';
 import { isMarginUri, getMarginUrl } from '@/lib/utils/margin';
 import MarginLogo from '@/components/MarginLogo';
 import { FaSeedling } from 'react-icons/fa6';
@@ -146,11 +147,18 @@ export default function Composer(props: Props) {
 
   const handleAddCard = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const url = parseUrlInput(cardForm.getValues().url);
+    if (!url) {
+      cardForm.setFieldError('url', 'Please enter a valid URL');
+      return;
+    }
+
     track('add new card');
 
     // Capture values before any state changes
     const cardData = {
-      url: cardForm.getValues().url,
+      url,
       note: cardForm.getValues().note,
       collectionIds: selectedCollections.map((c) => c.id),
     };
@@ -307,7 +315,11 @@ export default function Composer(props: Props) {
                 <TextInput
                   id="url"
                   label="URL"
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="https://www.example.com"
                   variant="filled"
                   required

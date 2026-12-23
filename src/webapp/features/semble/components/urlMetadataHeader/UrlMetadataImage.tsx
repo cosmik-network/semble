@@ -7,14 +7,15 @@ interface Props {
 }
 
 export default async function UrlMetadataImage(props: Props) {
-  const { metadata } = await getUrlMetadata({ url: props.url });
+  const result = await getUrlMetadata({ url: props.url }).catch(() => null);
+  const imageUrl = result?.metadata.imageUrl;
 
-  if (!metadata.imageUrl) return null;
+  if (!imageUrl) return null;
 
   return (
     <LinkCard p={0} radius={'md'} href={props.url} target="_blank" withBorder>
       <Image
-        src={metadata.imageUrl}
+        src={imageUrl}
         alt={`${props.url} social preview image`}
         mah={150}
         w={'auto'}

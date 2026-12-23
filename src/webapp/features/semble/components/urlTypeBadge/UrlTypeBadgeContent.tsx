@@ -9,7 +9,10 @@ interface Props {
 }
 
 export default async function UrlTypeBadgeContent({ url }: Props) {
-  const { metadata } = await getUrlMetadata({ url });
+  const result = await getUrlMetadata({ url }).catch(() => null);
+  if (!result) return null;
+
+  const { metadata } = result;
   const urlTypeIcon = getUrlTypeIcon(metadata.type as UrlType);
   const IconComponent = urlTypeIcon as IconType;
 

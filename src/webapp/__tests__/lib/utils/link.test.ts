@@ -12,6 +12,7 @@ import {
   isCollectionPage,
   isProfilePage,
   parseCollectionPage,
+  parseUrlInput,
 } from '@/lib/utils/link';
 
 // ─────────────────────────────────────────────
@@ -628,4 +629,30 @@ describe('detectUrlPlatform', () => {
     // Assert
     expect(result.type).toBe(SupportedPlatform.DEFAULT);
   });
+});
+
+// ─────────────────────────────────────────────
+// parseUrlInput
+// ─────────────────────────────────────────────
+describe('parseUrlInput', () => {
+  it.each([
+    ['example.com', 'https://example.com'],
+    ['  example.com/post?a=1#b ', 'https://example.com/post?a=1#b'],
+    ['example.com:8080/post', 'https://example.com:8080/post'],
+    ['http://example.com', 'http://example.com'],
+    ['https://example.com/a', 'https://example.com/a'],
+    [
+      'at://alice.bsky.social/app.bsky.feed.post/1',
+      'at://alice.bsky.social/app.bsky.feed.post/1',
+    ],
+  ])('should read %j as %j', (input, expected) => {
+    expect(parseUrlInput(input)).toBe(expected);
+  });
+
+  it.each(['', '   ', 'hello', 'some search words', 'me@example.com'])(
+    'should reject %j',
+    (input) => {
+      expect(parseUrlInput(input)).toBeNull();
+    },
+  );
 });

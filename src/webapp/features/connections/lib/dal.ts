@@ -24,17 +24,14 @@ export const createConnection = cache(
     if (!session) throw new NoSessionError();
     const client = createSembleClient();
 
-    try {
-      const response = await client.createConnection({
-        sourceType: params.source.type,
-        sourceValue: params.source.value,
-        targetType: params.target.type,
-        targetValue: params.target.value,
-        connectionType: params.connectionType,
-        note: params.note,
-      });
-      return response;
-    } catch (error) {}
+    return client.createConnection({
+      sourceType: params.source.type,
+      sourceValue: params.source.value,
+      targetType: params.target.type,
+      targetValue: params.target.value,
+      connectionType: params.connectionType,
+      note: params.note,
+    });
   },
 );
 
