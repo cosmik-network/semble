@@ -18,12 +18,13 @@ interface Props {
 
 export default async function BlueskySemblePost(props: Props) {
   const postUri = getPostUriFromUrl(props.url);
-  const data = await getBlueskyPost(postUri);
+  // null when the post doesn't exist, undefined when it couldn't be loaded
+  const data = await getBlueskyPost(postUri).catch(() => undefined);
 
   const platform = detectUrlPlatform(props.url);
   const platformIcon = <BlueskyPlatformIcon platform={platform.type} />;
 
-  if (!data) {
+  if (data === null) {
     return (
       <Stack gap={'xs'}>
         <Suspense fallback={<UrlTypeBadgeSkeleton />}>
@@ -53,7 +54,7 @@ export default async function BlueskySemblePost(props: Props) {
   }
 
   if (
-    !data.thread ||
+    !data?.thread ||
     !AppBskyFeedDefs.isThreadViewPost(data.thread) ||
     AppBskyFeedDefs.isNotFoundPost(data.thread.post) ||
     AppBskyFeedDefs.isBlockedPost(data.thread.post)

@@ -6,6 +6,6 @@ interface Props {
 }
 
 export default async function SembleHeaderEmbedPreview(props: Props) {
-  const { metadata } = await getUrlMetadata({ url: props.url });
-  return <EmbedPreviewImage src={metadata.imageUrl} />;
+  const result = await getUrlMetadata({ url: props.url }).catch(() => null);
+  return <EmbedPreviewImage src={result?.metadata.imageUrl} />;
 }

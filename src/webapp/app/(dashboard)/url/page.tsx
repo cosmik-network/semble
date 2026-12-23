@@ -29,13 +29,14 @@ export async function generateMetadata({
 
   if (!url) return {};
 
-  const { metadata } = await getUrlMetadata({ url });
+  const result = await getUrlMetadata({ url }).catch(() => null);
+  const metadata = result?.metadata;
   const domain = getDomain(url);
-  const title = metadata.title ? `${metadata.title} (${domain})` : domain;
+  const title = metadata?.title ? `${metadata.title} (${domain})` : domain;
 
   return {
     title,
-    description: metadata.description ?? `Semble page for ${title}`,
+    description: metadata?.description ?? `Semble page for ${title}`,
     openGraph: {
       images: [
         {
