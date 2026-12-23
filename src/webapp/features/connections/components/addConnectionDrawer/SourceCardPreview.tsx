@@ -13,7 +13,13 @@ import {
 } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { createSembleClient } from '@/services/client.apiClient';
-import { getDomain } from '@/lib/utils/link';
+import {
+  getDomain,
+  isCollectionPage,
+  parseCollectionPage,
+} from '@/lib/utils/link';
+import useCollectionPreview from '@/features/collections/lib/queries/useCollectionPreview';
+import CollectionSourcePreview from './CollectionSourcePreview';
 
 // UrlSearchInput's field height, so swapping to the preview doesn't shift
 export const ROW_HEIGHT = 'calc(2.625rem * var(--mantine-scale) + 5px)';
@@ -38,16 +44,37 @@ interface Props {
 }
 
 export default function SourceCardPreview(props: Props) {
+  const page = isCollectionPage(props.sourceUrl)
+    ? parseCollectionPage(props.sourceUrl)
+    : null;
+  const { data: collection, isLoading: isLoadingCollection } =
+    useCollectionPreview({
+      handle: page?.handle ?? '',
+      rkey: page?.rkey ?? '',
+      enabled: !!page,
+    });
+
   const { data, isLoading: isLoadingMetadata } = useQuery({
     queryKey: ['url metadata', props.sourceUrl],
     queryFn: async () => {
       const client = createSembleClient();
       return client.getUrlMetadata({ url: props.sourceUrl });
     },
-    enabled: !!props.sourceUrl,
+    // A collection that can't be loaded shows as a plain link
+    enabled: !!props.sourceUrl && !isLoadingCollection && !collection,
   });
 
-  if (isLoadingMetadata) {
+  if (collection) {
+    return (
+      <CollectionSourcePreview
+        url={props.sourceUrl}
+        collection={collection}
+        onRemove={props.onRemove}
+      />
+    );
+  }
+
+  if (isLoadingCollection || isLoadingMetadata) {
     return <SourceCardPreviewSkeleton />;
   }
 

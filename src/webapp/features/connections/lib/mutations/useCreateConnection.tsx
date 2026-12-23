@@ -17,8 +17,14 @@ export default function useCreateConnection() {
       connectionType?: ConnectionType;
       note?: string;
       analytics?: ConnectionCreatedEventProperties;
+      /** The passages behind any CARD ends, which the endpoints don't name */
+      annotationCids?: string[];
     }) => {
-      const { analytics: _analytics, ...request } = params;
+      const {
+        analytics: _analytics,
+        annotationCids: _annotationCids,
+        ...request
+      } = params;
       return createConnection(request);
     },
 
@@ -35,6 +41,7 @@ export default function useCreateConnection() {
       invalidateAfterConnectionCreated(queryClient, {
         source: variables.source,
         target: variables.target,
+        annotationCids: variables.annotationCids,
       });
     },
   });

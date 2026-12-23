@@ -7,6 +7,7 @@ import {
   invalidateChangedLinks,
   isCanvasLinkQuery,
 } from '@/features/canvas/lib/linkChanges';
+import { getAnnotationPageUrl } from '@/lib/utils/link';
 import { cardKeys } from '@/features/cards/lib/cardKeys';
 import { collectionKeys } from '@/features/collections/lib/collectionKeys';
 import { feedKeys } from '@/features/feeds/lib/feedKeys';
@@ -44,7 +45,11 @@ function invalidateCanvasConnection(
 // are skipped for them — the blanket invalidations above still fire.
 export function invalidateAfterConnectionCreated(
   queryClient: QueryClient,
-  variables: { source: ConnectionEndpoint; target: ConnectionEndpoint },
+  variables: {
+    source: ConnectionEndpoint;
+    target: ConnectionEndpoint;
+    annotationCids?: string[];
+  },
 ) {
   const sourceUrl = endpointUrl(variables.source);
   const targetUrl = endpointUrl(variables.target);
@@ -63,8 +68,12 @@ export function invalidateAfterConnectionCreated(
     predicate: (query) => !isCanvasLinkQuery(query),
   });
   // Canvas boards draw it as an arrow, here and in other tabs
-  if (urls.length > 0) {
-    invalidateChangedLinks(queryClient, { urls });
+  const canvasUrls = [
+    ...urls,
+    ...(variables.annotationCids ?? []).map((cid) => getAnnotationPageUrl(cid)),
+  ];
+  if (canvasUrls.length > 0) {
+    invalidateChangedLinks(queryClient, { urls: canvasUrls });
   }
   // Invalidate all collection queries so connection count updates in collection views
   queryClient.invalidateQueries({ queryKey: collectionKeys.all() });
