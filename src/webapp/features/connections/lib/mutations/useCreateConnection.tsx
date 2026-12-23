@@ -28,14 +28,8 @@ export default function useCreateConnection() {
       return createConnection(request);
     },
 
-    onSuccess: (data, variables) => {
-      // The DAL swallows its errors and resolves undefined, so only a returned
-      // id means the connection was really created
-      if (
-        data?.connectionId &&
-        variables.analytics &&
-        shouldCaptureAnalytics()
-      ) {
+    onSuccess: (_data, variables) => {
+      if (variables.analytics && shouldCaptureAnalytics()) {
         posthog.capture('connection_created', variables.analytics);
       }
       invalidateAfterConnectionCreated(queryClient, {

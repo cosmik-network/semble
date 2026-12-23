@@ -519,17 +519,20 @@ export default function AddConnectionForm(props: Props) {
       },
       {
         onSuccess: (data) => {
-          // Gated on the id, not on reaching onSuccess: the connections DAL
-          // swallows its errors and resolves undefined, so a failed create
-          // lands here too and would otherwise be recorded as a real one.
           if (
-            data?.connectionId &&
             props.analyticsContext?.saveSource === CardSaveSource.ONBOARDING
           ) {
             onboarding.recordConnectionCreated(data.connectionId);
           }
-          if (data?.connectionId) props.onCreated?.();
+          props.onCreated?.();
 
+          form.reset();
+          setPickedSourceAnnotation(null);
+          setPickedTargetAnnotation(null);
+          linkPicks.current = initialLinkPicks();
+          swapClicks.current = 0;
+          setSwapped(false);
+          searchedLinks.current = false;
           props.onClose();
           notifications.show({
             color: 'green',
@@ -550,15 +553,6 @@ export default function AddConnectionForm(props: Props) {
             position: 'top-center',
             icon: <BsExclamation />,
           });
-        },
-        onSettled: () => {
-          form.reset();
-          setPickedSourceAnnotation(null);
-          setPickedTargetAnnotation(null);
-          linkPicks.current = initialLinkPicks();
-          swapClicks.current = 0;
-          setSwapped(false);
-          searchedLinks.current = false;
         },
       },
     );
