@@ -111,6 +111,22 @@ export class InMemoryCardRepository implements ICardRepository {
     }
   }
 
+  async saveUrlCardIfAbsent(card: Card): Promise<Result<Card>> {
+    const existing = Array.from(this.cards.values()).find(
+      (stored) =>
+        stored.isUrlCard &&
+        stored.curatorId.equals(card.curatorId) &&
+        stored.url?.value === card.url?.value &&
+        card.publishedRecordId &&
+        stored.publishedRecordId?.uri === card.publishedRecordId.uri &&
+        stored.isInLibrary(card.curatorId),
+    );
+    if (existing) return ok(this.clone(existing));
+
+    const result = await this.save(card);
+    return result.isErr() ? err(result.error) : ok(card);
+  }
+
   async save(card: Card): Promise<Result<void>> {
     if (this.shouldFailSave || this.shouldFail) {
       return err(new Error('Simulated save failure'));
