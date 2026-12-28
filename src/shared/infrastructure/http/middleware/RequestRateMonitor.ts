@@ -134,7 +134,9 @@ export function createRequestRateMonitor(): RequestHandler {
   }
 
   return (req, res, next) => {
-    res.on('finish', () => {
+    // 'close' fires for every response, including client-aborted requests
+    // ('finish' alone misses those — and bots abort aggressively)
+    res.on('close', () => {
       const path = req.path;
       const surface = path.startsWith('/xrpc')
         ? 'xrpc'

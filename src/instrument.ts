@@ -26,10 +26,12 @@ if (sentryConfig.dsn) {
     // span quota and left us blind for weeks — 2026-12 incident review).
     // Abuse/volume monitoring for the public surfaces does NOT rely on
     // traces: RequestRateMonitor counts 100% of requests via logs.
-    tracesSampler: ({ transactionContext, parentSampled }) => {
-      // Don't break distributed tracing on already-sampled requests
-      if (parentSampled) return 1;
-
+    // Note: no parentSampled override — we have no upstream instrumented
+    // service (the webapp has no browser Sentry SDK), so the only incoming
+    // `sentry-trace` headers are from external clients, who could otherwise
+    // force 100% sampling by crafting the header. Re-add the override only
+    // if a trusted instrumented upstream appears.
+    tracesSampler: ({ transactionContext }) => {
       const name = transactionContext.name ?? '';
 
       // Public, unauthenticated, bot-heavy — near-zero, but nonzero so
