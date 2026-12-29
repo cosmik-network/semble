@@ -1,5 +1,6 @@
 app = 'semble-development'
-primary_region = 'yyz'
+# Co-located with the managed Postgres cluster (iad); see fly.production.toml.
+primary_region = 'iad'
 
 [build]
 

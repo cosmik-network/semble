@@ -1,5 +1,8 @@
 app = 'semble-production'
-primary_region = 'yyz'
+# iad = same region as the managed Postgres cluster. Cross-region RTT
+# (yyz <-> iad, ~15ms/query) was the throughput ceiling behind the
+# 2026-12-29 saturation: every query paid it, capping per-connection qps.
+primary_region = 'iad'
 
 [build]
 
