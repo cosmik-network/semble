@@ -1,3 +1,10 @@
+// Install the global fetch backstop before anything else so every outbound
+// HTTP call in the process is bounded, including callers with no timeout
+// injection point (NodeOAuthClient, Upstash vector, future bare fetches).
+// Must be imported before instrument.ts so the patch precedes all module
+// bodies.
+import './shared/infrastructure/http/globalFetchBackstop';
+
 // IMPORTANT: Import instrument.ts first to initialize Sentry as early as possible
 import './instrument';
 
