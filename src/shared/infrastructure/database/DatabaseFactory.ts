@@ -20,13 +20,17 @@ export class DatabaseFactory {
         ssl: configService.get().environment === 'local' ? false : 'require',
         // Headroom for the web process under burst load (2026-12-28: default
         // max 10 had hot endpoints queueing ~800ms/query behind each other
-        // while Postgres sat at 41/100 connections). Workers keep the small
-        // pool — combined worst case (2 web x 20 + 6 workers x 10) stays
-        // within the 100 direct-connection budget. The durable fix is
-        // pointing DATABASE_URL at the Fly pooler (600 slots) and raising
-        // this freely.
+        // while Postgres sat near-idle). Budget note: DATABASE_URL goes
+        // through Fly's pooler in SESSION mode, which pins one backend per
+        // client connection from the ~100 max_connections budget — so the
+        // caps stay deliberately bounded (2 web x 20 + 6 workers x 10).
+        // Real multiplexing headroom would come from switching the pooler
+        // to transaction mode — that requires prepare: false here, since
+        // postgres-js named prepared statements break under transaction
+        // pooling. Do not set prepare: false while on session mode.
         max: process.env.FLY_PROCESS_GROUP === 'web' ? 20 : 10,
-        // Reap idle connections so the larger pool doesn't hold them open.
+        // Reap idle connections so pools don't pin pooler backends while
+        // idle (session mode holds a backend for the life of a connection).
         idle_timeout: 60,
       });
       this.instance = drizzle(queryClient);
