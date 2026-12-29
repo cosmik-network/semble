@@ -17,6 +17,7 @@ import {
 import { OpenReviewUrlMetadataService } from '../../../../modules/cards/infrastructure/OpenReviewUrlMetadataService';
 import { RedisOpenReviewTokenStore } from '../../../../modules/cards/infrastructure/OpenReviewTokenStore';
 import { CachedMetadataService } from '../../../../modules/cards/infrastructure/CachedMetadataService';
+import { LivtetMetadataService } from '../../../../modules/cards/infrastructure/LivtetMetadataService';
 import { BlueskyProfileService } from '../../../../modules/atproto/infrastructure/services/BlueskyProfileService';
 import { CachedBlueskyProfileService } from '../../../../modules/atproto/infrastructure/services/CachedBlueskyProfileService';
 import { ATProtoCollectionPublisher } from '../../../../modules/atproto/infrastructure/publishers/ATProtoCollectionPublisher';
@@ -387,6 +388,28 @@ export class ServiceFactory {
 
     // URL-specific services whose metadata overrides the general services
     const urlOverrides: UrlOverrideMetadataSource[] = [];
+
+    // Livtet pages: fetched directly from HTML under a sub-second budget,
+    // exclusive — iframely/citoid are never called for livtet.com URLs
+    // (2026-12-29: they dominated iframely calls and errors, quota 249%).
+    // The cache layer also negative-caches failures, so pages with no
+    // server-rendered meta fail once per hour instead of per request.
+    let livtetService: IMetadataService = new LivtetMetadataService();
+    if (!useMockPersistence) {
+      livtetService = new CachedMetadataService(
+        new LivtetMetadataService(),
+        RedisFactory.createConnection(configService.getRedisConfig()),
+        'livtet',
+        3600, // success TTL
+      );
+    }
+    urlOverrides.push({
+      name: 'Livtet',
+      canHandle: (url) => LivtetMetadataService.canHandle(url.value),
+      service: livtetService,
+      exclusive: true,
+    });
+
     if (hasOpenReviewCredentials) {
       urlOverrides.push({
         name: 'OpenReview',

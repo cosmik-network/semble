@@ -16,11 +16,19 @@ export enum DefaultServicePreference {
  * A service that owns metadata for a specific class of URLs. When it handles
  * a URL and succeeds, its values override whatever the general services
  * returned; the general services only fill fields it leaves empty.
+ *
+ * `exclusive: true` changes that contract: the override owns these URLs
+ * outright — the general services (iframely/citoid) are never called, and
+ * the override's failure is terminal. Use for hosts whose pages the general
+ * upstreams cannot usefully fetch (2026-12-29: livtet.com — fetching them
+ * through iframely produced the majority of a billing period's calls and
+ * errors, at real metered cost).
  */
 export interface UrlOverrideMetadataSource {
   name: string;
   canHandle(url: URL): boolean;
   service: IMetadataService;
+  exclusive?: boolean;
 }
 
 export interface CompositeMetadataServiceConfig {
@@ -60,6 +68,37 @@ export class CompositeMetadataService implements IMetadataService {
     mode: MetadataFetchMode = 'slow',
   ): Promise<Result<UrlMetadata>> {
     const override = this.config.urlOverrides?.find((o) => o.canHandle(url));
+
+    // Exclusive overrides own the URL outright: no general-service calls,
+    // no fallback — their failure is the answer (callers negative-cache it).
+    if (override?.exclusive) {
+      const overrideResult = await this.settle(
+        override.service.fetchMetadata(url, refetchStaleMetadata),
+      );
+      if (overrideResult.status === 'fulfilled' && overrideResult.value.isOk()) {
+        return ok(
+          this.applyUrlClassification(overrideResult.value.value, url),
+        );
+      }
+      const error =
+        overrideResult.status === 'fulfilled'
+          ? overrideResult.value.isErr()
+            ? overrideResult.value.error
+            : undefined
+          : overrideResult.reason;
+      console.warn(
+        `${override.name} metadata fetch failed for ${url.value} (exclusive):`,
+        error,
+      );
+      return err(
+        new Error(
+          `${override.name} metadata unavailable: ${
+            error instanceof Error ? error.message : 'Unknown error'
+          }`,
+        ),
+      );
+    }
+
     if (!override) {
       return this.fetchFromGeneralServices(url, refetchStaleMetadata, mode);
     }
