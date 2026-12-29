@@ -21,11 +21,8 @@ export default function ServiceNoticeModal(props: Props) {
     >
       <Stack gap="md">
         <Text>
-          Semble was slow for part of today — a burst of automated traffic
-          pushed past what our API could comfortably handle, and Bluesky's own
-          API has been unreliable. The main causes are fixed, but content we
-          fetch live from Bluesky (posts, profiles, author names and avatars)
-          may still be slow to appear. Your data is safe on the AT Protocol,
+          Semble is currently slow or unavailable. We've identified the cause
+          and are working on a solution. Your data is safe on the AT Protocol,
           and you can always see it in other apps:
         </Text>
 
@@ -45,10 +42,6 @@ export default function ServiceNoticeModal(props: Props) {
             description="Enter your handle to check out your Semble data"
           />
         </Stack>
-
-        <Text fz="sm" c="dimmed">
-          Or figure out who “Mossy The Rocky” is, and let us know on Bluesky.
-        </Text>
       </Stack>
     </Modal>
   );
