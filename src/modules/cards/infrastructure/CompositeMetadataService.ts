@@ -75,10 +75,11 @@ export class CompositeMetadataService implements IMetadataService {
       const overrideResult = await this.settle(
         override.service.fetchMetadata(url, refetchStaleMetadata),
       );
-      if (overrideResult.status === 'fulfilled' && overrideResult.value.isOk()) {
-        return ok(
-          this.applyUrlClassification(overrideResult.value.value, url),
-        );
+      if (
+        overrideResult.status === 'fulfilled' &&
+        overrideResult.value.isOk()
+      ) {
+        return ok(this.applyUrlClassification(overrideResult.value.value, url));
       }
       const error =
         overrideResult.status === 'fulfilled'

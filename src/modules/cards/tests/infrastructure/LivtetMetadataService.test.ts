@@ -111,7 +111,9 @@ describe('LivtetMetadataService', () => {
       jest
         .spyOn(global, 'fetch')
         .mockResolvedValue(
-          mockFetchResponse({ body: '<html><body><div id="root"></div></body></html>' }),
+          mockFetchResponse({
+            body: '<html><body><div id="root"></div></body></html>',
+          }),
         );
 
       const result = await new LivtetMetadataService().fetchMetadata(
@@ -126,7 +128,9 @@ describe('LivtetMetadataService', () => {
     it('fails on fetch errors (timeout, network)', async () => {
       jest
         .spyOn(global, 'fetch')
-        .mockRejectedValue(new Error('The operation was aborted due to timeout'));
+        .mockRejectedValue(
+          new Error('The operation was aborted due to timeout'),
+        );
 
       const result = await new LivtetMetadataService().fetchMetadata(
         livtetUrl(),

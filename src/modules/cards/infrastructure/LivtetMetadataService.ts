@@ -50,9 +50,7 @@ export class LivtetMetadataService implements IMetadataService {
 
       if (!response.ok) {
         return err(
-          new Error(
-            `Livtet page fetch failed with status ${response.status}`,
-          ),
+          new Error(`Livtet page fetch failed with status ${response.status}`),
         );
       }
 
@@ -116,10 +114,7 @@ export class LivtetMetadataService implements IMetadataService {
   }
 
   /** Inner text of the first <tag>…</tag> pair, entities decoded. */
-  private static extractTag(
-    html: string,
-    tag: string,
-  ): string | undefined {
+  private static extractTag(html: string, tag: string): string | undefined {
     const match = html.match(
       new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i'),
     );
