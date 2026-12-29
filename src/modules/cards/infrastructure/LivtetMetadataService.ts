@@ -54,9 +54,7 @@ export class LivtetMetadataService implements IMetadataService {
       // Decline without any outbound work. Callers negative-cache this, so
       // it costs nothing per request and one Redis hit per hour per URL.
       return err(
-        new Error(
-          'Livtet metadata disabled (LIVTET_METADATA_FETCH_MODE=skip)',
-        ),
+        new Error('Livtet metadata disabled (LIVTET_METADATA_FETCH_MODE=skip)'),
       );
     }
 

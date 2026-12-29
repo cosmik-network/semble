@@ -125,13 +125,11 @@ describe('LivtetMetadataService', () => {
     });
 
     it('fails when the page has no extractable title or description', async () => {
-      jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValue(
-          mockFetchResponse({
-            body: '<html><body><div id="root"></div></body></html>',
-          }),
-        );
+      jest.spyOn(global, 'fetch').mockResolvedValue(
+        mockFetchResponse({
+          body: '<html><body><div id="root"></div></body></html>',
+        }),
+      );
 
       const result = await new LivtetMetadataService('direct').fetchMetadata(
         livtetUrl(),
