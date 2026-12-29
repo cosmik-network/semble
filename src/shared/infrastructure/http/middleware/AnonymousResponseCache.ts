@@ -84,9 +84,9 @@ export function createAnonymousResponseCache(
         try {
           const serialized = JSON.stringify(body);
           if (serialized && serialized.length <= MAX_CACHEABLE_BODY_BYTES) {
-            void redis
-              .setex(key, ttlSeconds, serialized)
-              .catch(() => {/* cache write failures are non-fatal */});
+            void redis.setex(key, ttlSeconds, serialized).catch(() => {
+              /* cache write failures are non-fatal */
+            });
           }
         } catch {
           // Unserializable body — skip caching, still serve it.

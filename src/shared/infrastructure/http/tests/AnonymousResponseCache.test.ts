@@ -51,7 +51,9 @@ describe('AnonymousResponseCache', () => {
     const { app, freshCallCount } = buildApp(redis);
 
     const first = await request(app)
-      .get('/xrpc/network.cosmik.card.getUrlMetadata?url=https://a.example&limit=16')
+      .get(
+        '/xrpc/network.cosmik.card.getUrlMetadata?url=https://a.example&limit=16',
+      )
       .set(ANON_HEADERS)
       .expect(200);
     expect(first.body.fresh).toBe(true);
@@ -59,7 +61,9 @@ describe('AnonymousResponseCache', () => {
     expect(freshCallCount()).toBe(1);
 
     const second = await request(app)
-      .get('/xrpc/network.cosmik.card.getUrlMetadata?url=https://a.example&limit=16')
+      .get(
+        '/xrpc/network.cosmik.card.getUrlMetadata?url=https://a.example&limit=16',
+      )
       .set(ANON_HEADERS)
       .expect(200);
     expect(second.body).toEqual(first.body);
@@ -75,11 +79,15 @@ describe('AnonymousResponseCache', () => {
     const { app, freshCallCount } = buildApp(redis);
 
     await request(app)
-      .get('/xrpc/network.cosmik.card.getUrlMetadata?url=https://a.example&limit=16')
+      .get(
+        '/xrpc/network.cosmik.card.getUrlMetadata?url=https://a.example&limit=16',
+      )
       .set(ANON_HEADERS)
       .expect(200);
     await request(app)
-      .get('/xrpc/network.cosmik.card.getUrlMetadata?limit=16&url=https://a.example')
+      .get(
+        '/xrpc/network.cosmik.card.getUrlMetadata?limit=16&url=https://a.example',
+      )
       .set(ANON_HEADERS)
       .expect(200)
       .expect('x-response-cache', 'hit');
