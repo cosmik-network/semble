@@ -25,6 +25,15 @@ import { annotationPassageKey } from 'src/modules/cards/domain/value-objects/sel
 // over-fetch in one query and filter down to the user's URLs in memory
 const USER_FILTER_CANDIDATE_POOL = 200;
 
+// Budget for the query-URL metadata fetch that feeds similarity searches.
+// The metadata only shapes the vector query text (the URL itself is a valid
+// fallback), so a Redis cache hit is welcome but a miss must not stall the
+// request: 2026-12-29, a client polling getSimilarUrls with novel URLs had
+// every request blocking ~10s on iframely/citoid, wedging the web process
+// (Fly PC05/PR04). Abandoned fetches keep running and write back to the
+// cache, warming it for the next identical query.
+const QUERY_METADATA_BUDGET_MS = 1_000;
+
 /**
  * A hydrated search hit. URL hits carry a UrlView (library counts and
  * connection context enriched); annotation hits carry the most recently
@@ -149,6 +158,32 @@ export class SearchService {
     }
   }
 
+  /**
+   * Query-URL metadata with a hard budget: resolves to null instead of
+   * blocking when the fetch (cache miss -> iframely/citoid) can't answer
+   * within QUERY_METADATA_BUDGET_MS. The abandoned fetch keeps running in
+   * the background and writes back to the metadata cache.
+   */
+  private async fetchQueryMetadata(url: URL): Promise<UrlMetadata | null> {
+    const metadataPromise = this.metadataService.fetchMetadata(
+      url,
+      false,
+      'fast',
+    );
+    // Swallow the abandoned fetch's rejection so it can't surface as an
+    // unhandled rejection after the race is lost.
+    metadataPromise.catch(() => {});
+    const winner = await Promise.race([
+      metadataPromise.then((result) => (result.isOk() ? result.value : null)),
+      new Promise<null>((resolve) => {
+        const timer = setTimeout(() => resolve(null), QUERY_METADATA_BUDGET_MS);
+        // Don't keep the process alive just for this budget window
+        timer.unref?.();
+      }),
+    ]);
+    return winner;
+  }
+
   async findSimilarCards(
     url: URL,
     options: {
@@ -160,25 +195,12 @@ export class SearchService {
     },
   ): Promise<Result<CardViewSearchResult[]>> {
     try {
-      // 1. Get metadata for the URL to extract title + description. Fast
-      // mode: this only feeds the vector query text, so don't block the
-      // request on the slow citation service.
-      const metadataResult = await this.metadataService.fetchMetadata(
-        url,
-        false,
-        'fast',
-      );
-      if (metadataResult.isErr()) {
-        return err(
-          new Error(
-            `Failed to fetch metadata for similarity search: ${metadataResult.error.message}`,
-          ),
-        );
-      }
-
-      // 2. Create chunk from metadata to get searchable content
-      const chunk = Chunk.create(metadataResult.value);
-      const searchQuery = chunk.value || url.value; // Fallback to URL if no content
+      // 1. Metadata shapes the vector query text; on a miss within the
+      // budget the URL itself is a valid query, so never block on it.
+      const metadata = await this.fetchQueryMetadata(url);
+      const searchQuery = metadata
+        ? Chunk.create(metadata).value || url.value // Fallback to URL if no content
+        : url.value;
 
       // 3. Find similar cards using the content as query
       const searchParams: SemanticSearchCardsParams = {
@@ -226,21 +248,12 @@ export class SearchService {
   ): Promise<Result<{ all: UrlView[]; savedByUser: UrlView[] }>> {
     try {
       // 1. Metadata -> chunk -> search query (fetched once for both views).
-      // Fast mode: only feeds the vector query text.
-      const metadataResult = await this.metadataService.fetchMetadata(
-        url,
-        false,
-        'fast',
-      );
-      if (metadataResult.isErr()) {
-        return err(
-          new Error(
-            `Failed to fetch metadata for similarity search: ${metadataResult.error.message}`,
-          ),
-        );
-      }
-      const chunk = Chunk.create(metadataResult.value);
-      const searchQuery = chunk.value || url.value;
+      // Budgeted: only feeds the vector query text, so a cache miss falls
+      // back to querying on the URL itself rather than blocking.
+      const metadata = await this.fetchQueryMetadata(url);
+      const searchQuery = metadata
+        ? Chunk.create(metadata).value || url.value
+        : url.value;
 
       // 2. One wide query against the index. Repeat queries return the same
       // top candidates, so a single pool serves both partitions.
