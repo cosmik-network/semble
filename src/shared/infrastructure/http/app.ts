@@ -28,6 +28,7 @@ import {
 import { createApiUsageLogger } from './middleware/ApiUsageLogger';
 import { createRequestRateMonitor } from './middleware/RequestRateMonitor';
 import { createRateLimiter } from './middleware/RateLimiter';
+import { createAnonymousResponseCache } from './middleware/AnonymousResponseCache';
 import { RedisFactory } from '../redis/RedisFactory';
 import { RepositoryFactory } from './factories/RepositoryFactory';
 import { ServiceFactory } from './factories/ServiceFactory';
@@ -105,6 +106,23 @@ export const createExpressApp = async (
     );
     console.log(
       `[rate-limit] enabled: anon ${rateLimitConfig.anonPerMin}/min, cred ${rateLimitConfig.credPerMin}/min per IP on /xrpc and /mcp`,
+    );
+  }
+
+  // Redis cache-aside for anonymous GETs on the hot public endpoints (see
+  // the allowlist in the middleware). Env-gated and OFF by default: enable
+  // with RESPONSE_CACHE_ENABLED=true. Same fail-open Redis contract as the
+  // rate limiter.
+  const responseCacheConfig = configService.getResponseCacheConfig();
+  if (responseCacheConfig.enabled) {
+    app.use(
+      createAnonymousResponseCache({
+        redis: RedisFactory.createFromEnv({ maxRetriesPerRequest: 0 }),
+        ttlSeconds: responseCacheConfig.ttlSeconds,
+      }),
+    );
+    console.log(
+      `[response-cache] enabled: anonymous GETs on ${responseCacheConfig.ttlSeconds}s TTL`,
     );
   }
   // Canvas document snapshots run to several MB, so the default 100kb won't do

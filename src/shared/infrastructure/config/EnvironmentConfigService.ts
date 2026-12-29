@@ -119,6 +119,13 @@ export interface EnvironmentConfig {
     anonPerMin: number;
     credPerMin: number;
   };
+  responseCache: {
+    // Off by default: flip on via RESPONSE_CACHE_ENABLED=true. Serves
+    // anonymous GETs on the hot public endpoints from Redis so repeat
+    // renders/polls of the same URL don't re-run the query fan-out.
+    enabled: boolean;
+    ttlSeconds: number;
+  };
   stats: {
     apiKey: string | undefined;
   };
@@ -296,6 +303,13 @@ export class EnvironmentConfigService {
         anonPerMin: parseInt(process.env.RATE_LIMIT_ANON_PER_MIN || '60', 10),
         credPerMin: parseInt(process.env.RATE_LIMIT_CRED_PER_MIN || '600', 10),
       },
+      responseCache: {
+        enabled: process.env.RESPONSE_CACHE_ENABLED === 'true',
+        ttlSeconds: parseInt(
+          process.env.RESPONSE_CACHE_TTL_SECONDS || '300',
+          10,
+        ),
+      },
       stats: {
         apiKey: process.env.STATS_API_KEY,
       },
@@ -433,6 +447,10 @@ export class EnvironmentConfigService {
 
   public getRateLimitConfig() {
     return this.config.rateLimit;
+  }
+
+  public getResponseCacheConfig() {
+    return this.config.responseCache;
   }
 
   public getObjectStoreConfig() {
