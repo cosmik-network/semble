@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/node';
 import { ITokenService } from '../../../../modules/user/application/services/ITokenService';
 import { IApiKeyService } from '../../../../modules/user/application/services/IApiKeyService';
 import { IApiKeyRepository } from '../../../../modules/user/domain/repositories/IApiKeyRepository';
+import type { ApiKeyRecord } from '../../../../modules/user/domain/repositories/IApiKeyRepository';
 import { CookieService } from '../services/CookieService';
 
 export type AuthMethod = 'cookie' | 'apiKey' | 'bearer-jwt';
@@ -22,6 +23,23 @@ export class AuthMiddleware {
     private apiKeyService: IApiKeyService,
     private apiKeyRepository: IApiKeyRepository,
   ) {}
+
+  /**
+   * One "last used" UPDATE per key per minute is plenty for bookkeeping;
+   * skipping fresh writes removes a contending UPDATE from every
+   * API-key-authenticated request on the shared connection pool
+   * (2026-12-28: these UPDATEs were queueing p95 ~5.8s during load).
+   */
+  private touchLastUsedThrottled(record: ApiKeyRecord): void {
+    if (
+      record.lastUsedAt &&
+      Date.now() - record.lastUsedAt.getTime() < 60_000
+    ) {
+      return;
+    }
+    // Fire-and-forget; failure to touch lastUsedAt should not block the request.
+    void this.apiKeyRepository.touchLastUsed(record.id, new Date());
+  }
 
   /**
    * Extract bearer token from Authorization header.
@@ -64,7 +82,7 @@ export class AuthMiddleware {
       if (verifyResult.isErr() || !verifyResult.value) return null;
       const record = verifyResult.value;
       // Fire-and-forget; failure to touch lastUsedAt should not block the request.
-      void this.apiKeyRepository.touchLastUsed(record.id, new Date());
+      this.touchLastUsedThrottled(record);
       req.authMethod = 'apiKey';
       return record.userDid;
     }
@@ -77,7 +95,7 @@ export class AuthMiddleware {
       if (verifyResult.isErr() || !verifyResult.value) return null;
       const record = verifyResult.value;
       // Fire-and-forget; failure to touch lastUsedAt should not block the request.
-      void this.apiKeyRepository.touchLastUsed(record.id, new Date());
+      this.touchLastUsedThrottled(record);
       req.authMethod = 'apiKey';
       return record.userDid;
     }
@@ -174,20 +192,14 @@ export class AuthMiddleware {
           if (verifyResult.isOk() && verifyResult.value) {
             did = verifyResult.value.userDid;
             req.authMethod = 'apiKey';
-            void this.apiKeyRepository.touchLastUsed(
-              verifyResult.value.id,
-              new Date(),
-            );
+            this.touchLastUsedThrottled(verifyResult.value);
           }
         } else if (bearer!.startsWith(API_KEY_PREFIX)) {
           const verifyResult = await this.apiKeyService.verify(bearer!);
           if (verifyResult.isOk() && verifyResult.value) {
             did = verifyResult.value.userDid;
             req.authMethod = 'apiKey';
-            void this.apiKeyRepository.touchLastUsed(
-              verifyResult.value.id,
-              new Date(),
-            );
+            this.touchLastUsedThrottled(verifyResult.value);
           }
         } else {
           const didResult = await this.tokenService.validateToken(bearer!);

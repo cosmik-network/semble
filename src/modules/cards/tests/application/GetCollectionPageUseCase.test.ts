@@ -769,7 +769,7 @@ describe('GetCollectionPageUseCase', () => {
       }
     });
 
-    it('should fail when author profile not found', async () => {
+    it('should degrade to a fallback author when profile not found', async () => {
       // Create collection with author that has no profile
       const unknownCuratorId = CuratorId.create(
         'did:plc:unknowncurator',
@@ -794,11 +794,12 @@ describe('GetCollectionPageUseCase', () => {
 
       const result = await useCase.execute(query);
 
-      expect(result.isErr()).toBe(true);
-      if (result.isErr()) {
-        expect(result.error.message).toContain(
-          'Failed to fetch author profile',
-        );
+      // A missing author profile must not 500 the whole page (2026-12-28
+      // outage: bsky getProfiles failures looped this endpoint).
+      expect(result.isOk()).toBe(true);
+      if (result.isOk()) {
+        expect(result.value.author.name).toBe('Unknown User');
+        expect(result.value.author.id).toBe('did:plc:unknowncurator');
       }
     });
 

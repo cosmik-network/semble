@@ -11,7 +11,11 @@ import {
 import { UrlType } from '../../../domain/value-objects/UrlType';
 import { CardTypeEnum } from '../../../domain/value-objects/CardType';
 import { ICollectionRepository } from '../../../domain/ICollectionRepository';
-import { IProfileService } from '../../../domain/services/IProfileService';
+import {
+  IProfileService,
+  UserProfile,
+} from '../../../domain/services/IProfileService';
+import { ProfileMapper } from '../../mappers/ProfileMapper';
 import { IFollowsRepository } from 'src/modules/user/domain/repositories/IFollowsRepository';
 import { FollowTargetType } from 'src/modules/user/domain/value-objects/FollowTargetType';
 import { ProfileEnricher } from '../../services/ProfileEnricher';
@@ -163,15 +167,22 @@ export class GetCollectionPageUseCase implements UseCase<
           ),
         ]);
 
+      // A collection whose author profile can't be fetched (deleted account,
+      // upstream bsky degradation) must still render: degrade to a
+      // placeholder instead of 500ing the whole page. Card authors below
+      // already degrade the same way (skipFailures + fallback).
       if (profileResult.isErr()) {
-        return err(
-          new Error(
-            `Failed to fetch author profile: ${profileResult.error instanceof Error ? profileResult.error.message : 'Unknown error'}`,
-          ),
+        console.warn(
+          `[GetCollectionPage] Degrading to fallback author profile for ${collection.authorId.value}: ${profileResult.error instanceof Error ? profileResult.error.message : 'Unknown error'}`,
         );
       }
-
-      const authorProfile = profileResult.value;
+      const authorProfile: UserProfile = profileResult.isErr()
+        ? {
+            ...ProfileMapper.createFallbackProfile(collection.authorId.value),
+            avatarUrl: undefined,
+            bannerUrl: undefined,
+          }
+        : profileResult.value;
 
       // Extract unique author IDs from all cards
       const uniqueAuthorIds = Array.from(

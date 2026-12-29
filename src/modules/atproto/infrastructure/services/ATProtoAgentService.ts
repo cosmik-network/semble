@@ -13,28 +13,13 @@ import {
 } from 'src/shared/core/AuthenticationError';
 import { EnvironmentConfigService } from 'src/shared/infrastructure/config/EnvironmentConfigService';
 import { reportPdsAuthFailure } from './pdsAuthFailure';
+import { fetchWithTimeout } from './timeoutFetch';
 
 // How long to short-circuit restore() attempts for a DID whose OAuth session
 // is known to be gone. Kept short so a re-login on another machine (which we
 // can't observe via events) is picked up quickly; on this machine the
 // 'updated' event clears the entry immediately.
 const DEAD_SESSION_TTL_MS = 60_000;
-
-// Upper bound for unauthenticated appview/PDS calls. These are read-only
-// lookups (handle resolution, public profiles); a degraded upstream must
-// fail fast instead of holding inbound requests open for minutes.
-const UNAUTHENTICATED_FETCH_TIMEOUT_MS = 5_000;
-
-function fetchWithTimeout(
-  input: RequestInfo | URL,
-  init?: RequestInit,
-): Promise<Response> {
-  const timeoutSignal = AbortSignal.timeout(UNAUTHENTICATED_FETCH_TIMEOUT_MS);
-  const signal = init?.signal
-    ? AbortSignal.any([init.signal, timeoutSignal])
-    : timeoutSignal;
-  return fetch(input, { ...init, signal });
-}
 
 export class ATProtoAgentService implements IAgentService {
   /** DID -> negative-cache expiry timestamp (ms). */

@@ -18,6 +18,16 @@ export class DatabaseFactory {
 
       const queryClient = postgres(connectionString, {
         ssl: configService.get().environment === 'local' ? false : 'require',
+        // Headroom for the web process under burst load (2026-12-28: default
+        // max 10 had hot endpoints queueing ~800ms/query behind each other
+        // while Postgres sat at 41/100 connections). Workers keep the small
+        // pool — combined worst case (2 web x 20 + 6 workers x 10) stays
+        // within the 100 direct-connection budget. The durable fix is
+        // pointing DATABASE_URL at the Fly pooler (600 slots) and raising
+        // this freely.
+        max: process.env.FLY_PROCESS_GROUP === 'web' ? 20 : 10,
+        // Reap idle connections so the larger pool doesn't hold them open.
+        idle_timeout: 60,
       });
       this.instance = drizzle(queryClient);
     }
