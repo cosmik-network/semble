@@ -34,11 +34,9 @@ function signalRespectingFetch(): typeof fetch {
     new Promise<Response>((_resolve, reject) => {
       const signal = init?.signal;
       if (signal?.aborted) throw signal.reason;
-      signal?.addEventListener(
-        'abort',
-        () => reject(signal.reason),
-        { once: true },
-      );
+      signal?.addEventListener('abort', () => reject(signal.reason), {
+        once: true,
+      });
       // No signal: hangs forever, like an unbounded upstream.
     })) as typeof fetch;
 }
@@ -74,7 +72,8 @@ describe('globalFetchBackstop', () => {
     globalThis.fetch = signalRespectingFetch();
     installGlobalFetchBackstop(50);
 
-    await expect(globalThis.fetch('https://example.test/x')).rejects
-      .toBeTruthy();
+    await expect(
+      globalThis.fetch('https://example.test/x'),
+    ).rejects.toBeTruthy();
   });
 });

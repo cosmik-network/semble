@@ -6,9 +6,7 @@
  * upstream timeout from their own cancellation.
  */
 export function combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
-  if (
-    typeof (AbortSignal as unknown as { any?: unknown }).any === 'function'
-  ) {
+  if (typeof (AbortSignal as unknown as { any?: unknown }).any === 'function') {
     return AbortSignal.any([a, b]);
   }
   const controller = new AbortController();
@@ -16,11 +14,9 @@ export function combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
     if (signal.aborted) {
       controller.abort(signal.reason);
     } else {
-      signal.addEventListener(
-        'abort',
-        () => controller.abort(signal.reason),
-        { once: true },
-      );
+      signal.addEventListener('abort', () => controller.abort(signal.reason), {
+        once: true,
+      });
     }
   };
   adopt(a);

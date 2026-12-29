@@ -550,7 +550,8 @@ describe('CachedBlueskyProfileService outage negative caching', () => {
 
     const result = await service.getProfiles(['did:plc:a']);
     expect(result.isOk()).toBe(true);
-    if (result.isOk()) expect(result.value.get('did:plc:a')?.name).toBe('Name did:plc:a');
+    if (result.isOk())
+      expect(result.value.get('did:plc:a')?.name).toBe('Name did:plc:a');
     expect(upstreamSpy).toHaveBeenCalledTimes(2);
   });
 });
