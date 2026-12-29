@@ -4,15 +4,16 @@
 export const UPSTREAM_FETCH_TIMEOUT_MS = 5_000;
 
 /**
- * fetch wrapper that aborts after UPSTREAM_FETCH_TIMEOUT_MS so a degraded
- * upstream (2026-12-28 bsky outage) fails fast instead of wedging the
- * caller. Combines with any caller-provided signal.
+ * fetch wrapper that aborts after `timeoutMs` (default UPSTREAM_FETCH_TIMEOUT_MS)
+ * so a degraded upstream (2026-12-28 bsky outage) fails fast instead of wedging
+ * the caller. Combines with any caller-provided signal.
  */
 export function fetchWithTimeout(
   input: RequestInfo | URL,
   init?: RequestInit,
+  timeoutMs: number = UPSTREAM_FETCH_TIMEOUT_MS,
 ): Promise<Response> {
-  const timeoutSignal = AbortSignal.timeout(UPSTREAM_FETCH_TIMEOUT_MS);
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const signal = init?.signal
     ? AbortSignal.any([init.signal, timeoutSignal])
     : timeoutSignal;

@@ -3,6 +3,7 @@ import { UrlMetadata } from '../domain/value-objects/UrlMetadata';
 import { URL } from '../domain/value-objects/URL';
 import { Result, err } from '../../../shared/core/Result';
 import { mapIFramelyUrlType } from './mappers/IFramelyUrlTypeMapper';
+import { fetchWithTimeout } from 'src/modules/atproto/infrastructure/services/timeoutFetch';
 
 interface IFramelyMeta {
   title?: string;
@@ -39,6 +40,13 @@ export class IFramelyMetadataService implements IMetadataService {
   private readonly baseUrl = 'https://iframe.ly/api/iframely';
   private readonly apiKey: string | null;
 
+  // Iframely's legitimate tail is long (2026-12-29 Sentry: p75 ~3s, p95 ~10s),
+  // so this gets a looser bound than the bsky appview timeout — enough room
+  // for slow-but-working responses, while a hung upstream still fails fast
+  // instead of holding the /url page's SSR request open (2026-12-29: this
+  // bare fetch was one of the unbounded paths behind 300s Vercel timeouts).
+  private static readonly FETCH_TIMEOUT_MS = 10_000;
+
   constructor(apiKey: string) {
     if (!apiKey || apiKey.trim().length === 0) {
       console.warn(
@@ -59,12 +67,16 @@ export class IFramelyMetadataService implements IMetadataService {
       const encodedUrl = encodeURIComponent(url.value);
       const fullUrl = `${this.baseUrl}?url=${encodedUrl}&api_key=${this.apiKey}`;
 
-      const response = await fetch(fullUrl, {
-        method: 'GET',
-        headers: {
-          accept: 'application/json',
+      const response = await fetchWithTimeout(
+        fullUrl,
+        {
+          method: 'GET',
+          headers: {
+            accept: 'application/json',
+          },
         },
-      });
+        IFramelyMetadataService.FETCH_TIMEOUT_MS,
+      );
 
       if (!response.ok) {
         return err(
