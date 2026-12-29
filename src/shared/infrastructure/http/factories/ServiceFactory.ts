@@ -17,6 +17,7 @@ import {
 import { OpenReviewUrlMetadataService } from '../../../../modules/cards/infrastructure/OpenReviewUrlMetadataService';
 import { RedisOpenReviewTokenStore } from '../../../../modules/cards/infrastructure/OpenReviewTokenStore';
 import { CachedMetadataService } from '../../../../modules/cards/infrastructure/CachedMetadataService';
+import { LivtetMetadataService } from '../../../../modules/cards/infrastructure/LivtetMetadataService';
 import { BlueskyProfileService } from '../../../../modules/atproto/infrastructure/services/BlueskyProfileService';
 import { CachedBlueskyProfileService } from '../../../../modules/atproto/infrastructure/services/CachedBlueskyProfileService';
 import { ATProtoCollectionPublisher } from '../../../../modules/atproto/infrastructure/publishers/ATProtoCollectionPublisher';
@@ -387,6 +388,30 @@ export class ServiceFactory {
 
     // URL-specific services whose metadata overrides the general services
     const urlOverrides: UrlOverrideMetadataSource[] = [];
+
+    // Livtet pages: declined by default (in-file const
+    // LIVTET_METADATA_FETCH_MODE in LivtetMetadataService — 'skip' today,
+    // 'direct' re-enables the sub-second HTML fetch). Exclusive —
+    // iframely/citoid are never called for livtet.com URLs (2026-12-29:
+    // they dominated iframely calls and errors, quota 249%). The cache
+    // layer negative-caches the decline, so each URL costs one Redis hit
+    // per hour.
+    let livtetService: IMetadataService = new LivtetMetadataService();
+    if (!useMockPersistence) {
+      livtetService = new CachedMetadataService(
+        new LivtetMetadataService(),
+        RedisFactory.createConnection(configService.getRedisConfig()),
+        'livtet',
+        3600, // success TTL
+      );
+    }
+    urlOverrides.push({
+      name: 'Livtet',
+      canHandle: (url) => LivtetMetadataService.canHandle(url.value),
+      service: livtetService,
+      exclusive: true,
+    });
+
     if (hasOpenReviewCredentials) {
       urlOverrides.push({
         name: 'OpenReview',
