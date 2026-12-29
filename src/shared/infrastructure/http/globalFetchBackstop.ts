@@ -17,6 +17,11 @@ import { combineSignals } from './abortSignals';
  * Self-installs when imported. `index.ts` imports this module FIRST —
  * before instrument.ts and everything else — so the patch is in place
  * before any module body could capture a fetch reference. Idempotent.
+ *
+ * Coverage caveat: pre-built Request inputs fetched WITHOUT an init
+ * (notably @atproto/oauth-client's DPoP-wrapped calls) pass through
+ * unbounded — see the comment in the wrapper. Node 22+ fixes the undici
+ * merge bug that necessitates the pass-through.
  */
 
 const DEFAULT_BACKSTOP_TIMEOUT_MS = 30_000;
@@ -32,6 +37,16 @@ export function installGlobalFetchBackstop(
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
+    // A pre-built Request with no init must pass through untouched:
+    // Node 18's undici reconstructs the request when init is non-empty,
+    // silently DROPPING its headers — this broke @atproto/oauth-client's
+    // DPoP token requests (PDS 415, content-type lost; reproduced on
+    // Node 18.18.2, the fb1b3f2e auth outage of 2026-12-29). These calls
+    // are unbounded until the runtime upgrades to Node 22+ where the
+    // merge is fixed.
+    if (init == null && input instanceof Request) {
+      return originalFetch(input);
+    }
     const backstopSignal = AbortSignal.timeout(timeoutMs);
     const signal = init?.signal
       ? combineSignals(init.signal, backstopSignal)

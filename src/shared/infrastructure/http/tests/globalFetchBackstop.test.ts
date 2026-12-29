@@ -76,4 +76,28 @@ describe('globalFetchBackstop', () => {
       globalThis.fetch('https://example.test/x'),
     ).rejects.toBeTruthy();
   });
+
+  it('passes pre-built Requests without init through untouched', async () => {
+    // 2026-12-29 auth outage (fb1b3f2e): fabricating an init for a Request
+    // input made Node 18 undici drop the request's headers — the PDS saw
+    // no Content-Type on @atproto/oauth-client's DPoP token requests and
+    // answered 415. Pre-built Request + no init must reach the original
+    // fetch with no init at all.
+    const seen: Array<[unknown, unknown]> = [];
+    globalThis.fetch = ((input: unknown, init?: unknown) => {
+      seen.push([input, init]);
+      return Promise.resolve(new Response('{}'));
+    }) as typeof fetch;
+    installGlobalFetchBackstop();
+
+    const request = new Request('https://example.test/token', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=refresh_token',
+    });
+    await globalThis.fetch(request);
+
+    expect(seen[0]![0]).toBe(request);
+    expect(seen[0]![1]).toBeUndefined();
+  });
 });
