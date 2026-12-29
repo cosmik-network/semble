@@ -108,6 +108,24 @@ export interface EnvironmentConfig {
     dsn: string;
     environment: string;
   };
+  rateLimit: {
+    // Off by default: flip on via RATE_LIMIT_ENABLED=true once the
+    // RequestRateMonitor logs show where the thresholds should sit.
+    enabled: boolean;
+    // Per-IP, per-minute limits for the public surfaces (/xrpc, /mcp):
+    // anonymous requests vs requests presenting credentials (Authorization
+    // or X-API-Key — tier chosen pre-auth-validation; a spoofed header only
+    // earns the higher, still-capped tier).
+    anonPerMin: number;
+    credPerMin: number;
+  };
+  responseCache: {
+    // Off by default: flip on via RESPONSE_CACHE_ENABLED=true. Serves
+    // anonymous GETs on the hot public endpoints from Redis so repeat
+    // renders/polls of the same URL don't re-run the query fan-out.
+    enabled: boolean;
+    ttlSeconds: number;
+  };
   stats: {
     apiKey: string | undefined;
   };
@@ -280,6 +298,18 @@ export class EnvironmentConfigService {
         dsn: process.env.SENTRY_DSN || '',
         environment: environment,
       },
+      rateLimit: {
+        enabled: process.env.RATE_LIMIT_ENABLED === 'true',
+        anonPerMin: parseInt(process.env.RATE_LIMIT_ANON_PER_MIN || '60', 10),
+        credPerMin: parseInt(process.env.RATE_LIMIT_CRED_PER_MIN || '600', 10),
+      },
+      responseCache: {
+        enabled: process.env.RESPONSE_CACHE_ENABLED === 'true',
+        ttlSeconds: parseInt(
+          process.env.RESPONSE_CACHE_TTL_SECONDS || '300',
+          10,
+        ),
+      },
       stats: {
         apiKey: process.env.STATS_API_KEY,
       },
@@ -413,6 +443,14 @@ export class EnvironmentConfigService {
 
   public getSentryConfig() {
     return this.config.sentry;
+  }
+
+  public getRateLimitConfig() {
+    return this.config.rateLimit;
+  }
+
+  public getResponseCacheConfig() {
+    return this.config.responseCache;
   }
 
   public getObjectStoreConfig() {
