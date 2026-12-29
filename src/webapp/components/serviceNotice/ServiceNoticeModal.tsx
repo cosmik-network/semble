@@ -21,8 +21,12 @@ export default function ServiceNoticeModal(props: Props) {
     >
       <Stack gap="md">
         <Text>
-          Our database provider is having problems. Your data is safe on the AT
-          Protocol, and you can still see it in other apps:
+          Semble was slow for part of today — a burst of automated traffic
+          pushed past what our API could comfortably handle, and Bluesky's own
+          API has been unreliable. The main causes are fixed, but content we
+          fetch live from Bluesky (posts, profiles, author names and avatars)
+          may still be slow to appear. Your data is safe on the AT Protocol,
+          and you can always see it in other apps:
         </Text>
 
         <Stack gap="xs">
