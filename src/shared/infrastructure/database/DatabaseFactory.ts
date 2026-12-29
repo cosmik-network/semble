@@ -23,12 +23,17 @@ export class DatabaseFactory {
         // while Postgres sat near-idle). Budget note: DATABASE_URL goes
         // through Fly's pooler in SESSION mode, which pins one backend per
         // client connection from the ~100 max_connections budget — so the
-        // caps stay deliberately bounded (2 web x 20 + 6 workers x 10).
+        // caps stay deliberately bounded. Scaling web beyond 2 machines
+        // requires lowering this per-process cap to stay in budget
+        // (2026-12-29: web=3 → DB_POOL_MAX=12 gives 36 + 60 = 96 ≤ 100).
         // Real multiplexing headroom would come from switching the pooler
         // to transaction mode — that requires prepare: false here, since
         // postgres-js named prepared statements break under transaction
         // pooling. Do not set prepare: false while on session mode.
-        max: process.env.FLY_PROCESS_GROUP === 'web' ? 20 : 10,
+        max:
+          process.env.FLY_PROCESS_GROUP === 'web'
+            ? parseInt(process.env.DB_POOL_MAX || '20', 10)
+            : 10,
         // Reap idle connections so pools don't pin pooler backends while
         // idle (session mode holds a backend for the life of a connection).
         idle_timeout: 60,

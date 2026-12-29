@@ -23,6 +23,11 @@ export class CachedBlueskyProfileService implements IProfileService {
   // Unresolvable ids are remembered briefly so feeds don't hammer the
   // appview for deleted accounts on every request.
   private readonly NEGATIVE_TTL_SECONDS = 600; // 10 minutes
+  // A FAILED upstream batch (appview degraded/down — timeouts, 5xx) is
+  // remembered even more briefly: long enough that concurrent requests
+  // don't each re-pay the 5s upstream attempt for the same ids, short
+  // enough that a genuine outage degrades pages for at most a minute.
+  private readonly OUTAGE_NEGATIVE_TTL_SECONDS = 60;
   // v1 envelope isn't parseable by pre-envelope readers, so a fresh prefix
   // prevents mixed-version deploys from serving envelopes as profiles; old
   // `profile:` entries simply age out.
@@ -218,6 +223,29 @@ export class CachedBlueskyProfileService implements IProfileService {
         `Upstream getProfiles failed for batch of ${userIds.length} id(s):`,
         result.error.message,
       );
+      // Outage negative-cache: without this, every request during an
+      // appview degradation re-pays a fresh 5s upstream attempt per id
+      // (single-flight clears on failure), which is what turned bsky's
+      // bad days into our saturation (2026-12-28/29 incidents). One
+      // failure suppresses retries for a minute; pages degrade briefly
+      // instead of hanging.
+      try {
+        const pipeline = this.redis.pipeline();
+        const now = Date.now();
+        for (const userId of userIds) {
+          pipeline.setex(
+            this.getCacheKey(userId),
+            this.OUTAGE_NEGATIVE_TTL_SECONDS,
+            JSON.stringify({ v: 1, storedAt: now, notFound: true }),
+          );
+        }
+        await pipeline.exec();
+      } catch (cacheError) {
+        console.warn(
+          'Failed to negative-cache profile batch failure:',
+          cacheError,
+        );
+      }
       throw result.error;
     }
     const profiles = result.value;

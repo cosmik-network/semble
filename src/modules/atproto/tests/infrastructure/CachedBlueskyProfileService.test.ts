@@ -371,7 +371,7 @@ describe('CachedBlueskyProfileService.getProfiles', () => {
     if (result.isOk()) expect(result.value.has('did:plc:a')).toBe(true);
   });
 
-  it('total upstream failure with warm redis: ok(empty map), no negative entries written, and a warning is logged', async () => {
+  it('total upstream failure with warm redis: ok(empty map), short-lived outage negative entry written, and a warning is logged', async () => {
     const upstream = new RecordingProfileService();
     upstream.failAll = true;
     const { service, redis } = makeService({ upstream });
@@ -381,7 +381,12 @@ describe('CachedBlueskyProfileService.getProfiles', () => {
 
     expect(result.isOk()).toBe(true);
     if (result.isOk()) expect(result.value.size).toBe(0);
-    expect(redis.store.has('profile:v1:did:plc:a')).toBe(false);
+    // Outage negative entry: present, but short-lived (60s) so a genuine
+    // appview outage degrades pages for at most a minute, not per-request
+    // 5s stalls (2026-12-28/29 incidents).
+    const entry = redis.store.get('profile:v1:did:plc:a');
+    expect(entry).toBeDefined();
+    expect(entry?.ttl).toBe(60);
     expect(warnSpy).toHaveBeenCalled();
 
     warnSpy.mockRestore();
@@ -502,5 +507,50 @@ describe('CachedBlueskyProfileService.getProfile (delegate)', () => {
 
     const miss = await service.getProfile('did:plc:gone');
     expect(miss.isErr()).toBe(true);
+  });
+});
+
+describe('CachedBlueskyProfileService outage negative caching', () => {
+  it('a failed upstream batch writes short-lived negative entries so the next request does not re-attempt', async () => {
+    const { service, redis, upstream } = makeService();
+    upstream.failAll = true;
+    // RecordingProfileService only records successful calls; spy for
+    // accurate call counting of the failing path.
+    const upstreamSpy = jest.spyOn(upstream, 'getProfiles');
+
+    const first = await service.getProfiles(['did:plc:a']);
+    expect(first.isOk()).toBe(true);
+    if (first.isOk()) expect(first.value.size).toBe(0);
+    expect(upstreamSpy).toHaveBeenCalledTimes(1);
+
+    // Short-lived negative entries for the whole failed batch
+    const entry = redis.store.get('profile:v1:did:plc:a');
+    expect(entry).toBeDefined();
+    expect(entry?.ttl).toBe(60);
+    const parsed = JSON.parse(entry?.value ?? '{}');
+    expect(parsed.notFound).toBe(true);
+
+    // Second request: answered from the negative cache, upstream untouched
+    const second = await service.getProfiles(['did:plc:a']);
+    expect(second.isOk()).toBe(true);
+    if (second.isOk()) expect(second.value.size).toBe(0);
+    expect(upstreamSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('recovers once the outage entry expires', async () => {
+    const { service, redis, upstream } = makeService();
+    upstream.failAll = true;
+    const upstreamSpy = jest.spyOn(upstream, 'getProfiles');
+    await service.getProfiles(['did:plc:a']);
+
+    // Outage over: entry expires (simulate), upstream healthy again
+    redis.store.delete('profile:v1:did:plc:a');
+    upstream.failAll = false;
+    upstream.profiles.set('did:plc:a', profile('did:plc:a'));
+
+    const result = await service.getProfiles(['did:plc:a']);
+    expect(result.isOk()).toBe(true);
+    if (result.isOk()) expect(result.value.get('did:plc:a')?.name).toBe('Name did:plc:a');
+    expect(upstreamSpy).toHaveBeenCalledTimes(2);
   });
 });
