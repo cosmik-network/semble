@@ -6,6 +6,7 @@ import {
   mapCitoidUrlType,
   CitoidUrlTypes,
 } from './mappers/CitoidUrlTypeMapper';
+import { fetchWithTimeout } from 'src/modules/atproto/infrastructure/services/timeoutFetch';
 
 interface CitoidCreator {
   firstName?: string;
@@ -151,6 +152,12 @@ export class CitoidMetadataService implements IMetadataService {
     accept: 'application/json; charset=utf-8;',
   };
 
+  // The private Citoid endpoint is a Lambda behind API Gateway, which kills
+  // hung integrations at ~29s (2026-12-29 Sentry: p75 ~2.9s, p95 up to 29s).
+  // Bound well under that so a cold/hung invocation fails fast instead of
+  // holding slow-mode metadata callers (card save, event handlers) open.
+  private static readonly FETCH_TIMEOUT_MS = 10_000;
+
   constructor(
     private readonly baseUrl: string,
     private readonly apiKey: string,
@@ -163,22 +170,27 @@ export class CitoidMetadataService implements IMetadataService {
   async fetchMetadata(url: URL): Promise<Result<UrlMetadata>> {
     try {
       const response = this.usePublicFallback
-        ? await fetch(
+        ? await fetchWithTimeout(
             CitoidMetadataService.PUBLIC_BASE_URL +
               encodeURIComponent(url.value),
             {
               method: 'GET',
               headers: this.headers,
             },
+            CitoidMetadataService.FETCH_TIMEOUT_MS,
           )
-        : await fetch(this.baseUrl, {
-            method: 'POST',
-            headers: {
-              'x-api-key': this.apiKey,
-              'Content-Type': 'text/plain',
+        : await fetchWithTimeout(
+            this.baseUrl,
+            {
+              method: 'POST',
+              headers: {
+                'x-api-key': this.apiKey,
+                'Content-Type': 'text/plain',
+              },
+              body: url.value,
             },
-            body: url.value,
-          });
+            CitoidMetadataService.FETCH_TIMEOUT_MS,
+          );
 
       if (!response.ok) {
         return err(

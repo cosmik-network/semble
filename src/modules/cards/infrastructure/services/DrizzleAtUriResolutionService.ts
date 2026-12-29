@@ -150,17 +150,37 @@ export class DrizzleAtUriResolutionService implements IAtUriResolutionService {
   async resolveCollectionId(
     atUri: string,
   ): Promise<Result<CollectionId | null>> {
-    const result = await this.resolveAtUri(atUri);
+    // Single indexed lookup. Deliberately does NOT route through
+    // resolveAtUri: the AT URI's NSID already implies the record type (a
+    // collection URI can never resolve to a card/link record), and
+    // resolveAtUri's collections -> cards -> links waterfall added two
+    // dead queries to every collection resolution.
+    try {
+      const collectionResult = await this.db
+        .select({ id: collections.id })
+        .from(collections)
+        .innerJoin(
+          publishedRecords,
+          eq(collections.publishedRecordId, publishedRecords.id),
+        )
+        .where(eq(publishedRecords.uri, atUri))
+        .limit(1);
 
-    if (result.isErr()) {
-      return err(result.error);
+      if (collectionResult.length === 0) {
+        return ok(null);
+      }
+
+      const collectionIdResult = CollectionId.createFromString(
+        collectionResult[0]!.id,
+      );
+      if (collectionIdResult.isErr()) {
+        return err(collectionIdResult.error);
+      }
+
+      return ok(collectionIdResult.value);
+    } catch (error) {
+      return err(error as Error);
     }
-
-    if (!result.value || result.value.type !== AtUriResourceType.COLLECTION) {
-      return ok(null);
-    }
-
-    return ok(result.value.id as CollectionId);
   }
 
   async resolveCollectionLinkId(

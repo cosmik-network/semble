@@ -31,15 +31,26 @@ if (sentryConfig.dsn) {
     // `sentry-trace` headers are from external clients, who could otherwise
     // force 100% sampling by crafting the header. Re-add the override only
     // if a trusted instrumented upstream appears.
-    tracesSampler: ({ transactionContext }) => {
-      const name = transactionContext.name ?? '';
+    //
+    // The OTel-based Node SDK invokes this per-span with { name, attributes,
+    // parentSampled, parentSampleRate, inheritOrSampleWith } — NOT the legacy
+    // { transactionContext } shape (destructure that and the first inbound
+    // request crashes the process; 2026-12-29 dev crash-loop). Child spans
+    // must inherit the root's decision via inheritOrSampleWith, or a sampled
+    // root can lose its DB/http children to independent coin flips.
+    tracesSampler: (samplingContext) => {
+      const name: string = samplingContext.name ?? '';
 
       // Public, unauthenticated, bot-heavy — near-zero, but nonzero so
       // traffic spikes still show up in trace volume
-      if (name.includes('/xrpc') || name.includes('/mcp')) return 0.005;
+      const rate =
+        name.includes('/xrpc') || name.includes('/mcp') ? 0.005 : 0.02;
 
-      // Authenticated webapp traffic — enough to see DB latency shifts
-      return 0.02;
+      // No parent (root span): the SDK returns our rate. Parent present:
+      // inherit its decision so whole traces sample or drop together.
+      return samplingContext.inheritOrSampleWith
+        ? samplingContext.inheritOrSampleWith(rate)
+        : rate;
     },
     // Send default PII (includes IP addresses, user data)
     sendDefaultPii: true,

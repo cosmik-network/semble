@@ -64,7 +64,11 @@ export class GetCollectionPageByAtUriUseCase implements UseCase<
       return err(new CollectionNotFoundError('Collection not found'));
     }
 
-    // Construct the AT URI using the resolved DID
+    // Construct both NSID variants up front and resolve them concurrently.
+    // The old Cosmik-first sequential fallback cost a full extra resolution
+    // round-trip for every margin-namespace collection; resolution is now a
+    // single indexed query, so running both in parallel is cheaper than the
+    // sequential miss path and never slower than the hit path.
     const atUriResult = ATUri.fromParts(
       didResult.value,
       this.collectionString,
@@ -76,43 +80,41 @@ export class GetCollectionPageByAtUriUseCase implements UseCase<
       );
     }
 
-    // Resolve the AT URI to a collection ID (try Cosmik first)
-    let collectionIdResult =
-      await this.atUriResolutionService.resolveCollectionId(
-        atUriResult.value.value,
+    const marginAtUriResult = ATUri.fromParts(
+      didResult.value,
+      this.marginCollectionString,
+      query.recordKey,
+    );
+    if (marginAtUriResult.isErr()) {
+      return err(
+        new Error(
+          `Failed to construct Margin AT URI: ${marginAtUriResult.error.message}`,
+        ),
       );
-
-    if (collectionIdResult.isErr()) {
-      return err(collectionIdResult.error);
     }
 
-    // If not found, try Margin collection NSID
-    if (!collectionIdResult.value) {
-      const marginAtUriResult = ATUri.fromParts(
-        didResult.value,
-        this.marginCollectionString,
-        query.recordKey,
-      );
+    const [cosmikIdResult, marginIdResult] = await Promise.all([
+      this.atUriResolutionService.resolveCollectionId(atUriResult.value.value),
+      this.atUriResolutionService.resolveCollectionId(
+        marginAtUriResult.value.value,
+      ),
+    ]);
 
-      if (marginAtUriResult.isErr()) {
-        return err(
-          new Error(
-            `Failed to construct Margin AT URI: ${marginAtUriResult.error.message}`,
-          ),
-        );
+    // Cosmik namespace takes precedence; Margin is the fallback.
+    let collectionId: string | null = null;
+    if (cosmikIdResult.isErr()) {
+      return err(cosmikIdResult.error);
+    }
+    collectionId = cosmikIdResult.value?.getStringValue() ?? null;
+
+    if (!collectionId) {
+      if (marginIdResult.isErr()) {
+        return err(marginIdResult.error);
       }
-
-      collectionIdResult =
-        await this.atUriResolutionService.resolveCollectionId(
-          marginAtUriResult.value.value,
-        );
-
-      if (collectionIdResult.isErr()) {
-        return err(collectionIdResult.error);
-      }
+      collectionId = marginIdResult.value?.getStringValue() ?? null;
     }
 
-    if (!collectionIdResult.value) {
+    if (!collectionId) {
       return err(
         new CollectionNotFoundError('Collection not found for AT URI'),
       );
@@ -120,7 +122,7 @@ export class GetCollectionPageByAtUriUseCase implements UseCase<
 
     // Delegate to the existing use case
     return this.getCollectionPageUseCase.execute({
-      collectionId: collectionIdResult.value.getStringValue(),
+      collectionId,
       callingUserId: query.callingUserId,
       page: query.page,
       limit: query.limit,
