@@ -60,13 +60,29 @@ describe('LivtetMetadataService', () => {
     });
   });
 
-  describe('fetchMetadata', () => {
+  describe('skip mode (the in-file default)', () => {
+    it('declines immediately without any outbound fetch', async () => {
+      const fetchSpy = jest.spyOn(global, 'fetch');
+
+      const result = await new LivtetMetadataService().fetchMetadata(
+        livtetUrl(),
+      );
+
+      expect(result.isErr()).toBe(true);
+      expect(result.isErr() ? result.error.message : '').toContain(
+        'LIVTET_METADATA_FETCH_MODE=skip',
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('fetchMetadata (direct mode)', () => {
     it('extracts title, description and og:image from the page', async () => {
       const fetchSpy = jest
         .spyOn(global, 'fetch')
         .mockResolvedValue(mockFetchResponse({ body: PAGE_HTML }));
 
-      const result = await new LivtetMetadataService().fetchMetadata(
+      const result = await new LivtetMetadataService('direct').fetchMetadata(
         livtetUrl(),
       );
 
@@ -76,9 +92,10 @@ describe('LivtetMetadataService', () => {
       expect(metadata.description).toBe('Curated by a mushroom enthusiast.');
       expect(metadata.imageUrl).toBe('https://livtet.com/cover.jpg');
       expect(metadata.siteName).toBe('Livtet');
-      // The direct fetch must be bounded under a second
-      const timeoutArg = (fetchSpy.mock.calls[0] as unknown[])[2] as number;
-      expect(timeoutArg).toBeLessThan(1000);
+      // The direct fetch must carry a timeout signal (900ms budget,
+      // folded into the signal by fetchWithTimeout)
+      const initArg = fetchSpy.mock.calls[0]![1] as RequestInit;
+      expect(initArg.signal).toBeDefined();
     });
 
     it('fails on non-200 responses without parsing', async () => {
@@ -86,7 +103,7 @@ describe('LivtetMetadataService', () => {
         .spyOn(global, 'fetch')
         .mockResolvedValue(mockFetchResponse({ ok: false, status: 404 }));
 
-      const result = await new LivtetMetadataService().fetchMetadata(
+      const result = await new LivtetMetadataService('direct').fetchMetadata(
         livtetUrl(),
       );
       expect(result.isErr()).toBe(true);
@@ -100,7 +117,7 @@ describe('LivtetMetadataService', () => {
           mockFetchResponse({ contentType: 'application/json' }),
         );
 
-      const result = await new LivtetMetadataService().fetchMetadata(
+      const result = await new LivtetMetadataService('direct').fetchMetadata(
         livtetUrl(),
       );
       expect(result.isErr()).toBe(true);
@@ -116,7 +133,7 @@ describe('LivtetMetadataService', () => {
           }),
         );
 
-      const result = await new LivtetMetadataService().fetchMetadata(
+      const result = await new LivtetMetadataService('direct').fetchMetadata(
         livtetUrl(),
       );
       expect(result.isErr()).toBe(true);
@@ -132,7 +149,7 @@ describe('LivtetMetadataService', () => {
           new Error('The operation was aborted due to timeout'),
         );
 
-      const result = await new LivtetMetadataService().fetchMetadata(
+      const result = await new LivtetMetadataService('direct').fetchMetadata(
         livtetUrl(),
       );
       expect(result.isErr()).toBe(true);

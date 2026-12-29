@@ -5,26 +5,39 @@ import { Result, ok, err } from '../../../shared/core/Result';
 import { fetchWithTimeout } from 'src/modules/atproto/infrastructure/services/timeoutFetch';
 
 /**
- * Metadata for livtet.com URLs, fetched directly from the page HTML.
+ * Metadata for livtet.com URLs.
  *
  * Livtet (a bookmark-manager app integrating the public API) polls semble
  * with its own book/library URLs. Sending those through iframely produced
  * the majority of a billing period's iframely calls and errors — their
  * origin even rate-limited iframely's fetches (2026-12-29 analytics: 43K+
- * calls, ~56% error ratio, quota blown to 249%). Their pages are readable
- * HTML as far as title/meta tags go, so we fetch them ourselves under a
- * strict sub-second budget and never spend iframely/citoid quota on them
- * (wired as an `exclusive` override in the composite).
+ * calls, ~56% error ratio, quota blown to 249%). The service is wired as
+ * an `exclusive` override in the composite, so iframely/citoid never see
+ * livtet.com URLs in any mode.
  *
- * A page with no extractable title AND no description counts as a failure —
- * callers negative-cache it, so an SPA-only page stops being re-fetched.
+ * Mode (in-file const — flip here, redeploy to change):
+ * - 'skip'   (default): never fetch; decline immediately. The negative
+ *   cache absorbs it, so a livtet URL costs zero upstream work per hour.
+ * - 'direct': fetch the page directly under a strict sub-second budget and
+ *   extract title/meta from the HTML. Restores card titles for livtet
+ *   pages if that ever matters.
  */
+export const LIVTET_METADATA_FETCH_MODE: 'skip' | 'direct' = 'skip';
+
 export class LivtetMetadataService implements IMetadataService {
   // Sub-second by design: this service sits on request paths whose overall
   // metadata budget is 1s (SearchService.fetchQueryMetadata).
   private static readonly FETCH_TIMEOUT_MS = 900;
   // Titles and meta tags live in <head>; anything past this is ignored.
   private static readonly MAX_HTML_BYTES = 200_000;
+
+  /**
+   * @param mode - Fetch policy override; defaults to the in-file
+   * LIVTET_METADATA_FETCH_MODE const. Injectable for tests.
+   */
+  constructor(
+    private readonly mode: 'skip' | 'direct' = LIVTET_METADATA_FETCH_MODE,
+  ) {}
 
   /** True for livtet.com and any *.livtet.com host. */
   static canHandle(urlValue: string): boolean {
@@ -37,6 +50,16 @@ export class LivtetMetadataService implements IMetadataService {
   }
 
   async fetchMetadata(url: URL): Promise<Result<UrlMetadata>> {
+    if (this.mode === 'skip') {
+      // Decline without any outbound work. Callers negative-cache this, so
+      // it costs nothing per request and one Redis hit per hour per URL.
+      return err(
+        new Error(
+          'Livtet metadata disabled (LIVTET_METADATA_FETCH_MODE=skip)',
+        ),
+      );
+    }
+
     try {
       const response = await fetchWithTimeout(
         url.value,

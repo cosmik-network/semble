@@ -389,11 +389,13 @@ export class ServiceFactory {
     // URL-specific services whose metadata overrides the general services
     const urlOverrides: UrlOverrideMetadataSource[] = [];
 
-    // Livtet pages: fetched directly from HTML under a sub-second budget,
-    // exclusive — iframely/citoid are never called for livtet.com URLs
-    // (2026-12-29: they dominated iframely calls and errors, quota 249%).
-    // The cache layer also negative-caches failures, so pages with no
-    // server-rendered meta fail once per hour instead of per request.
+    // Livtet pages: declined by default (in-file const
+    // LIVTET_METADATA_FETCH_MODE in LivtetMetadataService — 'skip' today,
+    // 'direct' re-enables the sub-second HTML fetch). Exclusive —
+    // iframely/citoid are never called for livtet.com URLs (2026-12-29:
+    // they dominated iframely calls and errors, quota 249%). The cache
+    // layer negative-caches the decline, so each URL costs one Redis hit
+    // per hour.
     let livtetService: IMetadataService = new LivtetMetadataService();
     if (!useMockPersistence) {
       livtetService = new CachedMetadataService(
