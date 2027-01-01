@@ -7,6 +7,8 @@ import { URL } from './value-objects/URL';
 export interface ICardRepository {
   findById(id: CardId): Promise<Result<Card | null>>;
   save(card: Card): Promise<Result<void>>;
+  // Reuse the saved card for a repeated delivery of the same AT record.
+  saveUrlCardIfAbsent(card: Card): Promise<Result<Card>>;
   delete(cardId: CardId): Promise<Result<void>>;
   findUsersUrlCardByUrl(
     url: URL,

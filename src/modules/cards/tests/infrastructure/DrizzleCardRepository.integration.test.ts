@@ -18,6 +18,17 @@ import { PublishedRecordId } from '../../domain/value-objects/PublishedRecordId'
 import { createTestSchema } from '../test-utils/createTestSchema';
 import { Selector } from '../../domain/value-objects/selectors/Selector';
 import { annotationSelectors } from '../../infrastructure/repositories/schema/annotationSelector.sql';
+import { AddUrlToLibraryUseCase } from '../../application/useCases/commands/AddUrlToLibraryUseCase';
+import { InMemoryCollectionRepository } from '../utils/InMemoryCollectionRepository';
+import { FakeCardPublisher } from '../utils/FakeCardPublisher';
+import { FakeCollectionPublisher } from '../utils/FakeCollectionPublisher';
+import { FakeMetadataService } from '../utils/FakeMetadataService';
+import { CardLibraryService } from '../../domain/services/CardLibraryService';
+import { CardCollectionService } from '../../domain/services/CardCollectionService';
+import { FakeEventPublisher } from '../utils/FakeEventPublisher';
+import { ok } from '../../../../shared/core/Result';
+import { CardBuilder } from '../utils/builders/CardBuilder';
+import { randomUUID } from 'node:crypto';
 
 describe('DrizzleCardRepository', () => {
   let container: StartedPostgreSqlContainer;
@@ -61,6 +72,149 @@ describe('DrizzleCardRepository', () => {
     await db.delete(libraryMemberships);
     await db.delete(cards);
     await db.delete(publishedRecords);
+  });
+
+  it.each([
+    { source: 'two firehose deliveries', interactive: false, preseed: false },
+    {
+      source: 'a save and its firehose echo',
+      interactive: true,
+      preseed: false,
+    },
+    {
+      source: 'two deliveries for an existing record',
+      interactive: false,
+      preseed: true,
+    },
+  ])(
+    'reuses one URL card when $source overlap during metadata fetch',
+    async ({ interactive, preseed }) => {
+      const metadata = new FakeMetadataService();
+      const publisher = new FakeCardPublisher();
+      const events = new FakeEventPublisher();
+      const collections = InMemoryCollectionRepository.getInstance();
+      const collectionService = new CardCollectionService(
+        collections,
+        new FakeCollectionPublisher(),
+        cardRepository,
+      );
+      const save = new AddUrlToLibraryUseCase(
+        cardRepository,
+        metadata,
+        new CardLibraryService(
+          cardRepository,
+          publisher,
+          collections,
+          collectionService,
+        ),
+        collectionService,
+        events,
+      );
+      const input = {
+        curatorId: curatorId.value,
+        url: 'https://example.com/overlap',
+      };
+      const request = {
+        ...input,
+        publishedRecordId: PublishedRecordId.create({
+          uri: 'at://did:plc:testcurator/network.cosmik.card/replay',
+          cid: 'test-cid',
+        }),
+        timestamp: new Date('2026-12-18T12:03:06.699Z'),
+      };
+
+      if (preseed) {
+        await db.insert(publishedRecords).values({
+          id: randomUUID(),
+          ...request.publishedRecordId.getValue(),
+        });
+      }
+      const publish = jest
+        .spyOn(publisher, 'publishCardToLibrary')
+        .mockResolvedValue(ok(request.publishedRecordId));
+
+      // Make both requests miss the initial lookup before either can write.
+      const fetch = metadata.fetchMetadata.bind(metadata);
+      let resume!: () => void;
+      const ready = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      jest
+        .spyOn(metadata, 'fetchMetadata')
+        .mockImplementationOnce(async (url) => {
+          await ready;
+          return fetch(url);
+        })
+        .mockImplementationOnce((url) => {
+          resume();
+          return fetch(url);
+        });
+
+      const results = await Promise.all([
+        save.execute(interactive ? input : request),
+        save.execute(request),
+      ]);
+      const ids = results.map((result) => result.unwrap().urlCardId);
+      const rows = await db.select({ id: cards.id }).from(cards);
+      expect(rows).toEqual([{ id: ids[0] }]);
+      expect(ids[1]).toBe(ids[0]);
+      expect(await db.select().from(libraryMemberships)).toHaveLength(1);
+      expect(await db.select().from(publishedRecords)).toHaveLength(1);
+      expect(publish).toHaveBeenCalledTimes(interactive ? 1 : 0);
+      expect(
+        events
+          .getPublishedEvents()
+          .map((event) => event.getAggregateId().toString()),
+      ).toEqual([ids[0]]);
+    },
+  );
+
+  function publishedUrlCard(record: PublishedRecordId, owner: CuratorId) {
+    const card = new CardBuilder()
+      .withCuratorId(owner.value)
+      .withUrlCard(URL.create('https://example.com/article').unwrap())
+      .buildOrThrow();
+    card.addToLibrary(owner).unwrap();
+    card.markCardInLibraryAsPublished(owner, record).unwrap();
+    return card;
+  }
+
+  it('keeps the latest CID when a delayed create arrives after metadata enrichment', async () => {
+    const uri = 'at://did:plc:testcurator/network.cosmik.card/delayed';
+    const original = PublishedRecordId.create({ uri, cid: 'original' });
+    const updated = PublishedRecordId.create({ uri, cid: 'updated' });
+    const winner = publishedUrlCard(original, curatorId);
+    (await cardRepository.save(winner)).unwrap();
+    winner.markCardInLibraryAsPublished(curatorId, updated).unwrap();
+    (await cardRepository.save(winner)).unwrap();
+
+    const delayed = publishedUrlCard(original, curatorId);
+    const saved = (await cardRepository.saveUrlCardIfAbsent(delayed)).unwrap();
+    expect(saved.cardId).toEqual(winner.cardId);
+    expect(saved.publishedRecordId).toEqual(updated);
+    expect(await db.select().from(cards)).toHaveLength(1);
+  });
+
+  it('keeps distinct AT records for the same URL separate', async () => {
+    for (const [key, owner] of [
+      ['one', curatorId],
+      ['two', curatorId],
+      ['one', anotherCuratorId],
+    ] as const) {
+      const record = PublishedRecordId.create({
+        uri: `at://${owner.value}/network.cosmik.card/${key}`,
+        cid: 'same-content',
+      });
+      // Exercise the conflict path even for the first delivery of each card.
+      await db
+        .insert(publishedRecords)
+        .values({ id: randomUUID(), ...record.getValue() });
+      const card = publishedUrlCard(record, owner);
+      const saved = (await cardRepository.saveUrlCardIfAbsent(card)).unwrap();
+      expect(saved.cardId).toEqual(card.cardId);
+    }
+    expect(await db.select().from(cards)).toHaveLength(3);
+    expect(await db.select().from(libraryMemberships)).toHaveLength(3);
   });
 
   it('should save and retrieve a URL card', async () => {

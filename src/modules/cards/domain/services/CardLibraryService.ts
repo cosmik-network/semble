@@ -349,7 +349,16 @@ export class CardLibraryService implements DomainService {
         }
       }
 
-      // Save updated card
+      // A firehose echo can race the original save. Use the winning card
+      // for downstream notes, collections and events.
+      if (card.isUrlCard && card.curatorId.equals(curatorId)) {
+        const saved = await this.cardRepository.saveUrlCardIfAbsent(card);
+        if (saved.isErr()) {
+          return err(AppError.UnexpectedError.create(saved.error));
+        }
+        return ok(saved.value);
+      }
+
       const saveResult = await this.cardRepository.save(card);
       if (saveResult.isErr()) {
         return err(AppError.UnexpectedError.create(saveResult.error));

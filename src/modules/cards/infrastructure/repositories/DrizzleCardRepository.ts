@@ -148,6 +148,18 @@ export class DrizzleCardRepository implements ICardRepository {
   }
 
   async save(card: Card): Promise<Result<void>> {
+    const result = await this.persist(card, false);
+    return result.isErr() ? err(result.error) : ok(undefined);
+  }
+
+  async saveUrlCardIfAbsent(card: Card): Promise<Result<Card>> {
+    return this.persist(card, true);
+  }
+
+  private async persist(
+    card: Card,
+    reusePublishedUrl: boolean,
+  ): Promise<Result<Card>> {
     try {
       const {
         card: cardData,
@@ -157,7 +169,7 @@ export class DrizzleCardRepository implements ICardRepository {
         annotationSelectors: selectorData,
       } = CardMapper.toPersistence(card);
 
-      await this.db.transaction(async (tx) => {
+      const stored = await this.db.transaction(async (tx) => {
         // Handle published record if it exists
         let publishedRecordId: string | undefined = undefined;
 
@@ -176,7 +188,7 @@ export class DrizzleCardRepository implements ICardRepository {
             .returning({ id: publishedRecords.id });
 
           if (publishedRecordResult.length === 0) {
-            const existingRecord = await tx
+            const lookup = tx
               .select()
               .from(publishedRecords)
               .where(
@@ -187,8 +199,26 @@ export class DrizzleCardRepository implements ICardRepository {
               )
               .limit(1);
 
-            if (existingRecord.length > 0) {
-              publishedRecordId = existingRecord[0]!.id;
+            // The unique (uri, cid) insert waits for concurrent inserts. If
+            // the record already existed, lock it before checking for a card.
+            const [existingRecord] = await (reusePublishedUrl
+              ? lookup.for('no key update')
+              : lookup);
+            publishedRecordId = existingRecord?.id;
+
+            // Metadata enrichment can advance the CID while a create is in
+            // flight. Match the stable URI and keep the stored revision.
+            if (reusePublishedUrl && publishedRecordId && card.url) {
+              const repo = new DrizzleCardRepository(tx);
+              const existing = await repo.findUsersUrlCardByUrl(
+                card.url,
+                card.curatorId,
+                publishedRecord.uri,
+              );
+              if (existing.isErr()) throw existing.error;
+              if (existing.value?.isInLibrary(card.curatorId)) {
+                return existing.value;
+              }
             }
           } else {
             publishedRecordId = publishedRecordResult[0]!.id;
@@ -355,9 +385,10 @@ export class DrizzleCardRepository implements ICardRepository {
             await tx.insert(annotationSelectors).values(selectorData);
           }
         }
+        return card;
       });
 
-      return ok(undefined);
+      return ok(stored);
     } catch (error) {
       return err(error as Error);
     }
@@ -376,6 +407,7 @@ export class DrizzleCardRepository implements ICardRepository {
   async findUsersUrlCardByUrl(
     url: URL,
     curatorId: CuratorId,
+    publishedRecordUri?: string,
   ): Promise<Result<Card | null>> {
     try {
       const urlValue = url.value;
@@ -396,6 +428,9 @@ export class DrizzleCardRepository implements ICardRepository {
             eq(cards.url, urlValue),
             eq(cards.type, 'URL'),
             eq(cards.authorId, curatorId.value),
+            publishedRecordUri
+              ? eq(publishedRecords.uri, publishedRecordUri)
+              : undefined,
           ),
         )
         .limit(1);

@@ -535,6 +535,7 @@ describe('GetUrlStatusForMyLibraryUseCase', () => {
           .fn()
           .mockResolvedValue(err(new Error('Database error'))),
         save: jest.fn(),
+        saveUrlCardIfAbsent: jest.fn(),
         findById: jest.fn(),
         delete: jest.fn(),
         findUsersNoteCardByUrl: jest.fn(),
